@@ -1,7 +1,7 @@
-import { Box, Button, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Link as RouterLink, useNavigate } from 'react-router';
 
 import * as api from '../../api/generated/core-vijaya';
 import { useSession } from '../../auth/session';
@@ -10,8 +10,8 @@ import { PageHeader } from '../../components/PageHeader';
 import { ProblemAlert } from '../../components/ProblemAlert';
 import { StatusChip } from '../../components/StatusChip';
 import { BillActions } from './BillActions';
-import { hhmm, MyPositions, NeedPermission, PatientName, StageChip, StatCard, StatRow, todayIst, useWorkingCentre, waited } from './common';
-import { BookAppointmentDialog, CheckInDialog, PatientPicker, ReasonDialog, RegisterPatientDialog, WalkInDialog } from './dialogs';
+import { dateLabel, hhmm, MyPositions, NeedPermission, PatientName, StageChip, StatCard, StatRow, todayIst, useWorkingCentre, waited } from './common';
+import { BookAppointmentDialog, BookFollowUpDialog, CheckInDialog, PatientPicker, ReasonDialog, RegisterPatientDialog, WalkInDialog } from './dialogs';
 
 export function useBoard(centreId: string | undefined, date?: string) {
   return useQuery({ queryKey: ['clinic-board', centreId, date], queryFn: () => api.clinicBoard(centreId!, { date }), enabled: !!centreId, refetchInterval: 30_000 });
@@ -31,6 +31,7 @@ export function ReceptionDesk() {
   const [found, setFound] = useState<api.PatientView | undefined>();
   const board = useBoard(centreId);
   const navigate = useNavigate();
+  const due = useFollowUps(centreId);
   const b = board.data;
   return (
     <>
@@ -69,10 +70,12 @@ export function ReceptionDesk() {
           <Tab value="appointments" label="Appointments" />
           <Tab value="queue" label={`Today's queue (${b?.visits ?? 0})`} />
           <Tab value="checkout" label={`Checkout (${b?.waitingCheckout ?? 0})`} />
+          <Tab value="follow-ups" label={`Follow-ups due (${due.data?.length ?? 0})`} />
         </Tabs>
         {tab === 'appointments' && centreId && <Appointments centreId={centreId} />}
         {tab === 'queue' && centreId && <Queue centreId={centreId} />}
         {tab === 'checkout' && centreId && <Checkout centreId={centreId} />}
+        {tab === 'follow-ups' && centreId && <FollowUps centreId={centreId} />}
       </NeedPermission>
       {dialog === 'register' && centreId && <RegisterPatientDialog centreId={centreId} onClose={() => setDialog(undefined)} onDone={setFound} />}
       {dialog === 'book' && centreId && <BookAppointmentDialog centreId={centreId} patient={found} onClose={() => setDialog(undefined)} />}
@@ -149,7 +152,7 @@ export function VisitTable({ rows, loading, empty, extra }: { rows?: api.VisitVi
         { key: 'type', header: 'Visit', render: (r) => (r.visitType ?? '').replace('_', '-').toLowerCase(), value: (r) => r.visitType },
         { key: 'complaint', header: 'Complaint', render: (r) => r.chiefComplaint ?? '—' },
         { key: 'doctor', header: 'Doctor', render: (r) => r.consultantName ?? '—', value: (r) => r.consultantName },
-        { key: 'stage', header: 'Stage', render: (r) => <StageChip stage={r.stage} />, value: (r) => r.stage },
+        { key: 'stage', header: 'Stage', render: (r) => <Stack direction="row" spacing={0.5}><StageChip stage={r.stage} />{r.paymentDue && <Chip size="small" color="warning" label="Not paid" />}</Stack>, value: (r) => r.stage },
         { key: 'wait', header: 'Waiting', align: 'right', render: (r) => waited(r.waitingMinutes), value: (r) => r.waitingMinutes ?? -1 },
         ...(extra ? [{ key: 'extra', header: '', align: 'right' as const, render: extra }] : []),
       ]}
@@ -162,7 +165,64 @@ function Queue({ centreId }: { centreId: string }) {
   return (
     <>
       <ProblemAlert error={visits.error} />
-      <VisitTable rows={visits.data} loading={visits.isLoading} empty="No patients checked in today." />
+      <VisitTable rows={visits.data} loading={visits.isLoading} empty="No patients checked in today."
+        extra={(r) => (
+          <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }} onClick={(e) => e.stopPropagation()}>
+            {r.paymentDue && <BillActions visit={r} />}
+            {r.stage !== 'COMPLETED' && r.stage !== 'CANCELLED' && <Button size="small" component={RouterLink} to={`/visits/${r.id}/print/token`}>Token slip</Button>}
+          </Stack>
+        )} />
+    </>
+  );
+}
+
+function useFollowUps(centreId: string | undefined) {
+  return useQuery({ queryKey: ['follow-ups', centreId], queryFn: () => api.followUps(centreId!), enabled: !!centreId, refetchInterval: 120_000 });
+}
+
+/** Reviews the doctor asked for that nobody has booked yet: call the patient, then book or close. */
+function FollowUps({ centreId }: { centreId: string }) {
+  const session = useSession();
+  const navigate = useNavigate();
+  const list = useFollowUps(centreId);
+  const [book, setBook] = useState<api.FollowUpView | undefined>();
+  const [close, setClose] = useState<api.FollowUpView | undefined>();
+  const can = session.hasAtCentre('opd.appointment.manage', centreId);
+  return (
+    <>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Patients whose review is due within two weeks or was missed in the last 30 days, and is not booked. Call them, then book or close.
+      </Typography>
+      <ProblemAlert error={list.error} />
+      <DataTable
+        rows={list.data}
+        loading={list.isLoading}
+        rowKey={(r) => r.visitId ?? ''}
+        filterPlaceholder="Filter by name, UHID or doctor"
+        empty="No follow-ups are waiting to be booked."
+        onRowClick={(r) => navigate(`/patients/${r.patientId}`)}
+        columns={[
+          { key: 'due', header: 'Due', render: (r) => <Stack direction="row" spacing={0.5}><span>{dateLabel(r.dueOn)}</span>{(r.dueOn ?? '') < todayIst() && <Chip size="small" color="warning" label="Missed" />}</Stack>, value: (r) => r.dueOn },
+          { key: 'patient', header: 'Patient', render: (r) => <PatientName name={r.patientName} uhid={r.patientUhid} />, value: (r) => `${r.patientName} ${r.patientUhid}` },
+          { key: 'mobile', header: 'Mobile', render: (r) => r.patientMobile ?? '—' },
+          { key: 'last', header: 'Last visit', render: (r) => dateLabel(r.visitDate), value: (r) => r.visitDate },
+          { key: 'doctor', header: 'Doctor', render: (r) => r.consultantName ?? '—', value: (r) => r.consultantName },
+          {
+            key: 'actions', header: '', align: 'right',
+            render: (r) => can ? (
+              <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }} onClick={(e) => e.stopPropagation()}>
+                <Button size="small" variant="contained" onClick={() => setBook(r)}>Book</Button>
+                <Button size="small" onClick={() => setClose(r)}>Close…</Button>
+              </Stack>
+            ) : null,
+          },
+        ]}
+      />
+      {book && <BookFollowUpDialog centreId={centreId} patientId={book.patientId!} dueOn={book.dueOn} doctor={book.consultantPersonId} onClose={() => setBook(undefined)} />}
+      {close && (
+        <ReasonDialog title={`Close follow-up · ${close.patientName}`} label="Why will this review not be booked?" submitLabel="Close follow-up"
+          onClose={() => setClose(undefined)} success="Follow-up closed" run={(reason) => api.closeFollowUp(close.visitId!, { reason })} />
+      )}
     </>
   );
 }

@@ -34,12 +34,13 @@ class OperationsRunner implements ApplicationRunner {
     private final ClinicDiagnostics clinicDiagnostics;
     private final DemoInspector demoInspector;
     private final VijayaSetup vijayaSetup;
+    private final VijayaDay vijayaDay;
     private final TenantLicensing licensing;
     private final ConfigurableApplicationContext context;
 
     OperationsRunner(CoreVijayaProperties props, Environment env, BootstrapService bootstrap, DemoSeed demoSeed,
                      ClinicSeed clinicSeed, ClinicStaff clinicStaff, ClinicSupply clinicSupply,
-                     ClinicDiagnostics clinicDiagnostics, DemoInspector demoInspector, VijayaSetup vijayaSetup, TenantLicensing licensing,
+                     ClinicDiagnostics clinicDiagnostics, DemoInspector demoInspector, VijayaSetup vijayaSetup, VijayaDay vijayaDay, TenantLicensing licensing,
                      ConfigurableApplicationContext context) {
         this.props = props;
         this.env = env;
@@ -51,6 +52,7 @@ class OperationsRunner implements ApplicationRunner {
         this.clinicDiagnostics = clinicDiagnostics;
         this.demoInspector = demoInspector;
         this.vijayaSetup = vijayaSetup;
+        this.vijayaDay = vijayaDay;
         this.licensing = licensing;
         this.context = context;
     }
@@ -72,6 +74,7 @@ class OperationsRunner implements ApplicationRunner {
                 case "clinic-diagnostics" -> runClinicDiagnostics();
                 case "demo-inspector" -> runDemoInspector();
                 case "vijaya-setup" -> runVijayaSetup();
+                case "vijaya-day" -> runVijayaDay();
                 case "tenant-list" -> runTenantList();
                 case "tenant-licence" -> runTenantLicence();
                 case "tenant-suspend" -> licensing.setStatus(required("CORE_VIJAYA_TENANT_CODE"), false, required("CORE_VIJAYA_REASON"));
@@ -182,6 +185,14 @@ class OperationsRunner implements ApplicationRunner {
         ClinicDiagnostics.Summary s = clinicDiagnostics.load(env.getProperty("CORE_VIJAYA_SEED_TENANT", DemoSeed.TENANT_CODE));
         log.info("{} diagnostics: {} lab tests, {} imaging procedures, {} orders, {} validated, {} reports signed, images in archive: {}",
                 ClinicSeed.CENTRE_NAME, s.labTests(), s.procedures(), s.orders(), s.validated(), s.verified(), s.images());
+    }
+
+    /** One working day of synthetic patients at both Vijaya branches, for trying the screens. */
+    private void runVijayaDay() {
+        if (!props.demo()) {
+            throw new IllegalStateException("Sample patients are created only when CORE_VIJAYA_ENVIRONMENT=demo");
+        }
+        log.warn("Sample day ready: {} synthetic patients at both branches", vijayaDay.load(VijayaSetup.TENANT_CODE));
     }
 
     /** The Vijaya Eye Clinic organisation with its two branches and sample logins; safe to run again. */

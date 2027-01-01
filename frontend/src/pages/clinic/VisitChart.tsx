@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Checkbox,
+  Chip,
   FormControlLabel,
   Grid,
   MenuItem,
@@ -31,6 +32,8 @@ import { StatusChip } from '../../components/StatusChip';
 import { BillActions } from './BillActions';
 import { ageSex, clock, dateLabel, eyeLabel, money, StageChip, VisitStepper } from './common';
 import { ReasonDialog } from './dialogs';
+import { formatMedicines, MedicineEditor, medicineWithoutName, parseMedicines } from './MedicineEditor';
+import { useCentreProfile } from '../centreProfile';
 import { PatientPrescriptions, PrescribeDialog } from '../supply/Pharmacy';
 import { OrderDiagnosticsDialog, PatientDiagnostics } from '../diagnostics/Diagnostics';
 
@@ -76,6 +79,7 @@ export function VisitChartPage() {
         subtitle={<>{v.patientUhid} · {ageSex(v.patientAge, v.patientSex)} · {v.patientMobile ?? 'no mobile'} · {(v.visitType ?? '').replace('_', '-').toLowerCase()} visit on {dateLabel(v.visitDate)} · {v.centreName}</>}
         actions={
           <>
+            <PrintButtons v={v} glasses={c.consultation?.glassesPrescribed} clinical={!!c.clinicalVisible} />
             <Button component={RouterLink} to={`/patients/${v.patientId}`}>Patient record</Button>
             {open && session.hasAtCentre('opd.checkin', centreId) && <Button color="warning" onClick={() => setCancel(true)}>Cancel visit…</Button>}
           </>
@@ -116,6 +120,8 @@ export function VisitChartPage() {
               ['Optometry done', clock(v.optometryDoneAt)],
               ['Consultation done', clock(v.consultationDoneAt)],
               ...(v.counsellingDoneAt ? [['Counselling done', clock(v.counsellingDoneAt)] as [string, ReactNode]] : []),
+              ...(v.followUpOn ? [['Next visit', dateLabel(v.followUpOn)] as [string, ReactNode]] : []),
+              ...(v.paymentDue ? [['Payment', <Chip key="p" size="small" color="warning" label="Not paid" />] as [string, ReactNode]] : []),
               ['Completed', clock(v.completedAt)],
               ...(v.noChargeReason ? [['No charge', v.noChargeReason] as [string, ReactNode]] : []),
             ]} />
@@ -152,6 +158,24 @@ export function VisitChartPage() {
         <ReasonDialog title="Cancel this visit" submitLabel="Cancel visit" onClose={() => setCancel(false)} success="Visit cancelled"
           run={(reason) => api.cancelVisit(v.id!, { reason, expectedVersion: v.version ?? 0 })} />
       )}
+    </>
+  );
+}
+
+/** Papers of this visit. Reception prints the token, and the prescription where the branch allows it. */
+function PrintButtons({ v, glasses, clinical }: { v: api.VisitView; glasses?: boolean; clinical: boolean }) {
+  const session = useSession();
+  const centre = useCentreProfile(v.centreId).data;
+  const here = session.hasAtCentre('eye.clinical.read', v.centreId);
+  const desk = !clinical && !!centre?.deskPrints && session.hasAtCentre('opd.checkin', v.centreId);
+  const ready = !!v.consultationDoneAt && v.stage !== 'CANCELLED';
+  const link = (kind: string, label: string) => <Button component={RouterLink} to={`/visits/${v.id}/print/${kind}`}>{label}</Button>;
+  return (
+    <>
+      {ready && (here || desk) && link('prescription', 'Print prescription')}
+      {ready && ((here && glasses) || desk) && link('glasses', 'Print glasses prescription')}
+      {ready && here && link('summary', 'Print summary')}
+      {!ready && v.stage !== 'CANCELLED' && session.hasAtCentre('opd.checkin', v.centreId) && link('token', 'Token slip')}
     </>
   );
 }
@@ -266,16 +290,17 @@ function ConsultationSection({ chart }: { chart: api.VisitChart }) {
   const [f, setF] = useState(() => ({
     history: c?.history ?? '', anteriorSegmentRe: c?.anteriorSegmentRe ?? '', anteriorSegmentLe: c?.anteriorSegmentLe ?? '',
     posteriorSegmentRe: c?.posteriorSegmentRe ?? '', posteriorSegmentLe: c?.posteriorSegmentLe ?? '', diagnosis: c?.diagnosis ?? '',
-    diagnosisCode: c?.diagnosisCode ?? '', diagnosisEye: c?.diagnosisEye ?? '', medications: c?.medications ?? '',
+    diagnosisCode: c?.diagnosisCode ?? '', diagnosisEye: c?.diagnosisEye ?? '',
     glassesPrescribed: c?.glassesPrescribed ?? false, advice: c?.advice ?? '', followUpDays: c?.followUpDays?.toString() ?? '',
     surgeryAdvised: c?.surgeryAdvised ?? false, surgeryProcedure: c?.surgeryProcedure ?? '', surgeryEye: c?.surgeryEye ?? '',
     surgeryUrgency: c?.surgeryUrgency ?? 'ROUTINE',
   }));
+  const [medicines, setMedicines] = useState(() => parseMedicines(c?.medications));
   const save = useAction(
     (complete: boolean) => api.saveConsultation(v.id!, {
       history: txt(f.history), anteriorSegmentRe: txt(f.anteriorSegmentRe), anteriorSegmentLe: txt(f.anteriorSegmentLe),
       posteriorSegmentRe: txt(f.posteriorSegmentRe), posteriorSegmentLe: txt(f.posteriorSegmentLe), diagnosis: txt(f.diagnosis),
-      diagnosisCode: txt(f.diagnosisCode.toUpperCase()), diagnosisEye: txt(f.diagnosisEye), medications: txt(f.medications),
+      diagnosisCode: txt(f.diagnosisCode.toUpperCase()), diagnosisEye: txt(f.diagnosisEye), medications: txt(formatMedicines(medicines)),
       glassesPrescribed: f.glassesPrescribed, advice: txt(f.advice), followUpDays: num(f.followUpDays), surgeryAdvised: f.surgeryAdvised,
       surgeryProcedure: f.surgeryAdvised ? txt(f.surgeryProcedure) : undefined, surgeryEye: f.surgeryAdvised ? txt(f.surgeryEye) : undefined,
       surgeryUrgency: f.surgeryAdvised ? txt(f.surgeryUrgency) : undefined, complete, expectedVersion: c?.version,
@@ -285,6 +310,7 @@ function ConsultationSection({ chart }: { chart: api.VisitChart }) {
       success: (r) => r.visit?.stage === 'COUNSELLING' ? 'Consultation complete; sent to surgery counselling' : r.visit?.stage === 'CHECKOUT' ? 'Consultation complete; sent to checkout' : 'Consultation saved',
     },
   );
+  const nameless = medicineWithoutName(medicines);
   const t = (k: keyof typeof f, label: string, rows = 1) => (
     <TextField label={label} value={f[k] as string} disabled={!canEdit} onChange={(e) => setF({ ...f, [k]: e.target.value })} multiline={rows > 1} minRows={rows} fullWidth />
   );
@@ -292,8 +318,8 @@ function ConsultationSection({ chart }: { chart: api.VisitChart }) {
     <Section title="Consultation" description={c ? `By ${c.consultantName ?? c.recordedByName} at ${clock(c.recordedAt)}` : 'Examination, diagnosis and treatment'}
       actions={canEdit ? (
         <>
-          <Button onClick={() => save.mutate(false)} disabled={save.isPending}>Save</Button>
-          <Button variant="contained" onClick={() => save.mutate(true)} disabled={save.isPending}>
+          <Button onClick={() => save.mutate(false)} disabled={save.isPending || nameless}>Save</Button>
+          <Button variant="contained" onClick={() => save.mutate(true)} disabled={save.isPending || nameless}>
             {f.surgeryAdvised ? 'Complete and send to counselling' : 'Complete and send to checkout'}
           </Button>
         </>
@@ -318,7 +344,8 @@ function ConsultationSection({ chart }: { chart: api.VisitChart }) {
               <MenuItem value="BE">Both eyes</MenuItem>
             </TextField>
           </Box>
-          {t('medications', 'Medicines (one per line: drug, dose, eye, how often, how long)', 3)}
+          <MedicineEditor value={medicines} onChange={setMedicines} disabled={!canEdit} />
+          {nameless && <Alert severity="warning">Write the name of every medicine, or remove the empty row, before saving.</Alert>}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '3fr 1fr' }, gap: 2 }}>
             {t('advice', 'Advice')}
             <TextField label="Follow-up in (days)" type="number" value={f.followUpDays} disabled={!canEdit} onChange={(e) => setF({ ...f, followUpDays: e.target.value })} />

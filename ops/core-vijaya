@@ -7,6 +7,7 @@
 #   core-vijaya version     installed version
 #   core-vijaya backup      back up the databases now
 #   core-vijaya logins      show the one-time sample logins created by the setup
+#   core-vijaya sample-day  add one day of made-up patients at both branches (test server only)
 #   core-vijaya logs [name] last log lines of a service (backend, gateway, keycloak, postgres, orthanc)
 #   core-vijaya help
 #
@@ -84,7 +85,8 @@ case "${1:-help}" in
     shopt -s nullglob; files=("$CN_SECRETS"/onboarding/vijaya-logins-*.txt)
     [ ${#files[@]} -gt 0 ] || die "no sample logins yet; run ops/vijaya-setup.sh"
     cat "${files[@]}" ;;
+  sample-day) exec "$CN_REPO/ops/vijaya-day.sh" ;;
   logs) exec "$CN_REPO/ops/cn" logs --tail 80 "${2:-backend}" ;;
-  help|-h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "unknown command: $1 (try: core-vijaya help)" >&2; exit 2 ;;
 esac

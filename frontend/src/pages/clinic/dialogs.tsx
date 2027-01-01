@@ -23,7 +23,7 @@ import * as api from '../../api/generated/core-vijaya';
 import { ApiError } from '../../api/http';
 import { useAction } from '../../api/useAction';
 import { FormDialog } from '../../components/FormDialog';
-import { ageSex, money, todayIst } from './common';
+import { ageSex, dateLabel, money, todayIst } from './common';
 
 // ---------------------------------------------------------------- patient search
 
@@ -155,26 +155,44 @@ export { DoctorSelect };
 
 // ---------------------------------------------------------------- appointments and walk-in
 
-export function BookAppointmentDialog({ centreId, onClose, patient: initial }: { centreId: string; onClose: () => void; patient?: api.PatientView }) {
+/** Books the review the doctor asked for. */
+export function BookFollowUpDialog({ centreId, patientId, dueOn, doctor, onClose }: { centreId: string; patientId: string; dueOn?: string; doctor?: string; onClose: () => void }) {
+  const patient = useQuery({ queryKey: ['patient', patientId], queryFn: () => api.patient(patientId) });
+  const today = todayIst();
+  return patient.data ? (
+    <BookAppointmentDialog centreId={centreId} patient={patient.data} onClose={onClose}
+      start={{ date: dueOn && dueOn > today ? dueOn : today, visitType: 'REVIEW', doctor, source: 'WALK_IN' }} />
+  ) : null;
+}
+
+export interface BookingStart {
+  date?: string;
+  visitType?: string;
+  doctor?: string;
+  source?: string;
+}
+
+export function BookAppointmentDialog({ centreId, onClose, patient: initial, start }: { centreId: string; onClose: () => void; patient?: api.PatientView; start?: BookingStart }) {
   const [patient, setPatient] = useState<api.PatientView | undefined>(initial);
-  const [date, setDate] = useState(todayIst());
+  const [date, setDate] = useState(start?.date ?? todayIst());
   const [time, setTime] = useState('10:00');
-  const [visitType, setVisitType] = useState('NEW');
-  const [source, setSource] = useState('PHONE');
-  const [doctor, setDoctor] = useState('');
+  const [visitType, setVisitType] = useState(start?.visitType ?? 'NEW');
+  const [source, setSource] = useState(start?.source ?? 'PHONE');
+  const [doctor, setDoctor] = useState(start?.doctor ?? '');
+  const weekday = date ? new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long' }) : ' ';
   const [reason, setReason] = useState('');
   const action = useAction(
     () => api.bookAppointment(centreId, {
       patientId: patient?.id ?? '', appointmentDate: date, slotTime: `${time}:00`, visitType, source,
       consultantPersonId: doctor || undefined, reason: reason || undefined,
     }),
-    { invalidate: [['appointments'], ['clinic-board']], success: (a) => `Appointment booked for ${a.patientName} at ${time}`, onDone: onClose },
+    { invalidate: [['appointments'], ['follow-ups'], ['patient'], ['clinic-board']], success: (a) => `Appointment booked for ${a.patientName} on ${dateLabel(date)} at ${time}`, onDone: onClose },
   );
   return (
     <FormDialog open title="Book an appointment" submitLabel="Book" onClose={onClose} onSubmit={() => action.mutate(undefined)} busy={action.isPending} error={action.error}>
       <PatientPicker value={patient} onChange={setPatient} autoFocus={!initial} />
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} fullWidth />
+        <TextField label="Date" type="date" value={date} helperText={weekday} onChange={(e) => setDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} fullWidth />
         <TextField label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 900 } }} fullWidth />
       </Stack>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -243,7 +261,7 @@ export function ReasonDialog({ title, label = 'Reason', submitLabel, onClose, ru
 }) {
   const [reason, setReason] = useState('');
   const [flag, setFlag] = useState(false);
-  const action = useAction(() => run(reason, flag), { invalidate: [['appointments'], ['visits'], ['clinic-board'], ['bill'], ['bills'], ['surgeries'], ['surgery'], ['visit'], ['spectacle-orders']], success, onDone: onClose });
+  const action = useAction(() => run(reason, flag), { invalidate: [['appointments'], ['visits'], ['follow-ups'], ['clinic-board'], ['bill'], ['bills'], ['surgeries'], ['surgery'], ['visit'], ['spectacle-orders']], success, onDone: onClose });
   return (
     <FormDialog open title={title} submitLabel={submitLabel} onClose={onClose} onSubmit={() => action.mutate(undefined)} busy={action.isPending} error={action.error}>
       <TextField label={label} value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus multiline minRows={2} />

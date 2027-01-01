@@ -16,3 +16,4 @@ One file per decision. A new library, infrastructure component or pattern needs 
 - [ADR-0017](0017-vijaya-organisation.md): Vijaya Eye Clinic as its own organisation, with a full-access developer login
 - [ADR-0018](0018-profiles-and-update-command.md): Staff profiles, branch details and the update command
 - [ADR-0019](0019-access-levels-and-branch-switch.md): Access levels and the branch switch
+- [ADR-0020](0020-daily-workflow-options.md): Daily workflow options per branch, patient papers and shared history

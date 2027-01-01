@@ -34,6 +34,7 @@ import { OpticalLab, OpticalShop } from './pages/supply/Optical';
 import { Pharmacy } from './pages/supply/Pharmacy';
 import { ConsultationDesk, OptometryDesk } from './pages/clinic/ClinicalDesks';
 import { PatientRecord, Patients } from './pages/clinic/Patients';
+import { PrintPage } from './pages/clinic/PrintPage';
 import { ReceptionDesk } from './pages/clinic/ReceptionDesk';
 import { CounsellingDesk, OtDesk, SurgeryPage } from './pages/clinic/Surgery';
 import { VisitChartPage } from './pages/clinic/VisitChart';
@@ -62,6 +63,7 @@ const router = createBrowserRouter(
         { path: 'patients', element: <Patients /> },
         { path: 'patients/:patientId', element: <PatientRecord /> },
         { path: 'visits/:visitId', element: <VisitChartPage /> },
+        { path: 'visits/:visitId/print/:kind', element: <PrintPage /> },
         { path: 'bills/:billId', element: <BillPage /> },
         { path: 'surgeries/:surgeryId', element: <SurgeryPage /> },
         { path: 'help', element: <HelpHome /> },

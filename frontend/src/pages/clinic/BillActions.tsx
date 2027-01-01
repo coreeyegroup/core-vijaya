@@ -7,7 +7,7 @@ import * as api from '../../api/generated/core-vijaya';
 import { useAction } from '../../api/useAction';
 import { useSession } from '../../auth/session';
 import { money } from './common';
-import { CollectPaymentDialog, CreateBillDialog, ReasonDialog } from './dialogs';
+import { BookFollowUpDialog, CollectPaymentDialog, CreateBillDialog, ReasonDialog } from './dialogs';
 
 function CollectForBill({ billId, onClose }: { billId: string; onClose: () => void }) {
   const bill = useQuery({ queryKey: ['bill', billId], queryFn: () => api.bill(billId) });
@@ -21,7 +21,7 @@ export function BillActions({ visit, chart: given }: { visit: api.VisitView; cha
   const centreId = visit.centreId;
   const loaded = useQuery({ queryKey: ['visit', visit.id], queryFn: () => api.visitChart(visit.id!), enabled: !given });
   const chart = given ?? loaded.data;
-  const [dialog, setDialog] = useState<'bill' | 'free' | undefined>();
+  const [dialog, setDialog] = useState<'bill' | 'free' | 'review' | undefined>();
   const [collect, setCollect] = useState<string | undefined>();
   const bills = (chart?.bills ?? []).filter((b) => b.status !== 'CANCELLED');
   const due = bills.filter((b) => (b.balance ?? 0) > 0 && b.discountStatus !== 'PENDING');
@@ -45,11 +45,17 @@ export function BillActions({ visit, chart: given }: { visit: api.VisitView; cha
         <Button key={b.id} size="small" variant="contained" color="warning" onClick={() => setCollect(b.id)}>Collect {money(b.balance)}</Button>
       ))}
       {bills.length > 0 && <Button size="small" onClick={() => navigate(`/bills/${bills[0]?.id}`)}>View bill</Button>}
+      {visit.stage === 'CHECKOUT' && visit.followUpOn && session.hasAtCentre('opd.appointment.manage', centreId) && (
+        <Button size="small" onClick={() => setDialog('review')}>Book review</Button>
+      )}
       {visit.stage === 'CHECKOUT' && session.hasAtCentre('opd.checkin', centreId) && settled && (
         <Button size="small" variant="contained" color="success" onClick={() => checkout.mutate(undefined)} disabled={checkout.isPending}>Complete checkout</Button>
       )}
       {visit.stage === 'CHECKOUT' && session.hasAtCentre('opd.checkin', centreId) && bills.length === 0 && (
         <Button size="small" onClick={() => setDialog('free')}>No charge…</Button>
+      )}
+      {dialog === 'review' && (
+        <BookFollowUpDialog centreId={centreId!} patientId={visit.patientId!} dueOn={visit.followUpOn} doctor={visit.consultantPersonId} onClose={() => setDialog(undefined)} />
       )}
       {dialog === 'bill' && (
         <CreateBillDialog centreId={centreId!} patientId={visit.patientId!} patientName={visit.patientName} visitId={visit.id} visitType={visit.visitType}

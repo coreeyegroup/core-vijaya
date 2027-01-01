@@ -104,6 +104,22 @@ class EyeController {
         return visits.checkout(actor.require(), visitId, body);
     }
 
+    @GetMapping("/visits/{visitId}/patient-copy")
+    EyeModels.PatientCopy patientCopy(@PathVariable UUID visitId) {
+        return visits.patientCopy(actor.require(), visitId);
+    }
+
+    @GetMapping("/centres/{centreId}/follow-ups")
+    List<EyeModels.FollowUpView> followUps(@PathVariable UUID centreId) {
+        return visits.followUps(actor.require(), centreId);
+    }
+
+    @PostMapping("/visits/{visitId}/follow-up/close")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void closeFollowUp(@PathVariable UUID visitId, @Valid @RequestBody EyeModels.CloseFollowUp body) {
+        visits.closeFollowUp(actor.require(), visitId, body);
+    }
+
     @PostMapping("/visits/{visitId}/cancel")
     VisitView cancelVisit(@PathVariable UUID visitId, @Valid @RequestBody EyeModels.CancelVisit body) {
         return visits.cancelVisit(actor.require(), visitId, body);
