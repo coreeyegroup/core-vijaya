@@ -5,6 +5,8 @@
 import os
 from html import escape
 
+from build_landing import build as build_landing
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'website')
 os.chdir(ROOT)
 
@@ -197,14 +199,7 @@ BAND = '''    <section class="band" aria-labelledby="band-title">
     </section>'''
 
 
-HEAD_PHOTO = {'specialities.html': 'theatre', 'doctors.html': 'team', 'patients.html': 'reception', 'contact.html': 'reception',
-              'about.html': 'reception', 'opticals.html': 'opticals', 'international.html': 'diagnostics', 'privacy.html': 'exam',
-              'terms.html': 'exam', 'refund.html': 'exam'}
-
-
 def page(file, title, description, current, body):
-    if file in HEAD_PHOTO:
-        body = body.replace('<div class="page-head">', '<div class="page-head ph-%s">' % HEAD_PHOTO[file], 1)
     links = '\n'.join(f'        <a href="./{k}"{" aria-current=\"page\"" if k == current else ""}>{label}</a>' for k, label in NAV)
     html = f'''<!doctype html>
 <html lang="en-IN">
@@ -243,10 +238,6 @@ def page(file, title, description, current, body):
   <main id="main">
 {body}
   </main>
-  <div class="mobile-bar">
-    <a class="button light" href="./contact" data-site="bookingUrl">Book a visit</a>
-    <a class="button ghost" href="./contact" data-site="phone" data-keep-text>Call the clinic</a>
-  </div>
   <footer class="site-footer">
     <div class="wrap">
       <div>
@@ -303,26 +294,12 @@ def specialities_grid():
           </article>''' for slug, name, desc in SPECIALITIES)
 
 
-DOCTOR_TAGS = [('cataract', ['cataract', 'phaco']), ('retina', ['retina', 'retinal', 'macular']), ('glaucoma', ['glaucoma']),
-               ('cornea', ['cornea']), ('refractive', ['refractive', 'lasik']), ('general', ['comprehensive', 'anterior segment', 'examination'])]
-DOCTOR_FILTER = '''<div class="filter" role="group" aria-label="Show doctors by area of care">
-          <button type="button" data-filter="" aria-pressed="true">All doctors</button>
-          <button type="button" data-filter="cataract" aria-pressed="false">Cataract</button>
-          <button type="button" data-filter="retina" aria-pressed="false">Retina</button>
-          <button type="button" data-filter="glaucoma" aria-pressed="false">Glaucoma</button>
-          <button type="button" data-filter="cornea" aria-pressed="false">Cornea</button>
-          <button type="button" data-filter="refractive" aria-pressed="false">LASIK and refractive</button>
-        </div>'''
-
-
 def doctors_grid():
     out = []
     for slug, mono, name, role, quals, years, focus in DOCTORS:
         photo = f'images/doctors/{slug}.jpg'
         img = f'<img src="./{photo}" alt="{escape(name)}" loading="lazy">' if os.path.exists(photo) else f'<span class="monogram" aria-hidden="true">{mono}</span>'
-        text = (role + ' ' + focus).lower()
-        tags = ' '.join(t for t, words in DOCTOR_TAGS if any(w in text for w in words))
-        out.append(f'''          <article class="doctor" data-tags="{tags}">
+        out.append(f'''          <article class="doctor">
             <div class="portrait">{img}</div>
             <div class="body">
               <h3>{name}</h3>
@@ -358,152 +335,8 @@ CHECKLIST = '''<ul class="checklist">
           </ul>'''
 
 # ------------------------------------------------------------------ home
-# Home page. The first screen carries the photograph and is the place reserved for a visual effect (#fx-stage).
-I_DOC = icon('<circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>')
-I_GRID = icon('<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>')
-GALLERY = """          <li><figure><img src="./images/hospital/reception.webp" alt="Reception at the Vijayanagar hospital" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Reception at the Vijayanagar hospital</figcaption></figure></li>
-          <li><figure><img src="./images/hospital/operation-theatre.webp" alt="Operation theatre" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Operation theatre</figcaption></figure></li>
-          <li><figure><img src="./images/hospital/operating-microscope.webp" alt="Operating microscope" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Operating microscope</figcaption></figure></li>
-          <li><figure><img src="./images/hospital/diagnostics.webp" alt="Diagnostic imaging" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Diagnostic imaging</figcaption></figure></li>
-          <li><figure><img src="./images/hospital/laser.webp" alt="Laser treatment unit" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Laser treatment unit</figcaption></figure></li>
-          <li><figure><img src="./images/hospital/examination-room.webp" alt="Examination room" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Examination room</figcaption></figure></li>
-          <li><figure><img src="./images/hospital/recovery.webp" alt="Recovery room" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Recovery room</figcaption></figure></li>
-          <li><figure><img src="./images/hospital/nagadevanahalli-consulting.webp" alt="Consulting room, Nagadevanahalli branch" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Consulting room, Nagadevanahalli branch</figcaption></figure></li>
-          <li><figure><img src="./images/hospital/neha-opticals.webp" alt="Neha Opticals, the in-house optical store" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Neha Opticals, the in-house optical store</figcaption></figure></li>"""
-page('index.html', 'Vijaya Eye Clinic | Super-speciality eye hospital in Vijayanagar, Bengaluru',
-     'Vijaya Eye Clinic, Bengaluru: cataract, LASIK, retina, glaucoma, cornea and children\'s eye care by senior ophthalmologists since 1985. Two branches. Cashless Mediclaim.',
-     'home', f'''    <section class="hero photo" aria-labelledby="hero-title">
-      <div class="stage" id="fx-stage" data-fx="off"><img src="./images/hero.webp" srcset="./images/hero-1064.webp 1064w, ./images/hero.webp 1774w" sizes="(max-width: 860px) 100vw, 66vw" alt="" width="1774" height="887" fetchpriority="high"></div>
-      <div class="wrap">
-        <div>
-          <p class="place">Super-speciality eye hospital, Bengaluru. Since 1985.</p>
-          <h1 id="hero-title">Clear sight, in the care of senior specialists.</h1>
-          <p class="lead">Cataract, LASIK, retina, glaucoma, cornea and children's eye care, with advanced diagnostics and modular operation theatres under one roof.</p>
-          <div class="actions">
-            <a class="button" href="./contact" data-site="bookingUrl">{I_CAL}Book an appointment</a>
-            <a class="button ghost" href="./contact" data-site="phone" data-keep-text>{I_PHONE}Call the clinic</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <nav class="tasks" aria-label="Quick links">
-      <div class="wrap">
-        <ul>
-          <li><a href="./contact" data-site="bookingUrl">{I_CAL}<strong>Book an appointment</strong><span>Online, in a minute</span></a></li>
-          <li><a href="./doctors">{I_DOC}<strong>Find a doctor</strong><span>Six eye specialists</span></a></li>
-          <li><a href="./specialities">{I_GRID}<strong>Specialities</strong><span>Conditions and treatments</span></a></li>
-          <li><a href="./contact">{I_PIN}<strong>Our branches</strong><span>Vijayanagar and Nagadevanahalli</span></a></li>
-        </ul>
-      </div>
-    </nav>
-
-    <section class="trust flat" aria-label="About the clinic">
-      <div class="wrap">
-        <ul>
-          <li><strong>Since 1985</strong><span>Founded in Vijayanagar by Dr. Vasant N Patil</span></li>
-          <li><strong>6 specialists</strong><span>Cataract, retina, cornea, glaucoma and refractive surgeons</span></li>
-          <li><strong>ISO 9001:2015</strong><span>Certified quality management</span></li>
-          <li><strong>Cashless</strong><span>Mediclaim with {len(INSURERS)} insurers and TPAs, and KASS</span></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="spec-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><span class="rule"></span><h2 id="spec-title">Specialities</h2></div>
-          <p>Every patient is examined by a senior specialist after a complete work-up of vision and eye pressure.</p>
-        </div>
-        <div class="specialities">
-{specialities_grid()}
-        </div>
-      </div>
-    </section>
-
-    <section class="section tint" aria-labelledby="doc-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><span class="rule"></span><h2 id="doc-title">Our doctors</h2></div>
-          <a class="more" href="./doctors">All doctors and their areas of care</a>
-        </div>
-        <div class="doctors">
-{doctors_grid()}
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="hospital" aria-labelledby="gal-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><span class="rule"></span><h2 id="gal-title">Inside the hospital</h2></div>
-          <p>Consulting rooms, diagnostics and operation theatres at our Vijayanagar and Nagadevanahalli branches.</p>
-        </div>
-        <ul class="gallery">
-{GALLERY}
-        </ul>
-      </div>
-    </section>
-
-    <section class="section dark" aria-labelledby="tech-title">
-      <div class="wrap tech">
-        <div class="intro">
-          <span class="rule"></span>
-          <h2 id="tech-title">Diagnostics and surgery under one roof</h2>
-          <p>Accurate diagnosis comes first. Our imaging and testing equipment lets the doctor stage a condition precisely and plan surgery with confidence.</p>
-        </div>
-        <ul>
-{tech_list()}
-        </ul>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="visit-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><span class="rule"></span><h2 id="visit-title">Your visit</h2></div>
-          <a class="more" href="./patients">What to bring, surgery day and insurance</a>
-        </div>
-        {VISIT_STEPS}
-      </div>
-    </section>
-
-    <section class="section tint" aria-labelledby="br-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><span class="rule"></span><h2 id="br-title">Two branches in Bengaluru</h2></div>
-          <p data-site="hoursShort"></p>
-        </div>
-        <div class="branches">
-          <article class="branch">
-            <span class="label">Main hospital</span>
-            <h3>Vijayanagar</h3>
-            <address data-site="address"></address>
-            <p class="contact-actions"><a class="button" href="./contact" data-site="phone" data-keep-text>{I_PHONE}Call</a> <a class="button outline" href="./contact" data-site="mapUrl">{I_PIN}Directions</a></p>
-          </article>
-          <article class="branch">
-            <span class="label">Branch</span>
-            <h3>Nagadevanahalli</h3>
-            <address>No. 12/2/B, Outer Ring Road<br>Bhuvaneshwari Nagar, Nagadevanahalli<br>Bengaluru, Karnataka 560060</address>
-            <p class="contact-actions"><a class="button" href="tel:+917090001581">{I_PHONE}Call</a> <a class="button outline" href="https://maps.google.com/?q=Vijaya+Eye+Clinic+Nagadevanahalli+Bangalore" rel="noopener">{I_PIN}Directions</a></p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="urg-title">
-      <div class="wrap contact-grid">
-        <div>
-          <span class="rule"></span>
-          <h2 id="urg-title">Eye emergency</h2>
-          <p class="lead">Some eye problems cannot wait for an appointment. If any of these happen, come straight to the hospital or call us.</p>
-          <p class="contact-actions"><a class="button" href="./contact" data-site="phone" data-keep-text>{I_PHONE}Call the clinic</a></p>
-        </div>
-        {URGENT}
-      </div>
-    </section>
-
-{BAND}''')
+# The landing page (index.html) is generated by build_landing.py from the lists above.
+build_landing(DOCTORS, SPECIALITIES, FAQ)
 
 # ------------------------------------------------------------------ specialities
 topics = []
@@ -543,7 +376,6 @@ page('specialities.html', 'Specialities | Vijaya Eye Clinic, Bengaluru',
         <nav class="toc" aria-label="On this page">{toc}<a href="#technology">Technology</a></nav>
       </div>
     </div>
-    <nav class="subnav" aria-label="Specialities"><div class="wrap">{toc}<a href="#technology">Technology</a></div></nav>
     <section class="section">
       <div class="wrap">
 {chr(10).join(topics)}
@@ -575,7 +407,6 @@ page('doctors.html', 'Doctors | Vijaya Eye Clinic, Bengaluru',
     </div>
     <section class="section">
       <div class="wrap">
-        {DOCTOR_FILTER}
         <div class="doctors">
 {doctors_grid()}
         </div>

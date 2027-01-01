@@ -42,16 +42,4 @@
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   }
-  // Doctors page: show doctors by area of care.
-  var filters = document.querySelectorAll('.filter button');
-  filters.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var want = b.getAttribute('data-filter');
-      filters.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-      document.querySelectorAll('.doctor').forEach(function (card) {
-        var tags = (card.getAttribute('data-tags') || '').split(' ');
-        card.hidden = !!want && tags.indexOf(want) === -1;
-      });
-    });
-  });
 })();
