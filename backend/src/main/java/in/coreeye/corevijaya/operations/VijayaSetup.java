@@ -52,10 +52,10 @@ class VijayaSetup {
     record Branch(String code, String name, boolean surgery) {
     }
 
-    /** A department enabled at a branch later (on the screen) is kept; surgery here is only the starting point. */
+    /** Vijayanagar is the main branch. Surgery is available at both; a branch that does not operate retires the department on screen. */
     static final List<Branch> BRANCHES = List.of(
             new Branch("VJN", "Vijaya Eye Clinic, Vijayanagar", true),
-            new Branch("NDH", "Vijaya Eye Clinic, Nagadevanahalli", false));
+            new Branch("NDH", "Vijaya Eye Clinic, Nagadevanahalli", true));
 
     /** Department code, library name, category, name used at the branches. */
     static final String[][] DEPARTMENTS = {
@@ -91,7 +91,7 @@ class VijayaSetup {
 
     static {
         role(DEVELOPER, "Developer (full access)", Arrays.stream(Permission.values()).map(Permission::code).toArray(String[]::new));
-        // Runs the branches and approves money. No clinical notes (decision pending, docs/vijaya/PHASE-1.md).
+        // Runs the branches and approves money. Medical notes are a separate role (CLINICAL_VIEW), given per person and branch.
         role(ADMIN, "Administrator",
                 "org.structure.read", "org.centre.read", "org.centre.configure",
                 "workforce.read", "workforce.establish", "workforce.person.manage",
@@ -120,13 +120,20 @@ class VijayaSetup {
                 "org.centre.read", "billing.read", "billing.charge", "billing.collect", "billing.report.read", "billing.dayclose.submit");
     }
 
+    /** Optional, for an administrator or manager who should also read medical notes. Only the developer or owner can give it. */
+    static final String CLINICAL_VIEW = "VIJAYA_CLINICAL_VIEW";
+
+    static {
+        role(CLINICAL_VIEW, "Medical notes (view only)", "org.centre.read", "patient.read", "opd.queue.read", "eye.clinical.read");
+    }
+
     private static void role(String code, String name, String... permissions) {
         ROLES.put(code, new RoleSpec(name, Set.of(permissions)));
     }
 
     /** Who may ask for which roles to be given to others. The developer may ask for every role. */
     static final List<String> MANAGER_MAY_GIVE = List.of("VIJAYA_RECEPTION", "VIJAYA_OPTOMETRIST", "VIJAYA_COUNSELLOR");
-    static final List<String> ADMIN_MAY_GIVE = ROLES.keySet().stream().filter(r -> !r.equals(DEVELOPER) && !r.equals(ADMIN)).toList();
+    static final List<String> ADMIN_MAY_GIVE = ROLES.keySet().stream().filter(r -> !Set.of(DEVELOPER, ADMIN, CLINICAL_VIEW).contains(r)).toList();
 
     /** A job at one branch: position code and role code. */
     record Job(String branch, String position, String role) {
@@ -255,6 +262,18 @@ class VijayaSetup {
                         }
                     }
                 }
+            }
+        }
+
+        // ---- starting details of each branch, only while nobody has edited them (from the clinic's public website)
+        for (Branch branch : BRANCHES) {
+            OrgModels.CentreProfile p = org.centreProfile(a, centres.get(branch.code()));
+            if (p.version() == 0) {
+                boolean main = branch.code().equals("VJN");
+                org.updateCentre(a, p.centreId(), new OrgModels.UpdateCentre(p.name(), main, main ? "#2, PV Plaza, 5th Main Road" : null,
+                        main ? "MC Layout, Vijayanagar" : "Nagadevanahalli", main ? "Opposite Sarvajna Bus Stop, near Govindarajanagar Signal" : null,
+                        "Bengaluru", "Karnataka", main ? "560040" : null, main ? "080-2336 0953" : null, main ? "+91 97393 02523" : null, null,
+                        main ? "Mon to Sat, 9:00 am to 9:30 pm" : null, null, null, 0));
             }
         }
 

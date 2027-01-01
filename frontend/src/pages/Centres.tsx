@@ -30,7 +30,7 @@ export function Centres() {
         filterPlaceholder="Filter by name, code, type or location"
         onRowClick={(r) => navigate(`/centres/${r.id}`)}
         columns={[
-          { key: 'name', header: 'Centre', render: (r) => r.name, value: (r) => r.name },
+          { key: 'name', header: 'Centre', render: (r) => (r.main ? <>{r.name} <Chip size="small" color="primary" label="Main" /></> : r.name), value: (r) => r.name },
           { key: 'code', header: 'Code', render: (r) => r.code, value: (r) => r.code },
           { key: 'type', header: 'Type', render: (r) => r.centreType, value: (r) => r.centreType },
           { key: 'node', header: 'Location', render: (r) => r.nodeName, value: (r) => r.nodeName },

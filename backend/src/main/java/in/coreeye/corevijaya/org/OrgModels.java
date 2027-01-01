@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -33,7 +34,7 @@ public final class OrgModels {
 
     public record CentreView(UUID id, UUID nodeId, String nodeName, UUID legalEntityId, String legalEntityName,
                              String code, String name, String centreType, String status, OffsetDateTime createdAt,
-                             int version) {
+                             boolean main, int version) {
     }
 
     public record CentreDepartmentView(UUID id, UUID departmentId, String departmentCode, String departmentName,
@@ -66,6 +67,27 @@ public final class OrgModels {
                                @NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 200) String name,
                                @NotBlank @Size(max = 60) String centreType,
                                List<UUID> departmentIds) {
+    }
+
+    /** Contact, address and tax details of a centre, as printed on bills. */
+    public record CentreProfile(UUID centreId, String code, String name, boolean main, String legalEntityName, String addressLine1,
+                                String addressLine2, String landmark, String city, String state, String pincode, String phone,
+                                String mobile, String email, String timings, String gstin, String registrationNo, int version) {
+    }
+
+    /** Every field is saved as sent; an empty field is cleared. Setting {@code main} moves the mark from the previous main centre. */
+    public record UpdateCentre(@NotBlank @Size(min = 2, max = 200) String name, @NotNull Boolean main, @Size(max = 200) String addressLine1,
+                               @Size(max = 200) String addressLine2, @Size(max = 200) String landmark, @Size(max = 100) String city,
+                               @Size(max = 100) String state,
+                               @Pattern(regexp = "^$|^[1-9][0-9]{5}$", message = "must be a 6-digit PIN code") String pincode,
+                               @Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String phone,
+                               @Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String mobile,
+                               @Email @Size(max = 200) String email, @Size(max = 300) String timings,
+                               @Pattern(regexp = "^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$", message = "must be a 15-character GSTIN") String gstin,
+                               @Size(max = 60) String registrationNo, @NotNull Integer expectedVersion) {
+    }
+
+    public record UpdateLegalEntity(@NotBlank @Size(max = 200) String name, @NotNull Integer expectedVersion) {
     }
 
     public record EnableDepartment(@NotNull UUID departmentId, @Size(max = 200) String localName, LocalDate validFrom) {

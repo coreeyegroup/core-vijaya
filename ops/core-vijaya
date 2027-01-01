@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# core-vijaya: install and update the system the way apt does for Ubuntu.
+#
+#   core-vijaya check       show whether an update is available and what it changes
+#   core-vijaya update      back up, download, build, restart, check (asks first; -y = do not ask)
+#   core-vijaya status      health of all services
+#   core-vijaya version     installed version
+#   core-vijaya backup      back up the databases now
+#   core-vijaya logins      show the one-time sample logins created by the setup
+#   core-vijaya logs [name] last log lines of a service (backend, gateway, keycloak, postgres, orthanc)
+#   core-vijaya help
+#
+# First use, once:  sudo ln -sf ~/core-vijaya/repo/ops/core-vijaya /usr/local/bin/core-vijaya
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/lib.sh"
+
+say() { printf '\n==> %s\n' "$*"; }
+die() { printf 'STOPPED: %s\n' "$*" >&2; exit 1; }
+g() { git -C "$CN_REPO" "$@"; }
+version_of() { g log -1 --date=format:%Y.%m.%d --format='%cd-%h' "$1"; }
+
+fetch() {
+  [ "$(g rev-parse --abbrev-ref HEAD)" = main ] || die "the server copy is not on the main branch"
+  [ -z "$(g status --porcelain)" ] || die "files were changed on the server. Changes belong in Git. See: git -C $CN_REPO status"
+  g fetch -q origin main || die "could not reach GitHub"
+  g merge-base --is-ancestor HEAD origin/main || die "the server copy and GitHub have different histories"
+}
+pending() { g log --no-merges --date=short --format='  %cd  %s' HEAD..origin/main; }
+
+cmd_check() {
+  fetch
+  echo "Installed: $(version_of HEAD)"
+  if [ "$(g rev-parse HEAD)" = "$(g rev-parse origin/main)" ]; then echo "You have the latest version."; else
+    echo "Available: $(version_of origin/main)"; echo "Changes:"; pending; echo; echo "Install with: core-vijaya update"; fi
+}
+
+cmd_update() {
+  local yes="${1:-}" old
+  fetch
+  old="$(g rev-parse HEAD)"
+  # The last finished update is recorded, so an update that stopped half-way is completed on the next run.
+  if [ "$old" = "$(g rev-parse origin/main)" ] && [ "$(cat "$CN_CONFIG_DIR/installed-version" 2>/dev/null || true)" = "$old" ]; then
+    echo "You already have the latest version: $(version_of HEAD)"; return 0; fi
+  echo "Installed: $(version_of HEAD)"; echo "New:       $(version_of origin/main)"; pending
+  if [ "$yes" != -y ]; then
+    read -r -p "Update now? Users are signed out of their work for about a minute. [y/N] " a; [[ "$a" =~ ^[Yy]$ ]] || { echo "Nothing changed."; return 0; }
+  fi
+  say "1/5 Backup"; "$CN_REPO/ops/backup.sh"
+  say "2/5 Download"; g merge -q --ff-only origin/main; echo "  $(version_of HEAD)"
+  # Continue with the new version of this script.
+  exec "$CN_REPO/ops/core-vijaya" _install "$old"
+}
+
+cmd_install() {
+  local old="$1" report
+  say "3/5 Build (the running system is not touched yet)"
+  if ! { "$CN_REPO/ops/preflight.sh" && "$CN_REPO/ops/cn" build; }; then
+    g reset -q --keep "$old"; die "the new version did not build; the old version is still running and nothing changed"
+  fi
+  say "4/5 Start and set up"
+  "$CN_REPO/ops/cn" up -d --wait --wait-timeout 300 || die "a service did not start. Run: core-vijaya logs backend. The backup from step 1 is in $CN_BACKUPS"
+  cn_load_env
+  # Sample organisation: adds only what is missing. Never on a production server.
+  if [ "$CORE_VIJAYA_ENVIRONMENT" = demo ]; then 
+    "$CN_REPO/ops/vijaya-setup.sh" </dev/null 2>&1 | { grep -E 'logins|setup complete|ERROR|refused' || true; } | sed -E 's/.*"message":"([^"]*)".*/  \1/' \
+      || die "the organisation setup did not finish (message above). Run it again: ops/vijaya-setup.sh"
+  fi
+  say "5/5 Check"
+  report="$("$CN_REPO/ops/status.sh")"; printf '%s\n' "$report" | grep -E '^ +(ok|FAIL)|^[a-z]+ +Up' || true
+  if grep -q 'FAIL' <<<"$report"; then die "the update is installed but a check failed (see FAIL above)"; fi
+  g rev-parse HEAD > "$CN_CONFIG_DIR/installed-version"
+  say "Update complete: $(version_of HEAD)"
+}
+
+case "${1:-help}" in
+  check) cmd_check ;;
+  update|upgrade) cmd_update "${2:-}" ;;
+  _install) cmd_install "$2" ;;
+  status) exec "$CN_REPO/ops/status.sh" ;;
+  version) version_of HEAD ;;
+  backup) exec "$CN_REPO/ops/backup.sh" ;;
+  logins)
+    echo "One-time passwords: do not copy them into chats or email."
+    shopt -s nullglob; files=("$CN_SECRETS"/onboarding/vijaya-logins-*.txt)
+    [ ${#files[@]} -gt 0 ] || die "no sample logins yet; run ops/vijaya-setup.sh"
+    cat "${files[@]}" ;;
+  logs) exec "$CN_REPO/ops/cn" logs --tail 80 "${2:-backend}" ;;
+  help|-h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "unknown command: $1 (try: core-vijaya help)" >&2; exit 2 ;;
+esac

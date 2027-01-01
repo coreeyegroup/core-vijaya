@@ -94,7 +94,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Shell scripts (errors only)
-        run: shellcheck -S error ops/*.sh ops/cn deploy/postgres/*.sh deploy/postgres/initdb/*.sh deploy/keycloak/core-vijaya/*.sh backend/docker/*.sh
+        run: shellcheck -S error ops/*.sh ops/cn ops/core-vijaya deploy/postgres/*.sh deploy/postgres/initdb/*.sh deploy/keycloak/core-vijaya/*.sh backend/docker/*.sh
       - name: Compose file renders
         run: |
           mkdir -p /tmp/secrets

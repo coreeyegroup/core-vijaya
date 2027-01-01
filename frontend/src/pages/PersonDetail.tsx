@@ -11,6 +11,7 @@ import { FormDialog } from '../components/FormDialog';
 import { PageHeader } from '../components/PageHeader';
 import { ProblemAlert } from '../components/ProblemAlert';
 import { KeyValue, Section } from '../components/Section';
+import { PersonProfileSection } from './profile';
 import { ScopeFields, type ScopeValue } from './scope';
 
 export function PersonDetail() {
@@ -37,6 +38,7 @@ export function PersonDetail() {
           </>
         } />
       {p?.demo && <Alert severity="info" sx={{ mb: 2 }}>Synthetic demonstration person.</Alert>}
+      <PersonProfileSection personId={personId} />
       <Section title="Postings" description="Each posting is a position at a centre, with its own dates and FTE. Postings do not give system access.">
         <DataTable
           rows={detail.data?.postings}

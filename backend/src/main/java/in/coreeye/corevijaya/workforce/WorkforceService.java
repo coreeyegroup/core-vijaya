@@ -23,6 +23,7 @@ import in.coreeye.corevijaya.org.DepartmentRetirementCheck;
 import in.coreeye.corevijaya.org.OrgDirectory;
 import in.coreeye.corevijaya.workforce.WorkforceModels.EstablishmentView;
 import in.coreeye.corevijaya.workforce.WorkforceModels.PersonDetail;
+import in.coreeye.corevijaya.workforce.WorkforceModels.PersonProfile;
 import in.coreeye.corevijaya.workforce.WorkforceModels.PersonView;
 import in.coreeye.corevijaya.workforce.WorkforceModels.PositionView;
 import in.coreeye.corevijaya.workforce.WorkforceModels.PostingView;
@@ -49,8 +50,10 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
     private final AccessControl access;
     private final AuditLog audit;
     private final OrgDirectory org;
+    private final List<LoginDetailsSync> logins;
 
-    WorkforceService(JdbcClient jdbc, AccessControl access, AuditLog audit, OrgDirectory org) {
+    WorkforceService(JdbcClient jdbc, AccessControl access, AuditLog audit, OrgDirectory org, List<LoginDetailsSync> logins) {
+        this.logins = logins;
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
@@ -270,10 +273,11 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
             // Unique across tenants: the identity provider's realm is shared (V7).
             String employeeNo = jdbc.sql("select 'E' || nextval('workforce.employee_no_seq')").query(String.class).single();
             id = jdbc.sql("""
-                    insert into workforce.person (tenant_id, employee_no, given_name, family_name, email, is_demo)
-                    values (:t, :no, :g, :f, :e, :demo) returning id
+                    insert into workforce.person (tenant_id, employee_no, given_name, family_name, email, is_demo, created_by)
+                    values (:t, :no, :g, :f, :e, :demo, :by) returning id
                     """).param("t", tenantId).param("no", employeeNo).param("g", cmd.givenName().trim()).param("f", cmd.familyName().trim())
-                    .param("e", cmd.email().trim()).param("demo", demo).query(UUID.class).single();
+                    .param("e", cmd.email().trim()).param("demo", demo)
+                    .param("by", actorOrNull == null ? null : actorOrNull.userId()).query(UUID.class).single();
         } catch (DuplicateKeyException e) {
             throw new ConflictException("duplicate", "A person with this email already exists");
         }
@@ -295,12 +299,13 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
             access.requireAnywhere(actor, Permission.WORKFORCE_READ, "workforce.person.list", "person");
         }
         return jdbc.sql("""
-                select distinct pe.id, pe.employee_no, pe.given_name, pe.family_name, pe.email, pe.is_demo as demo, pe.status, pe.version
-                from workforce.person pe join workforce.posting p on p.person_id = pe.id
-                join workforce.establishment e on e.id = p.establishment_id
-                where e.centre_id in (:centres) and (p.valid_to is null or p.valid_to >= current_date)
+                select pe.id, pe.employee_no, pe.given_name, pe.family_name, pe.email, pe.is_demo as demo, pe.status, pe.version
+                from workforce.person pe
+                where exists (select 1 from workforce.posting p join workforce.establishment e on e.id = p.establishment_id
+                              where p.person_id = pe.id and e.centre_id in (:centres) and (p.valid_to is null or p.valid_to >= current_date))
+                   or (pe.created_by = :me and not exists (select 1 from workforce.posting p where p.person_id = pe.id))
                 order by pe.family_name, pe.given_name
-                """).param("centres", new ArrayList<>(centres)).query(PersonView.class).list();
+                """).param("centres", new ArrayList<>(centres)).param("me", actor.userId()).query(PersonView.class).list();
     }
 
     @Transactional(readOnly = true)
@@ -308,13 +313,123 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
         PersonView person = personRow(personId);
         List<PostingView> postings = postingRows(personId);
         boolean allowed = access.holds(actor, Permission.WORKFORCE_READ, Scope.tenant(actor.tenantId()))
-                || postings.stream().anyMatch(p -> access.holds(actor, Permission.WORKFORCE_READ, Scope.centre(p.centreId())));
+                || postings.stream().anyMatch(p -> access.holds(actor, Permission.WORKFORCE_READ, Scope.centre(p.centreId())))
+                || addedByActorAndNotPosted(actor, personId);
         if (!allowed) {
             access.require(actor, Permission.WORKFORCE_READ, Scope.tenant(actor.tenantId()), "workforce.person.read",
                     "person", personId.toString());
         }
         audit.recordIndependently(AuditEntry.success(actor, "workforce.person.read", "person", personId, null, Map.of()));
         return new PersonDetail(person, postings);
+    }
+
+    /** An administrator of some centres may finish a record they just added, before it has a centre. */
+    private boolean addedByActorAndNotPosted(Actor actor, UUID personId) {
+        return jdbc.sql("""
+                select exists(select 1 from workforce.person pe where pe.id = :p and pe.created_by = :me
+                              and not exists (select 1 from workforce.posting po where po.person_id = pe.id))""")
+                .param("p", personId).param("me", actor.userId()).query(Boolean.class).single();
+    }
+
+    private boolean mayManage(Actor actor, UUID personId) {
+        return access.holds(actor, Permission.WORKFORCE_PERSON_MANAGE, Scope.tenant(actor.tenantId()))
+                || activePostings(personId).stream().anyMatch(p -> access.holds(actor, Permission.WORKFORCE_PERSON_MANAGE, Scope.centre(p.centreId())))
+                || (addedByActorAndNotPosted(actor, personId) && !access.centresWhere(actor, Permission.WORKFORCE_PERSON_MANAGE).isEmpty());
+    }
+
+    @Transactional(readOnly = true)
+    public PersonProfile profile(Actor actor, UUID personId) {
+        personDetail(actor, personId); // the access check and the audit entry for opening the record
+        boolean manage = mayManage(actor, personId);
+        return profileRow(personId, manage || personId.equals(actor.personId()), manage);
+    }
+
+    @Transactional(readOnly = true)
+    public PersonProfile myProfile(Actor actor) {
+        return profileRow(ownPerson(actor), true, mayManage(actor, actor.personId()));
+    }
+
+    @Transactional
+    public PersonProfile updateProfile(Actor actor, UUID personId, WorkforceModels.UpdatePerson cmd) {
+        PersonView before = personRow(personId);
+        if (!mayManage(actor, personId)) {
+            access.require(actor, Permission.WORKFORCE_PERSON_MANAGE, Scope.tenant(actor.tenantId()), "workforce.person.update",
+                    "person", personId.toString());
+        }
+        int updated;
+        try {
+            updated = jdbc.sql("""
+                    update workforce.person set title = :title, given_name = :given, family_name = :family, email = :email, mobile = :mobile,
+                           qualification = :qualification, specialisation = :specialisation, registration_no = :regNo,
+                           registration_council = :regCouncil, registration_valid_to = :regTo, joined_on = :joined,
+                           alternate_phone = :alternate, address = :address, emergency_contact_name = :ecName,
+                           emergency_contact_phone = :ecPhone, version = version + 1
+                    where id = :id and version = :v
+                    """).param("title", clean(cmd.title())).param("given", cmd.givenName().trim()).param("family", cmd.familyName().trim())
+                    .param("email", cmd.email().trim()).param("mobile", clean(cmd.mobile()))
+                    .param("qualification", clean(cmd.qualification())).param("specialisation", clean(cmd.specialisation()))
+                    .param("regNo", clean(cmd.registrationNo())).param("regCouncil", clean(cmd.registrationCouncil()))
+                    .param("regTo", cmd.registrationValidTo()).param("joined", cmd.joinedOn())
+                    .param("alternate", clean(cmd.alternatePhone())).param("address", clean(cmd.address()))
+                    .param("ecName", clean(cmd.emergencyContactName())).param("ecPhone", clean(cmd.emergencyContactPhone()))
+                    .param("id", personId).param("v", cmd.expectedVersion()).update();
+        } catch (DuplicateKeyException e) {
+            throw new ConflictException("duplicate", "A person with this email already exists");
+        }
+        requireUpdated(updated);
+        // Values of private fields are not copied into the audit trail, only who changed the record and the identity fields.
+        audit.record(AuditEntry.success(actor, "workforce.person.update", "person", personId, null,
+                Map.of("nameBefore", before.givenName() + " " + before.familyName(), "nameAfter", cmd.givenName().trim() + " " + cmd.familyName().trim(),
+                        "emailChanged", !before.email().equals(cmd.email().trim()))));
+        if (!before.givenName().equals(cmd.givenName().trim()) || !before.familyName().equals(cmd.familyName().trim())
+                || !before.email().equals(cmd.email().trim())) {
+            logins.forEach(l -> l.detailsChanged(personId, cmd.email().trim(), cmd.givenName().trim(), cmd.familyName().trim()));
+        }
+        return profileRow(personId, true, true);
+    }
+
+    @Transactional
+    public PersonProfile updateMyProfile(Actor actor, WorkforceModels.UpdateMyProfile cmd) {
+        UUID personId = ownPerson(actor);
+        requireUpdated(jdbc.sql("""
+                update workforce.person set mobile = :mobile, alternate_phone = :alternate, address = :address,
+                       emergency_contact_name = :ecName, emergency_contact_phone = :ecPhone, version = version + 1
+                where id = :id and version = :v
+                """).param("mobile", clean(cmd.mobile())).param("alternate", clean(cmd.alternatePhone())).param("address", clean(cmd.address()))
+                .param("ecName", clean(cmd.emergencyContactName())).param("ecPhone", clean(cmd.emergencyContactPhone()))
+                .param("id", personId).param("v", cmd.expectedVersion()).update());
+        audit.record(AuditEntry.success(actor, "workforce.person.update-own", "person", personId, null, Map.of()));
+        return myProfile(actor);
+    }
+
+    private static UUID ownPerson(Actor actor) {
+        if (actor.personId() == null) {
+            throw new NotFoundException("This login has no staff record");
+        }
+        return actor.personId();
+    }
+
+    private static void requireUpdated(int rows) {
+        if (rows == 0) {
+            throw new ConflictException("workforce.person.stale", "The record was changed by someone else; open it again");
+        }
+    }
+
+    private static String clean(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private PersonProfile profileRow(UUID personId, boolean showPrivate, boolean editable) {
+        return jdbc.sql("""
+                select id as person_id, employee_no, title, given_name, family_name, email, mobile, qualification, specialisation,
+                       registration_no, registration_council, registration_valid_to, joined_on,
+                       case when :p then alternate_phone end as alternate_phone, case when :p then address end as address,
+                       case when :p then emergency_contact_name end as emergency_contact_name,
+                       case when :p then emergency_contact_phone end as emergency_contact_phone,
+                       cast(:p as boolean) as private_visible, cast(:e as boolean) as editable, version
+                from workforce.person where id = :id
+                """).param("p", showPrivate).param("e", editable).param("id", personId).query(PersonProfile.class).optional()
+                .orElseThrow(() -> new NotFoundException("Person not found"));
     }
 
     @Transactional

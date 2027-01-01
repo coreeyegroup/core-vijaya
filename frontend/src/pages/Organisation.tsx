@@ -18,6 +18,7 @@ export function Organisation() {
   const nodes = useQuery({ queryKey: ['nodes'], queryFn: () => api.nodes() });
   const entities = useQuery({ queryKey: ['legal-entities'], queryFn: () => api.legalEntities() });
   const [dialog, setDialog] = useState<'level' | 'node' | 'entity' | undefined>();
+  const [editing, setEditing] = useState<api.LegalEntityView | undefined>();
 
   const depth = (path?: string) => Math.max(0, (path ?? '/').split('/').filter(Boolean).length - 1);
   const sortedNodes = [...(nodes.data ?? [])].sort((a, b) => (a.path ?? '').localeCompare(b.path ?? ''));
@@ -52,8 +53,10 @@ export function Organisation() {
                 { key: 'code', header: 'Code', render: (r) => r.code, value: (r) => r.code },
                 { key: 'name', header: 'Name', render: (r) => r.name, value: (r) => r.name },
                 { key: 'status', header: 'Status', render: (r) => <StatusChip status={r.status} /> },
+                { key: 'edit', header: '', align: 'right', render: (r) => (canManage ? <Button onClick={() => setEditing(r)}>Edit…</Button> : null) },
               ]}
             />
+            {editing && <EditEntity entity={editing} onClose={() => setEditing(undefined)} />}
           </Section>
         </Grid>
         <Grid size={{ xs: 12, lg: 7 }}>
@@ -109,6 +112,17 @@ function EntityDialog({ onClose }: { onClose: () => void }) {
       onSubmit={() => action.mutate({ code: code.trim(), name })}>
       <TextField label="Code" value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
       <TextField label="Registered name" value={name} onChange={(e) => setName(e.target.value)} required />
+    </FormDialog>
+  );
+}
+
+function EditEntity({ entity, onClose }: { entity: api.LegalEntityView; onClose: () => void }) {
+  const [name, setName] = useState(entity.name ?? '');
+  const action = useAction((b: api.UpdateLegalEntity) => api.updateLegalEntity(entity.id ?? '', b), { invalidate: [['legal-entities'], ['centres'], ['centre-profile']], success: 'Registered name saved', onDone: onClose });
+  return (
+    <FormDialog open title={`Edit legal entity ${entity.code}`} submitLabel="Save" onClose={onClose} busy={action.isPending} error={action.error}
+      onSubmit={() => action.mutate({ name, expectedVersion: entity.version ?? 0 })}>
+      <TextField label="Registered name" value={name} onChange={(e) => setName(e.target.value)} required autoFocus helperText="Exactly as on the registration certificate" />
     </FormDialog>
   );
 }

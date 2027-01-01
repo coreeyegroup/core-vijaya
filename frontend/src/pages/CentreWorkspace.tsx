@@ -10,7 +10,7 @@ import { DataTable } from '../components/DataTable';
 import { FormDialog } from '../components/FormDialog';
 import { PageHeader } from '../components/PageHeader';
 import { ProblemAlert } from '../components/ProblemAlert';
-import { KeyValue } from '../components/Section';
+import { CentreDetails } from './centreProfile';
 import { label } from './Departments';
 
 export function CentreWorkspace() {
@@ -30,7 +30,7 @@ export function CentreWorkspace() {
   ];
   return (
     <>
-      <PageHeader title={c?.name ?? 'Centre'} subtitle={c ? `${c.code} · ${c.centreType} · ${c.nodeName}` : undefined} />
+      <PageHeader title={c?.name ?? 'Centre'} subtitle={c ? `${c.code}${c.main ? ' · Main branch' : ''} · ${c.centreType} · ${c.nodeName}` : undefined} />
       <Tabs value={tab} onChange={(_, v: string) => setTab(v)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
         {tabs.map((t) => <Tab key={t.key} value={t.key} label={t.label} />)}
       </Tabs>
@@ -38,9 +38,7 @@ export function CentreWorkspace() {
       {tab === 'positions' && canSeeWorkforce && (
         <Establishments centreId={centreId} canEstablish={session.hasAtCentre('workforce.establish', centreId)} />
       )}
-      {tab === 'details' && c && (
-        <KeyValue items={[['Code', c.code], ['Type', c.centreType], ['Location', c.nodeName], ['Legal entity', c.legalEntityName], ['Status', c.status], ['Created', c.createdAt?.slice(0, 10)]]} />
-      )}
+      {tab === 'details' && c && <CentreDetails centre={c} canEdit={session.hasAtCentre('org.centre.configure', centreId)} />}
     </>
   );
 }

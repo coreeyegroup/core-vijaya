@@ -18,6 +18,7 @@ import in.coreeye.corevijaya.kernel.Permission;
 import in.coreeye.corevijaya.kernel.RuleViolationException;
 import in.coreeye.corevijaya.kernel.Scope;
 import in.coreeye.corevijaya.org.OrgModels.CentreDepartmentView;
+import in.coreeye.corevijaya.org.OrgModels.CentreProfile;
 import in.coreeye.corevijaya.org.OrgModels.CentreView;
 import in.coreeye.corevijaya.org.OrgModels.DepartmentView;
 import in.coreeye.corevijaya.org.OrgModels.LegalEntityView;
@@ -70,6 +71,22 @@ public class OrgService {
     public List<LegalEntityView> legalEntities(Actor actor) {
         access.requireAnywhere(actor, Permission.ORG_STRUCTURE_READ, "org.legal-entity.list", "legal_entity");
         return legalEntityRows();
+    }
+
+    @Transactional
+    public LegalEntityView updateLegalEntity(Actor actor, UUID legalEntityId, OrgModels.UpdateLegalEntity cmd) {
+        Scope scope = Scope.tenant(actor.tenantId());
+        access.require(actor, Permission.ORG_STRUCTURE_MANAGE, scope, "org.legal-entity.update", "legal_entity", legalEntityId.toString());
+        LegalEntityView before = legalEntityRows().stream().filter(l -> l.id().equals(legalEntityId)).findFirst()
+                .orElseThrow(() -> new NotFoundException("Legal entity not found"));
+        int updated = jdbc.sql("update org.legal_entity set name = :n, version = version + 1 where id = :id and version = :v")
+                .param("n", cmd.name().trim()).param("id", legalEntityId).param("v", cmd.expectedVersion()).update();
+        if (updated == 0) {
+            throw new ConflictException("org.legal-entity.stale", "The legal entity was changed by someone else; open it again");
+        }
+        audit.record(AuditEntry.success(actor, "org.legal-entity.update", "legal_entity", legalEntityId, scope,
+                Map.of("nameBefore", before.name(), "nameAfter", cmd.name().trim())));
+        return legalEntityRows().stream().filter(l -> l.id().equals(legalEntityId)).findFirst().orElseThrow();
     }
 
     private List<LegalEntityView> legalEntityRows() {
@@ -227,6 +244,58 @@ public class OrgService {
         return centreDepartmentViews(centreId, includeRetired);
     }
 
+    @Transactional(readOnly = true)
+    public CentreProfile centreProfile(Actor actor, UUID centreId) {
+        access.require(actor, Permission.ORG_CENTRE_READ, Scope.centre(centreId), "org.centre.read", "centre", centreId.toString());
+        return centreProfileRow(centreId);
+    }
+
+    @Transactional
+    public CentreProfile updateCentre(Actor actor, UUID centreId, OrgModels.UpdateCentre cmd) {
+        String action = "org.centre.update";
+        access.require(actor, Permission.ORG_CENTRE_CONFIGURE, Scope.centre(centreId), action, "centre", centreId.toString());
+        CentreProfile before = centreProfileRow(centreId);
+        if (cmd.main() && !before.main()) {
+            UUID previous = jdbc.sql("select id from org.centre where is_main").query(UUID.class).optional().orElse(null);
+            if (previous != null) {
+                access.require(actor, Permission.ORG_CENTRE_CONFIGURE, Scope.centre(previous), action, "centre", previous.toString());
+                jdbc.sql("update org.centre set is_main = false, version = version + 1 where id = :id").param("id", previous).update();
+                audit.record(AuditEntry.success(actor, action, "centre", previous, Scope.centre(previous), Map.of("main", false)));
+            }
+        }
+        int updated = jdbc.sql("""
+                update org.centre set name = :name, is_main = :main, address_line1 = :a1, address_line2 = :a2, landmark = :landmark,
+                       city = :city, state = :state, pincode = :pincode, phone = :phone, mobile = :mobile, email = :email,
+                       timings = :timings, gstin = :gstin, registration_no = :reg, version = version + 1
+                where id = :id and version = :v
+                """).param("name", cmd.name().trim()).param("main", cmd.main()).param("a1", clean(cmd.addressLine1()))
+                .param("a2", clean(cmd.addressLine2())).param("landmark", clean(cmd.landmark())).param("city", clean(cmd.city()))
+                .param("state", clean(cmd.state())).param("pincode", clean(cmd.pincode())).param("phone", clean(cmd.phone()))
+                .param("mobile", clean(cmd.mobile())).param("email", clean(cmd.email())).param("timings", clean(cmd.timings()))
+                .param("gstin", clean(cmd.gstin())).param("reg", clean(cmd.registrationNo()))
+                .param("id", centreId).param("v", cmd.expectedVersion()).update();
+        if (updated == 0) {
+            throw new ConflictException("org.centre.stale", "The centre was changed by someone else; open it again");
+        }
+        CentreProfile after = centreProfileRow(centreId);
+        audit.record(AuditEntry.success(actor, action, "centre", centreId, Scope.centre(centreId),
+                Map.of("before", before.toString(), "after", after.toString())));
+        return after;
+    }
+
+    private static String clean(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private CentreProfile centreProfileRow(UUID centreId) {
+        return jdbc.sql("""
+                select c.id as centre_id, c.code, c.name, c.is_main as main, le.name as legal_entity_name, c.address_line1, c.address_line2,
+                       c.landmark, c.city, c.state, c.pincode, c.phone, c.mobile, c.email, c.timings, c.gstin, c.registration_no, c.version
+                from org.centre c join org.legal_entity le on le.id = c.legal_entity_id where c.id = :id
+                """).param("id", centreId).query(CentreProfile.class).optional()
+                .orElseThrow(() -> new NotFoundException("Centre not found"));
+    }
+
     private List<CentreDepartmentView> centreDepartmentViews(UUID centreId, boolean includeRetired) {
         return jdbc.sql("""
                 select cd.id, cd.department_id, d.code as department_code, d.name as department_name, d.category,
@@ -330,7 +399,7 @@ public class OrgService {
     private List<CentreView> centreViews() {
         return jdbc.sql("""
                 select c.id, c.node_id, n.name as node_name, c.legal_entity_id, le.name as legal_entity_name, c.code,
-                       c.name, c.centre_type, c.status, c.created_at, c.version
+                       c.name, c.centre_type, c.status, c.created_at, c.is_main as main, c.version
                 from org.centre c join org.org_node n on n.id = c.node_id join org.legal_entity le on le.id = c.legal_entity_id
                 order by c.name
                 """).query(CentreView.class).list();

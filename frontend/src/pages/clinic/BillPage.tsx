@@ -11,6 +11,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { ProblemAlert } from '../../components/ProblemAlert';
 import { KeyValue, Section } from '../../components/Section';
 import { StatusChip } from '../../components/StatusChip';
+import { centreAddress, useCentreProfile } from '../centreProfile';
 import { clock, dateLabel, money } from './common';
 import { ChargeLines, CollectPaymentDialog, ReasonDialog } from './dialogs';
 
@@ -18,6 +19,7 @@ export function BillPage() {
   const { billId = '' } = useParams();
   const session = useSession();
   const detail = useQuery({ queryKey: ['bill', billId], queryFn: () => api.bill(billId) });
+  const centre = useCentreProfile(detail.data?.bill?.centreId).data;
   const [dialog, setDialog] = useState<'collect' | 'add' | 'discount' | 'decide' | 'cancel' | undefined>();
   const removeLine = useAction((lineId: string) => api.removeBillLine(billId, { lineId, expectedVersion: detail.data?.bill?.version ?? 0 }),
     { invalidate: [['bill'], ['bills'], ['visit']], success: 'Charge removed' });
@@ -53,6 +55,13 @@ export function BillPage() {
             )}
           </>
         } />
+      {centre && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <strong>{centre.name}</strong>
+          {[centreAddress(centre), [centre.phone, centre.mobile].filter(Boolean).join(', ') && `Ph: ${[centre.phone, centre.mobile].filter(Boolean).join(', ')}`, centre.gstin && `GSTIN: ${centre.gstin}`]
+            .filter(Boolean).map((t) => <Box key={t} component="span" sx={{ display: 'block' }}>{t}</Box>)}
+        </Typography>
+      )}
       {pending && <Alert severity="warning" sx={{ mb: 2 }}>Discount of {money(b.discountRequested)} requested by {b.discountRequestedByName}: “{b.discountReason}”. Payment waits for an approver.</Alert>}
       {b.status === 'CANCELLED' && <Alert severity="info" sx={{ mb: 2 }}>Cancelled: {b.cancelReason}</Alert>}
       <Grid container spacing={2}>
