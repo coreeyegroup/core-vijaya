@@ -154,7 +154,7 @@ class DiagnosticsTest extends PostgresTestBase {
         // The developer's demonstration inspector: every permission at whole-organisation scope, through the normal controls.
         DemoInspector.Summary first = inspector.load(code);
         assertThat(first.created()).isTrue();
-        assertThat(first.permissions()).isEqualTo(68);
+        assertThat(first.permissions()).isEqualTo(in.coreeye.corevijaya.kernel.Permission.values().length);
         assertThat(inspector.load(code).created()).as("safe to run again").isFalse();
         TenantContext.callAs(tenant, () -> {
             Actor dev = actorOf(id("select id from iam.user_account where username = '" + first.username() + "'"));

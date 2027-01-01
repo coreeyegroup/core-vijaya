@@ -80,3 +80,45 @@ test('branch details show the address and can be edited', async ({ page }) => {
   await page.getByRole('button', { name: 'Save details' }).click();
   await expect(page.getByText('Branch details saved')).toBeVisible();
 });
+
+test('staff and access: a branch is added and switched off again', async ({ page }) => {
+  await page.goto('./staff-access');
+  const second = page.getByRole('switch', { name: /^Reception at .* for Kiran Reddy$/ });
+  await expect(second).toHaveCount(1);
+  await expect(page.getByLabel('Locked: You cannot change your own access')).toBeVisible();
+  await page.getByRole('button', { name: 'Add role…' }).click();
+  await page.getByRole('combobox', { name: 'Branch' }).click();
+  await page.getByRole('option').nth(1).click();
+  await page.getByRole('combobox', { name: 'Role' }).click();
+  await page.getByRole('option', { name: 'Reception' }).click();
+  await page.getByRole('button', { name: 'Switch on' }).click();
+  await expect(second).toHaveCount(2);
+  await second.nth(1).click();
+  await expect(second.nth(1)).not.toBeChecked();
+});
+
+test('staff and access: a new employee gets a login in one step', async ({ page }) => {
+  await page.goto('./staff-access');
+  await page.getByRole('button', { name: 'Add staff' }).click();
+  await page.getByLabel('First name').fill('New');
+  await page.getByLabel('Last name').fill('Person');
+  await page.getByLabel('Email').fill('new@example.invalid');
+  await page.getByRole('combobox', { name: 'Branch' }).click();
+  await page.getByRole('option').first().click();
+  await page.getByRole('combobox', { name: 'Role' }).click();
+  await page.getByRole('option', { name: 'Reception' }).click();
+  await page.getByRole('button', { name: 'Add and create login' }).click();
+  await expect(page.getByText('E10099')).toBeVisible();
+  await expect(page.getByText('Mock1234Password')).toBeVisible();
+});
+
+test('set-up screens are behind More', async ({ page, isMobile }) => {
+  await page.goto('./');
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+  }
+  await expect(page.getByRole('link', { name: 'Staff and access' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Position library' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'More set-up screens' }).click();
+  await expect(page.getByRole('link', { name: 'Position library' })).toBeVisible();
+});

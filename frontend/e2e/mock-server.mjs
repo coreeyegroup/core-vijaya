@@ -96,7 +96,22 @@ const pending = [{ id: id(501), kind: 'ACCESS', userId: id(2), username: 'kiran.
 const user = { id: id(2), personId: id(601), personName: 'Kiran Reddy', username: 'kiran.frontdesk', status: 'ACTIVE', accessVersion: 1, loginLinked: true, version: 0 };
 const profile = { personId: id(601), employeeNo: 'E10002', title: 'Dr.', givenName: 'Kiran', familyName: 'Reddy', email: 'kiran@demo.core-vijaya.invalid', mobile: '98450 00001', qualification: 'MBBS, MS', registrationNo: 'KMC 00000', registrationCouncil: 'Karnataka Medical Council', address: '12 Sample Street', privateVisible: true, editable: true, version: 0 };
 const centreProfile = (c) => ({ centreId: c.id, code: c.code, name: c.name, main: true, legalEntityName: 'Neha Hospitals Pvt Ltd (demo)', addressLine1: '1 Sample Road', city: 'Bengaluru', state: 'Karnataka', pincode: '560040', version: 0 });
+const branchesNow = () => centres.slice(0, 2).map((c) => ({ centreId: c.id, code: c.code, name: c.name }));
+const receptionRole = { roleId: id(403), code: 'FRONT_OFFICE', name: 'Reception' };
+let kiranSecondBranch = false;
+const kiran = () => {
+  const [a, b] = branchesNow();
+  const grant = (c) => ({ roleId: receptionRole.roleId, roleName: 'Reception', centreId: c.centreId, scopeName: c.name, validFrom: '2026-11-04', editable: true });
+  return { userId: id(2), personId: id(601), name: 'Kiran Reddy', username: 'e10002', loginActive: true, editable: true, grants: [grant(a), ...(kiranSecondBranch ? [grant(b)] : [])] };
+};
+const staffAccess = () => ({
+  branches: branchesNow(), roles: [{ ...receptionRole, centreIds: branchesNow().map((c) => c.centreId) }],
+  staff: [kiran(), { userId: id(1), personId: id(600), name: 'Asha Admin', username: 'e10001', loginActive: true, editable: false, lockedReason: 'You cannot change your own access', grants: [{ roleId: id(401), roleName: 'System administrator', scopeName: 'Neha Health Group', validFrom: '2026-11-04', editable: false }] }],
+  recent: [{ at: '2026-11-04T05:01:00Z', byName: 'Asha Admin', personName: 'Kiran Reddy', roleName: 'Reception', scopeName: branchesNow()[0].name, on: true, senior: false }],
+});
 const routes = {
+  'GET /v1/staff-access': staffAccess,
+  'POST /v1/staff-access/staff': () => ({ user: { id: id(9), personName: 'New Person', username: 'e10099' }, temporaryPassword: 'Mock1234Password', instructions: 'Give this password to the person privately.' }),
   'GET /v1/me': () => me,
   'GET /v1/centres': () => centres,
   'GET /v1/departments': () => depts,
@@ -122,6 +137,7 @@ function dynamic(method, path) {
   if (method === 'GET' && (m = path.match(/^\/v1\/centres\/([^/]+)$/))) return centres.find((c) => c.id === m[1]) ?? { __status: 404 };
   if (method === 'GET' && /^\/v1\/centres\/[^/]+\/departments$/.test(path)) return centreDepts;
   if ((method === 'GET' || method === 'PUT') && (m = path.match(/^\/v1\/centres\/([^/]+)\/profile$/))) return centreProfile(centres.find((c) => c.id === m[1]) ?? centres[0]);
+  if (method === 'POST' && /^\/v1\/staff-access\/[^/]+\/switch$/.test(path)) { kiranSecondBranch = !kiranSecondBranch; return kiran(); }
   if (method === 'GET' && /^\/v1\/people\/[^/]+$/.test(path)) return { person: routes['GET /v1/people']()[0], postings: [] };
   if (method === 'GET' && /^\/v1\/people\/[^/]+\/profile$/.test(path)) return profile;
   if (method === 'PUT' && /^\/v1\/people\/[^/]+\/profile$/.test(path)) return { ...profile, version: 1 };

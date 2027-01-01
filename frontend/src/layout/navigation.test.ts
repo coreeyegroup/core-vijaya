@@ -13,4 +13,10 @@ describe('navigation', () => {
     const labels = visibleItems((p) => p === 'iam.role.approve').map((i) => i.label);
     expect(labels).toContain('Approvals');
   });
+
+  it('keeps the daily screens in front and the set-up screens under More', () => {
+    const main = visibleItems(() => true).filter((i) => !i.advanced).map((i) => i.to);
+    expect(main).toEqual(expect.arrayContaining(['/reception', '/staff-access', '/centres', '/audit', '/help']));
+    expect(main).not.toContain('/roles');
+  });
 });

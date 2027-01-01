@@ -118,7 +118,7 @@ export function chapterForPath(pathname: string): string {
     [/^\/patients/, '/help/manual/patient-database'],
     [/^\/(organisation|centres|departments)/, '/help/manual/organisation-and-centres'],
     [/^\/(positions|people)/, '/help/manual/people-and-positions'],
-    [/^\/(users|roles|approvals)/, '/help/manual/users-roles-and-access'],
+    [/^\/(staff-access|users|roles|approvals)/, '/help/manual/users-roles-and-access'],
     [/^\/audit/, '/help/manual/audit-privacy-and-security'],
   ];
   return rules.find(([r]) => r.test(pathname))?.[1] ?? '/help';
