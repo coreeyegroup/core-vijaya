@@ -28,7 +28,10 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
 import { chapterForPath } from '../help/content';
 import { signOut } from '../auth/signin';
+import { IdleGuard } from './IdleGuard';
 import { visibleItems, type NavItem } from './navigation';
+import { OfflineNotice } from './OfflineNotice';
+import { useCentreProfile } from '../pages/centreProfile';
 
 const DRAWER_WIDTH = 248;
 
@@ -50,6 +53,7 @@ export function AppShell() {
   const hidden = all.filter((i) => !isMain(i)).length;
   const groups = ['Workspace', 'Clinic', 'Diagnostics', 'Pharmacy and optical', 'Organisation', 'People', 'Access', 'Help'] as const;
   const centres = me.centres ?? [];
+  const idle = useCentreProfile(session.centreId).data?.idleMinutes ?? 30;
 
   const centreSelect = centres.length > 0 && (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -163,6 +167,8 @@ export function AppShell() {
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, md: 3 } }}>
         <Toolbar variant="dense" />
+        <OfflineNotice />
+        <IdleGuard minutes={idle} />
         <Outlet />
       </Box>
     </Box>

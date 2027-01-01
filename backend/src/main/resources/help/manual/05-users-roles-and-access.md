@@ -108,3 +108,11 @@ If your organisation uses access levels, **Organisation → Staff and access** s
 - **Locked**: you cannot change this person. Nobody changes their own access, and only a higher level changes a manager or administrator.
 
 Every change is listed below the table and kept in the audit trail.
+
+## Forgotten password, lost or new phone
+
+**Staff and access → Reset login…**. First make sure the right person asks. Choose the password, the phone, or both. The one-time password is shown once. You can reset only people whose whole access you may give. The developer and the owner are reset on the server with `core-vijaya reset-login <login id>`.
+
+## Shared computers
+
+A computer nobody uses signs out by itself after 30 minutes, with a warning one minute before. Each branch can change the time in its details. Sign out yourself when you leave the desk.

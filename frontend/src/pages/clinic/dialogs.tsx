@@ -219,8 +219,10 @@ export function WalkInDialog({ centreId, onClose, patient: initial }: { centreId
   const [visitType, setVisitType] = useState('NEW');
   const [doctor, setDoctor] = useState('');
   const [complaint, setComplaint] = useState('');
+  const [fromPaper, setFromPaper] = useState(false);
+  const [paperDate, setPaperDate] = useState(todayIst());
   const action = useAction(
-    () => api.startWalkInVisit(centreId, { patientId: patient?.id ?? '', visitType, consultantPersonId: doctor || undefined, chiefComplaint: complaint || undefined }),
+    () => api.startWalkInVisit(centreId, { patientId: patient?.id ?? '', visitType, consultantPersonId: doctor || undefined, chiefComplaint: complaint || undefined, paperDate: fromPaper ? paperDate : undefined }),
     { invalidate: [['visits'], ['clinic-board']], success: (v) => `Token ${v.tokenNo}: ${v.patientName} sent to optometry`, onDone: onClose },
   );
   return (
@@ -234,6 +236,8 @@ export function WalkInDialog({ centreId, onClose, patient: initial }: { centreId
       </TextField>
       <DoctorSelect centreId={centreId} value={doctor} onChange={setDoctor} />
       <TextField label="Chief complaint" value={complaint} onChange={(e) => setComplaint(e.target.value)} multiline minRows={2} />
+      <FormControlLabel control={<Checkbox checked={fromPaper} onChange={(e) => setFromPaper(e.target.checked)} />} label="This visit was written on paper (no internet)" />
+      {fromPaper && <TextField label="Day of the visit" type="date" value={paperDate} onChange={(e) => setPaperDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} helperText="Up to 14 days back. It stays in today’s queue until the eye test, notes and bill are typed in." />}
     </FormDialog>
   );
 }

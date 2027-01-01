@@ -42,4 +42,8 @@ Tick **Surgery advised**, then choose the **Procedure** (or type one), the **Ope
 - The patient moves to **Surgery counselling**.
 - A **surgery case** is created with status *Advised*.
 
-After completion the consultation cannot be changed in this version of the system.
+## Correcting a completed consultation
+
+Open the visit and choose **Correct this consultation…**. Change what is wrong, choose **Save correction…** and write the reason. The corrected values show everywhere. The earlier values, who changed them and why stay under **Corrections**. A new prescription is marked **Corrected copy**: give it to the patient and take back the old one.
+
+If a surgery record already exists, the procedure and the eye cannot be changed here. Cancel that surgery first, then correct the consultation.

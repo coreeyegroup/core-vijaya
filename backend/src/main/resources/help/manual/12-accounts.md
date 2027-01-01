@@ -52,3 +52,15 @@ Each centre has its own price list. Accounts managers maintain it.
 Clinical services are normally GST-exempt (0 %); spectacles and optical goods usually carry GST. Confirm rates with your tax adviser.
 
 Every change is recorded in the audit trail with the old and new price.
+
+## Refunds and credit notes
+
+The **Refunds** tab lists requests that wait and those of the last 90 days. Approval gives the credit note its number. The bill itself is never rewritten. Returned money shows as a minus payment on the day it was given back.
+
+## GST papers
+
+**Print** on a bill gives the right paper by itself: **Bill of supply** for exempt services, **Tax invoice** for taxed items, **Invoice-cum-bill of supply** for both. Without a GSTIN in the branch details it is a plain **Bill**. Each price list item has an **HSN/SAC code** and a GST rate. Your accountant decides both.
+
+## Branch reports
+
+**Clinic → Branch reports** shows your branches side by side: visits, surgeries, bills, collections, refunds and a GST summary. **Download for Excel** saves the same figures.

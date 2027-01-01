@@ -1,17 +1,15 @@
-import { Alert, Box, Button, Divider, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Divider, Paper, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Link as RouterLink, useParams } from 'react-router';
+import { useParams } from 'react-router';
 
 import * as api from '../../api/generated/core-vijaya';
 import { ProblemAlert } from '../../components/ProblemAlert';
-import { centreAddress, useCentreProfile } from '../centreProfile';
+import { useCentreProfile } from '../centreProfile';
 import { ageSex, clock, dateLabel, eyeLabel } from './common';
 import { parseMedicines } from './MedicineEditor';
+import { Heading, INK, PrintBar } from './paper';
 import { useVisitChart } from './VisitChart';
-
-/** Black on white also for somebody who works in dark mode. */
-const INK = { border: 0, p: 0, '&, & *': { color: 'common.black' } };
 
 export type PrintKind = 'token' | 'prescription' | 'glasses' | 'summary';
 
@@ -40,6 +38,7 @@ function PatientPaper({ visitId, kind }: { visitId: string; kind: 'prescription'
   }
   return (
     <Sheet visit={c.visit} title={TITLES[kind]} signature={<Doctor c={c} />}>
+      {c.correctedAt && <Typography variant="body1" sx={{ mb: 1.5 }}><strong>Corrected copy</strong>, {dateLabel(c.correctedAt.slice(0, 10))}. Please do not use the earlier paper.</Typography>}
       {kind === 'prescription' ? <Prescription c={c} /> : <Glasses r={c.refraction} />}
     </Sheet>
   );
@@ -68,37 +67,10 @@ function ChartPaper({ visitId, kind }: { visitId: string; kind: 'token' | 'summa
   );
 }
 
-function PrintBar({ visitId }: { visitId?: string }) {
-  return (
-    <Stack direction="row" spacing={1} sx={{ displayPrint: 'none', mb: 2 }}>
-      <Button variant="contained" onClick={() => window.print()}>Print</Button>
-      <Button component={RouterLink} to={`/visits/${visitId}`}>Back to the visit</Button>
-    </Stack>
-  );
-}
-
-/** The branch is the one where the visit happened, not the one the user works at. */
-function Heading({ centreId, small }: { centreId?: string; small?: boolean }) {
-  const p = useCentreProfile(centreId).data;
-  if (!p) {
-    return null;
-  }
-  const phones = [p.phone, p.mobile].filter(Boolean).join(', ');
-  return (
-    <Box sx={{ textAlign: 'center' }}>
-      <Typography variant={small ? 'h3' : 'h1'} component="p">{p.name}</Typography>
-      <Typography variant="body2">{centreAddress(p)}</Typography>
-      {phones && <Typography variant="body2">Phone: {phones}</Typography>}
-      {!small && p.timings && <Typography variant="body2">{p.timings}</Typography>}
-      {!small && p.registrationNo && <Typography variant="body2">Clinic registration no. {p.registrationNo}</Typography>}
-    </Box>
-  );
-}
-
 function Token({ v }: { v: api.VisitView }) {
   return (
     <>
-      <PrintBar visitId={v.id} />
+      <PrintBar back={`/visits/${v.id}`} label="Back to the visit" />
       <Paper sx={{ p: 2, maxWidth: 320, textAlign: 'center', '@media print': { ...INK, maxWidth: '72mm' } }}>
         <Heading centreId={v.centreId} small />
         <Divider sx={{ my: 1 }} />
@@ -119,7 +91,7 @@ function Sheet({ visit: v, title, children, signature }: { visit: api.VisitView;
   const centre = useCentreProfile(v.centreId).data;
   return (
     <>
-      <PrintBar visitId={v.id} />
+      <PrintBar back={`/visits/${v.id}`} label="Back to the visit" />
       <Paper sx={{ p: 4, maxWidth: 820, '@media print': { ...INK, maxWidth: 'none' } }}>
         <Heading centreId={v.centreId} />
         <Divider sx={{ my: 2 }} />

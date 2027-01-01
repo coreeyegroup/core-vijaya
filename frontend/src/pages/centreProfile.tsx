@@ -32,6 +32,7 @@ export function CentreDetails({ centre, canEdit }: { centre: api.CentreView; can
           ['Timings', p.timings], ['Legal entity', p.legalEntityName], ['GSTIN', p.gstin], ['Clinic registration no.', p.registrationNo],
           ['Consultation fee', p.paymentTiming === 'BEFORE_CONSULTATION' ? 'Collected before the doctor' : 'Collected after the doctor'],
           ['Reception prints prescriptions', p.deskPrints ? 'Yes' : 'No'], ['Note on printed papers', p.printNote],
+          ['Signs out when not used for', `${p.idleMinutes ?? 30} minutes`],
           ['Status', centre.status], ['Created', centre.createdAt?.slice(0, 10)],
         ]} />
       )}
@@ -49,13 +50,14 @@ function EditCentre({ p, onClose }: { p: api.CentreProfile; onClose: () => void 
   });
   const [paymentTiming, setPaymentTiming] = useState(p.paymentTiming ?? 'AFTER_CONSULTATION');
   const [deskPrints, setDeskPrints] = useState(!!p.deskPrints);
+  const [idleMinutes, setIdleMinutes] = useState(String(p.idleMinutes ?? 30));
   const field = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
   const action = useAction((b: api.UpdateCentre) => api.updateCentreProfile(p.centreId ?? '', b), {
     invalidate: [['centre-profile'], ['centre'], ['centres']], success: 'Branch details saved', onDone: onClose,
   });
   return (
     <FormDialog open title={`Edit ${p.name}`} submitLabel="Save details" onClose={onClose} busy={action.isPending} error={action.error} maxWidth="md"
-      onSubmit={() => action.mutate({ ...f, gstin: f.gstin.trim().toUpperCase(), main, paymentTiming, deskPrints, expectedVersion: p.version ?? 0 })}>
+      onSubmit={() => action.mutate({ ...f, gstin: f.gstin.trim().toUpperCase(), main, paymentTiming, deskPrints, idleMinutes: Number(idleMinutes), expectedVersion: p.version ?? 0 })}>
       <TextField label="Name" required {...field('name')} />
       <Box>
         <FormControlLabel control={<Switch checked={main} onChange={(e) => setMain(e.target.checked)} />} label="Main branch" />
@@ -84,6 +86,7 @@ function EditCentre({ p, onClose }: { p: api.CentreProfile; onClose: () => void 
         <FormControlLabel control={<Switch checked={deskPrints} onChange={(e) => setDeskPrints(e.target.checked)} />} label="Reception may print prescriptions" />
         <Typography variant="body2" color="text.secondary">Reception then sees medicines, advice and lens power on the printed paper, not the diagnosis or the doctor’s notes.</Typography>
       </Box>
+      <TextField label="Sign out when nobody uses the computer for (minutes)" type="number" value={idleMinutes} onChange={(e) => setIdleMinutes(e.target.value)} helperText="5 to 120. A warning shows one minute before." />
       <TextField label="Note at the foot of printed papers" placeholder="Emergency number, holidays" multiline minRows={2} {...field('printNote')} />
     </FormDialog>
   );

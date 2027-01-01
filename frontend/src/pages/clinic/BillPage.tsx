@@ -12,6 +12,7 @@ import { ProblemAlert } from '../../components/ProblemAlert';
 import { KeyValue, Section } from '../../components/Section';
 import { StatusChip } from '../../components/StatusChip';
 import { centreAddress, useCentreProfile } from '../centreProfile';
+import { BillCreditNotes, DecideRefundDialog, GiveRefundDialog, RequestRefundDialog } from './Refunds';
 import { clock, dateLabel, money } from './common';
 import { ChargeLines, CollectPaymentDialog, ReasonDialog } from './dialogs';
 
@@ -20,7 +21,8 @@ export function BillPage() {
   const session = useSession();
   const detail = useQuery({ queryKey: ['bill', billId], queryFn: () => api.bill(billId) });
   const centre = useCentreProfile(detail.data?.bill?.centreId).data;
-  const [dialog, setDialog] = useState<'collect' | 'add' | 'discount' | 'decide' | 'cancel' | undefined>();
+  const [dialog, setDialog] = useState<'collect' | 'add' | 'discount' | 'decide' | 'cancel' | 'refund' | 'return' | undefined>();
+  const [deciding, setDeciding] = useState<api.CreditNoteView | undefined>();
   const removeLine = useAction((lineId: string) => api.removeBillLine(billId, { lineId, expectedVersion: detail.data?.bill?.version ?? 0 }),
     { invalidate: [['bill'], ['bills'], ['visit']], success: 'Charge removed' });
   if (detail.error) {
@@ -34,12 +36,14 @@ export function BillPage() {
   const open = b.status === 'OPEN';
   const pending = b.discountStatus === 'PENDING';
   const noPayments = (detail.data?.payments ?? []).length === 0;
+  const notes = detail.data?.creditNotes ?? [];
+  const toReturn = -(b.balance ?? 0);
   return (
     <>
       <PageHeader title={`Bill ${b.billNo}`} subtitle={<>{b.patientName} · {b.patientUhid} · {dateLabel(b.billDate)} · {b.centreName}</>}
         actions={
           <>
-            <Button onClick={() => window.print()}>Print</Button>
+            <Button component={RouterLink} to={`/bills/${billId}/print`}>Print</Button>
             {b.visitRef && <Button component={RouterLink} to={`/visits/${b.visitRef}`}>Visit</Button>}
             {b.surgeryRef && <Button component={RouterLink} to={`/surgeries/${b.surgeryRef}`}>Surgery</Button>}
             {open && !pending && session.hasAtCentre('billing.charge', c) && <Button onClick={() => setDialog('add')}>Add charges</Button>}
@@ -48,6 +52,12 @@ export function BillPage() {
             )}
             {open && pending && session.hasAtCentre('billing.discount.approve', c) && (
               <Button variant="contained" color="warning" onClick={() => setDialog('decide')}>Decide discount…</Button>
+            )}
+            {b.status !== 'CANCELLED' && !pending && (b.paidAmount ?? 0) > 0 && (b.netAmount ?? 0) > 0 && !notes.some((n) => n.status === 'REQUESTED') && session.hasAtCentre('billing.charge', c) && (
+              <Button onClick={() => setDialog('refund')}>Request refund…</Button>
+            )}
+            {toReturn > 0 && session.hasAtCentre('billing.collect', c) && (
+              <Button variant="contained" color="warning" onClick={() => setDialog('return')}>Return {money(toReturn)}</Button>
             )}
             {open && noPayments && session.hasAtCentre('billing.discount.approve', c) && <Button color="error" onClick={() => setDialog('cancel')}>Cancel bill…</Button>}
             {open && !pending && (b.balance ?? 0) > 0 && session.hasAtCentre('billing.collect', c) && (
@@ -64,6 +74,7 @@ export function BillPage() {
       )}
       {pending && <Alert severity="warning" sx={{ mb: 2 }}>Discount of {money(b.discountRequested)} requested by {b.discountRequestedByName}: “{b.discountReason}”. Payment waits for an approver.</Alert>}
       {b.status === 'CANCELLED' && <Alert severity="info" sx={{ mb: 2 }}>Cancelled: {b.cancelReason}</Alert>}
+      {toReturn > 0 && <Alert severity="warning" sx={{ mb: 2 }}>{money(toReturn)} is to be returned to the patient.</Alert>}
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 8 }}>
           <Section title="Charges">
@@ -96,9 +107,10 @@ export function BillPage() {
                   ))}
                   <TableRow><TableCell colSpan={4}>Gross</TableCell><TableCell align="right">{money((b.grossAmount ?? 0) + (b.taxAmount ?? 0))}</TableCell><TableCell /></TableRow>
                   {(b.discountAmount ?? 0) > 0 && <TableRow><TableCell colSpan={4}>Discount ({b.discountReason})</TableCell><TableCell align="right">− {money(b.discountAmount)}</TableCell><TableCell /></TableRow>}
+                  {(b.creditedAmount ?? 0) > 0 && <TableRow><TableCell colSpan={4}>Credit notes</TableCell><TableCell align="right">− {money(b.creditedAmount)}</TableCell><TableCell /></TableRow>}
                   <TableRow><TableCell colSpan={4} sx={{ fontWeight: 600 }}>Net payable</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>{money(b.netAmount)}</TableCell><TableCell /></TableRow>
                   <TableRow><TableCell colSpan={4}>Paid</TableCell><TableCell align="right">{money(b.paidAmount)}</TableCell><TableCell /></TableRow>
-                  <TableRow><TableCell colSpan={4} sx={{ fontWeight: 600 }}>Balance</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>{money(b.balance)}</TableCell><TableCell /></TableRow>
+                  <TableRow><TableCell colSpan={4} sx={{ fontWeight: 600 }}>{toReturn > 0 ? 'To return' : 'Balance'}</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>{money(Math.abs(b.balance ?? 0))}</TableCell><TableCell /></TableRow>
                 </TableBody>
               </Table>
               <ProblemAlert error={removeLine.error} />
@@ -113,7 +125,7 @@ export function BillPage() {
                   {(detail.data?.payments ?? []).map((p) => (
                     <TableRow key={p.id}>
                       <TableCell>{dateLabel(p.businessDate)} {clock(p.receivedAt)}</TableCell>
-                      <TableCell>{p.mode}</TableCell>
+                      <TableCell>{p.mode}{p.refund ? ' (returned)' : ''}</TableCell>
                       <TableCell>{p.reference ?? '—'}</TableCell>
                       <TableCell>{p.receivedByName}</TableCell>
                       <TableCell align="right">{money(p.amount)}</TableCell>
@@ -123,6 +135,7 @@ export function BillPage() {
               </Table>
             </Paper>
           </Section>
+          {notes.length > 0 && <Section title="Refunds and credit notes"><Paper sx={{ p: 1.5 }}><BillCreditNotes notes={notes} onDecide={setDeciding} /></Paper></Section>}
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
           <KeyValue items={[
@@ -135,6 +148,9 @@ export function BillPage() {
         </Grid>
       </Grid>
       {dialog === 'collect' && <CollectPaymentDialog bill={b} onClose={() => setDialog(undefined)} />}
+      {dialog === 'refund' && <RequestRefundDialog bill={b} onClose={() => setDialog(undefined)} />}
+      {dialog === 'return' && <GiveRefundDialog bill={b} onClose={() => setDialog(undefined)} />}
+      {deciding && <DecideRefundDialog note={deciding} onClose={() => setDeciding(undefined)} />}
       {dialog === 'add' && <AddChargesDialog bill={b} onClose={() => setDialog(undefined)} />}
       {dialog === 'discount' && <DiscountDialog bill={b} onClose={() => setDialog(undefined)} />}
       {dialog === 'decide' && <DecideDiscountDialog bill={b} onClose={() => setDialog(undefined)} />}
