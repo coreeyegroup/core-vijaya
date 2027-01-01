@@ -15,7 +15,8 @@ docker network create --internal "$name-net" >/dev/null
 docker run -d --name "$name" --network "$name-net" --memory 768m \
   -e POSTGRES_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')" \
   postgres:18.6-alpine3.24 >/dev/null
-for _ in $(seq 1 60); do docker exec "$name" pg_isready -U postgres -q 2>/dev/null && break; sleep 1; done
+# Over TCP: while the image sets itself up, a temporary server answers on the socket and then goes away.
+for _ in $(seq 1 90); do docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -q 2>/dev/null && break; sleep 1; done
 grep -Ev '^(CREATE|ALTER) ROLE postgres( |;)' "$dir/roles.sql" | docker exec -i "$name" psql -U postgres -q -v ON_ERROR_STOP=1 >/dev/null
 for pair in core_vijaya:core_vijaya_owner keycloak:keycloak; do
   db="${pair%%:*}"; owner="${pair##*:}"
