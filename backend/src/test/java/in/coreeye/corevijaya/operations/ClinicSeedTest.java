@@ -214,7 +214,7 @@ class ClinicSeedTest extends PostgresTestBase {
         ClinicStaff.Summary first = clinicStaff.extend(code);
         assertThat(first.positions()).isEqualTo(57);
         assertThat(first.added()).isEqualTo(57 * 2 - 12);
-        assertThat(first.logins()).allSatisfy(l -> assertThat(l.username()).matches("e\\d{5}"));
+        assertThat(first.logins()).allSatisfy(l -> assertThat(l.username()).matches("t\\d{5}"));
         assertThat(clinicStaff.extend(code).added()).isZero();
 
         TenantContext.callAs(tenant, () -> {
@@ -256,7 +256,7 @@ class ClinicSeedTest extends PostgresTestBase {
                 select u.username from iam.user_account u join workforce.person p on p.id = u.person_id
                 where p.given_name = :g and p.family_name = :f and p.email like '%@vijaya-eye.demo.core-vijaya.invalid'""")
                 .param("g", given).param("f", family).query(String.class).single();
-        assertThat(username).matches("e\\d{5}");
+        assertThat(username).matches("t\\d{5}");
         return actor(username);
     }
 

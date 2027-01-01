@@ -194,7 +194,7 @@ class VijayaSetupTest extends PostgresTestBase {
             // Everybody sees and updates their own contact details, nothing else.
             WorkforceModels.PersonProfile mine = workforce.myProfile(reception);
             assertThat(mine.editable()).isFalse();
-            assertThat(mine.employeeNo()).startsWith("E");
+            assertThat(mine.employeeNo()).startsWith("T");
             mine = workforce.updateMyProfile(reception, new WorkforceModels.UpdateMyProfile("98450 00001", " ", "12 Sample Street", "Sample Contact", "98450 00002", mine.version()));
             assertThat(mine.mobile()).isEqualTo("98450 00001");
             assertThat(mine.alternatePhone()).isNull();

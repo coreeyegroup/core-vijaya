@@ -37,7 +37,7 @@ git -C ~/core-vijaya/repo rev-parse HEAD > ~/core-vijaya/config/installed-versio
 
 step "As on the server today: live system beside it (Phase 6), in use"
 CORE_VIJAYA_DEFAULTS=1 CORE_VIJAYA_LIVE_COMPANY="Vijaya Eye Clinic" "$T/live-install.sh" | tail -12
-logins=(~/core-vijaya/secrets/onboarding/vijaya-logins-*.txt)
+logins=(~/core-vijaya-live/secrets/onboarding/vijaya-logins-*.txt)
 read -r dev pw < <(first "${logins[0]}" "Developer: full access"); read -r owner opw < <(first "${logins[0]}" "Owner")
 has "$(staff https://clinic.local/vijaya "$dev" --first "$pw" me)" "demo=false centres=2"
 has "$(staff https://clinic.local/vijaya "$dev" patient Early)" "patient registered: NH00000001"
