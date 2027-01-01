@@ -1,7 +1,9 @@
 import {
+  Alert,
   AppBar,
   Badge,
   Box,
+  Button,
   Chip,
   Divider,
   Drawer,
@@ -28,6 +30,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
 import { chapterForPath } from '../help/content';
 import { signOut } from '../auth/signin';
+import { switchTestPatients } from '../auth/testPatients';
 import { IdleGuard } from './IdleGuard';
 import { visibleItems, type NavItem } from './navigation';
 import { OfflineNotice } from './OfflineNotice';
@@ -152,6 +155,9 @@ export function AppShell() {
             </MenuItem>
             <Divider />
             <MenuItem component={NavLink} to="/profile" onClick={() => setMenuAnchor(null)}>My profile</MenuItem>
+            {!me.testLogin && !me.demoTenant && (
+              <MenuItem onClick={() => switchTestPatients(!me.testPatients)}>{me.testPatients ? 'Back to real patients' : 'Practise with test patients'}</MenuItem>
+            )}
             <MenuItem onClick={signOut}>Sign out</MenuItem>
           </Menu>
         </Toolbar>
@@ -167,6 +173,13 @@ export function AppShell() {
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, md: 3 } }}>
         <Toolbar variant="dense" />
+        {me.testPatients && !me.demoTenant && (
+          // Printed too: a test bill or prescription must never pass for a real one.
+          <Alert severity="warning" variant="filled" role="status" sx={{ mb: 2, '@media print': { color: 'common.black', bgcolor: 'common.white', border: 2 } }}
+            action={!me.testLogin && <Button color="inherit" size="small" sx={{ displayPrint: 'none' }} onClick={() => switchTestPatients(false)}>Back to real patients</Button>}>
+            <strong>TEST</strong> — made-up patients only. Nothing here counts in the real bills and reports.
+          </Alert>
+        )}
         <OfflineNotice />
         <IdleGuard minutes={idle} />
         <Outlet />

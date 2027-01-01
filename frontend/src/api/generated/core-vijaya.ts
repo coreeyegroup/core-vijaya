@@ -149,6 +149,7 @@ export interface AddStaff {
      * @maxLength 60
      */
   registrationNo?: string;
+  testLogin?: boolean;
   /**
      * @minLength 0
      * @maxLength 20
@@ -1949,6 +1950,8 @@ export interface Me {
   tenantId?: string;
   tenantName?: string;
   tenantPermissions?: string[];
+  testLogin?: boolean;
+  testPatients?: boolean;
   userId?: string;
   username?: string;
 }

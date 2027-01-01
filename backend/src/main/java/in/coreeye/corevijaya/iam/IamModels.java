@@ -143,6 +143,6 @@ public final class IamModels {
     public record Me(UUID userId, String username, String displayName, UUID tenantId, String tenantName,
                      boolean demoTenant, List<String> tenantPermissions, List<CentreAccess> centres,
                      int pendingApprovals, List<ResponsibilityView> responsibilities, List<MyPosting> postings,
-                     List<MyRole> roles) {
+                     List<MyRole> roles, boolean testPatients, boolean testLogin) {
     }
 }

@@ -196,6 +196,7 @@ function AddStaffDialog({ branches, roles, onClose }: { branches: api.Branch[]; 
   const first: Line = { roleId: '', centreId: open.length === 1 ? open[0]?.centreId ?? '' : '', validTo: '' };
   const [f, setF] = useState({ title: '', givenName: '', familyName: '', email: '', mobile: '', registrationNo: '' });
   const [lines, setLines] = useState<Line[]>([first]);
+  const [testLogin, setTestLogin] = useState(false);
   const [created, setCreated] = useState<api.UserCreated | undefined>();
   const field = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
   const change = (i: number, part: Partial<Line>) => setLines(lines.map((l, n) => (n === i ? { ...l, ...part } : l)));
@@ -212,7 +213,7 @@ function AddStaffDialog({ branches, roles, onClose }: { branches: api.Branch[]; 
   }
   return (
     <FormDialog open title="Add staff" submitLabel="Add and create login" onClose={onClose} busy={action.isPending} error={action.error} maxWidth="md"
-      onSubmit={() => action.mutate({ ...f, access: lines.map((l) => ({ roleId: l.roleId, centreId: l.centreId, validTo: l.validTo || undefined })) })}>
+      onSubmit={() => action.mutate({ ...f, testLogin, access: lines.map((l) => ({ roleId: l.roleId, centreId: l.centreId, validTo: l.validTo || undefined })) })}>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
         <TextField select label="Title" {...field('title')}>
           <MenuItem value="">None</MenuItem>
@@ -238,6 +239,10 @@ function AddStaffDialog({ branches, roles, onClose }: { branches: api.Branch[]; 
         </Stack>
       ))}
       <Box><Button onClick={() => setLines([...lines, { roleId: '', centreId: '', validTo: '' }])}>Add another branch or role</Button></Box>
+      <Box>
+        <FormControlLabel control={<Checkbox checked={testLogin} onChange={(e) => setTestLogin(e.target.checked)} />} label="Test login, for practice" />
+        {testLogin && <Alert severity="info">The login id starts with T. It opens only test patients, and this cannot be changed later.</Alert>}
+      </Box>
     </FormDialog>
   );
 }

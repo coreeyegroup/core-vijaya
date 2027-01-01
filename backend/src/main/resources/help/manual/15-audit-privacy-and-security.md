@@ -50,10 +50,22 @@ Useful searches:
 - Review each centre's users and their effective access every quarter.
 - Keep at least two active administrators at all times, so every change can be approved.
 
-## Test system and live system
+## Real and test patients
 
-There are two separate systems with different web addresses and different logins. The **test system** shows **DEMONSTRATION** at the top: practise there, never with real patients. The **live system** has no such sign: everything in it is real.
+There is one system. The code shows what is real and what is for practice:
+
+| | Real | Test |
+|---|---|---|
+| Patient | VEC000001 | TEST000001 |
+| Staff login | E10001 | T10001 |
+| Bill | VJN/26-27/000001 | TEST/VJN/26-27/000001 |
+
+To practise with your own login, open the account menu at the top right and choose **Practise with test patients**. An orange **TEST** band stays on the screen and on everything you print. Real patients cannot be found until you choose **Back to real patients**. It counts only for this browser tab.
+
+A test login (T...) always works with test patients. Test bills never count in collections, day close, GST or reports. Prices, staff and branch details cannot be changed while you practise.
+
+**Never enter a real patient while the TEST band is shown.** The record would be deleted with the other test data.
 
 ## Backups
 
-The live system is saved every night, and every Sunday a program proves that the newest backup can be restored. If something was deleted or typed wrongly by mistake, first try to correct it on the screen. Putting back a whole backup also removes everything entered since then.
+The system is saved every night, and every Sunday a program proves that the newest backup can be restored. If something was deleted or typed wrongly by mistake, first try to correct it on the screen. Putting back a whole backup also removes everything entered since then.

@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 /**
  * A working day at both Vijaya branches for trying the screens: synthetic patients at every stage,
  * entered by the sample staff through the normal rules, and one patient who visits both branches.
- * Once a day; only in an organisation marked as sample data.
+ * Once a day. Only test patients (code TEST...), created by test logins; real patients are not visible here (ADR-0023).
  */
 @Component
 class VijayaDay {
@@ -55,14 +55,11 @@ class VijayaDay {
     int load(String tenantCode) {
         UUID tenant = directory.tenantIdByCode(tenantCode)
                 .orElseThrow(() -> new NotFoundException("The organisation does not exist yet; run ops/vijaya-setup.sh first"));
-        return TenantContext.callAs(tenant, () -> {
-            if (!jdbc.sql("select is_demo from org.tenant where id = :t").param("t", tenant).query(Boolean.class).single()) {
-                throw new IllegalStateException("Sample patients are created only in an organisation marked as sample data");
-            }
+        return TenantContext.callWithTestPatients(tenant, () -> {
             boolean today = jdbc.sql("select exists(select 1 from eyecare.visit where visit_date = :d)").param("d", BusinessTime.today())
                     .query(Boolean.class).single();
             if (today) {
-                throw new ConflictException("sample-day.exists", "There are already visits today; the sample day is added only to an empty day");
+                throw new ConflictException("sample-day.exists", "There are already test visits today; the test day is added only to an empty day");
             }
             Desk main = new Desk(tenantCode, "VJN");
             Desk second = new Desk(tenantCode, "NDH");
@@ -156,7 +153,10 @@ class VijayaDay {
         }
 
         void bill(UUID visit, UUID patient, boolean paid, String... codes) {
-            var lines = Arrays.stream(codes).map(c -> new BillingModels.LineInput(tariff.get(c), 1)).toList();
+            var lines = Arrays.stream(codes).map(tariff::get).filter(java.util.Objects::nonNull).map(id -> new BillingModels.LineInput(id, 1)).toList();
+            if (lines.isEmpty()) {
+                return; // the clinic's own price list has none of these codes yet
+            }
             var bill = billing.createBill(reception, centre, new BillingModels.CreateBill(patient, visit, null, lines)).bill();
             if (paid) {
                 billing.collect(reception, bill.id(), new BillingModels.CollectPayment("CASH", bill.netAmount(), null, bill.version()));
@@ -164,7 +164,7 @@ class VijayaDay {
         }
 
         void checkout(UUID visit) {
-            visits.checkout(reception, visit, new EyeModels.Checkout(null, visits.chart(reception, visit).visit().version()));
+            visits.checkout(reception, visit, new EyeModels.Checkout("Test visit without a bill", visits.chart(reception, visit).visit().version()));
         }
 
         private BigDecimal dec(String s) {

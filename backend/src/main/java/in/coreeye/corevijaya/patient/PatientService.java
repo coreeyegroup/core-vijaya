@@ -89,13 +89,12 @@ public class PatientService implements PatientDirectory {
             }
         }
         var next = jdbc.sql("""
-                insert into patient.uhid_counter (tenant_id, last_value) values (:t, 1)
-                on conflict (tenant_id) do update set last_value = patient.uhid_counter.last_value + 1
+                insert into patient.uhid_counter (tenant_id, prefix, last_value)
+                select :t, case when org.test_mode() then 'TEST' else 'VEC' end, 1
+                on conflict (tenant_id, is_demo) do update set last_value = patient.uhid_counter.last_value + 1
                 returning prefix, last_value
                 """).param("t", actor.tenantId())
-                .query((rs, i) -> rs.getString("prefix") + String.format("%08d", rs.getLong("last_value"))).single();
-        boolean demo = jdbc.sql("select is_demo from org.tenant where id = :t").param("t", actor.tenantId())
-                .query(Boolean.class).single();
+                .query((rs, i) -> rs.getString("prefix") + String.format("%06d", rs.getLong("last_value"))).single();
         Map<String, Object> p = fields(cmd.givenName(), cmd.familyName(), cmd.sex(), birthDate,
                 cmd.birthDate() == null && cmd.ageYears() != null, cmd.mobile(), cmd.email(), cmd.addressLine(), cmd.city(),
                 cmd.state(), cmd.pincode(), cmd.abhaNumber(), cmd.guardianName(), cmd.emergencyContactName(),
@@ -103,14 +102,13 @@ public class PatientService implements PatientDirectory {
         p.put("t", actor.tenantId());
         p.put("uhid", next);
         p.put("centre", centre.id());
-        p.put("demo", demo);
         p.put("by", actor.userId());
         UUID id = jdbc.sql("""
                 insert into patient.patient (tenant_id, uhid, given_name, family_name, sex, birth_date, birth_date_estimated,
                     mobile, email, address_line, city, state, pincode, abha_number, guardian_name, emergency_contact_name,
-                    emergency_contact_phone, registered_centre_id, is_demo, created_by)
+                    emergency_contact_phone, registered_centre_id, created_by)
                 values (:t, :uhid, :given, :family, :sex, :birth, :estimated, :mobile, :email, :address, :city, :state,
-                    :pincode, :abha, :guardian, :ecName, :ecPhone, :centre, :demo, :by)
+                    :pincode, :abha, :guardian, :ecName, :ecPhone, :centre, :by)
                 returning id
                 """).params(p).query(UUID.class).single();
         audit.record(AuditEntry.success(actor, "patient.register", "patient", id, scope, Map.of("uhid", next)));

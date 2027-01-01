@@ -184,7 +184,7 @@ public class VisitService {
         }
         int token = jdbc.sql("""
                 insert into eyecare.daily_counter (tenant_id, centre_id, business_date, kind, last_value) values (:t, :c, :d, 'TOKEN', 1)
-                on conflict (centre_id, business_date, kind) do update set last_value = eyecare.daily_counter.last_value + 1
+                on conflict (centre_id, business_date, is_demo, kind) do update set last_value = eyecare.daily_counter.last_value + 1
                 returning last_value
                 """).param("t", actor.tenantId()).param("c", centreId).param("d", today).query(Integer.class).single();
         UUID id = jdbc.sql("""

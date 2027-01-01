@@ -171,15 +171,18 @@ createServer(async (req, res) => {
     if (!signedIn) { res.writeHead(401, { 'Content-Type': 'application/problem+json' }); return res.end('{"status":401}'); }
     // A test can also choose the persona per browser with a mock_persona cookie.
     const who = /(?:^|; )mock_persona=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? persona;
-    const meNow = who ? personaMe(who, T) : me;
+    // mock_real cookie: an organisation with real patients, where the tab can switch to test patients (ADR-0023).
+    const test = req.headers['x-test-patients'] === 'on';
+    const meNow = { ...(who ? personaMe(who, T) : me), ...(/mock_real=1/.test(req.headers.cookie ?? '') ? { demoTenant: false, testPatients: test, testLogin: false } : {}) };
     const body = req.method === 'GET' && path === '/v1/help' ? helpFor(meNow)
       : req.method === 'GET' && path === '/v1/access-guide' ? accessGuideFor(meNow)
-      : who && req.method === 'GET' && path === '/v1/me' ? meNow
+      : req.method === 'GET' && path === '/v1/me' ? meNow
       : diagnosticsRoute(req.method, path, url.searchParams) ?? supplyRoute(req.method, path, url.searchParams) ?? clinicRoute(req.method, path, url.searchParams) ?? routes[`${req.method} ${path}`]?.() ?? dynamic(req.method, path);
     if (body === undefined) { res.writeHead(404); return res.end('{"status":404,"code":"not-found","detail":"Not found"}'); }
     const status = body.__status ?? 200;
     res.writeHead(status, { 'Content-Type': 'application/json', 'Set-Cookie': 'XSRF-TOKEN=mock-token; Path=/core-vijaya' });
-    return res.end(JSON.stringify(body));
+    const json = JSON.stringify(body);
+    return res.end(test ? json.replaceAll('NH000000', 'TEST00') : json);
   }
   if (url.pathname.startsWith('/core-vijaya/staff')) {
     const file = url.pathname.replace(/^\/core-vijaya\/staff\/?/, '') || 'index.html';

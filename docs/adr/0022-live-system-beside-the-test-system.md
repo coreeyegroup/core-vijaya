@@ -1,6 +1,6 @@
 # ADR-0022: Live system beside the test system
 
-- Status: Accepted (the owner asked that open answers never stop the work; every choice below can be changed later)
+- Status: Partly replaced by ADR-0023: there is one system again. Accepted (the owner asked that open answers never stop the work; every choice below can be changed later)
 - Date: 2027-01-01
 - Replaces: the "domain name only" rule of ADR-0016, decision 2 and its first condition
 

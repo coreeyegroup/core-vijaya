@@ -24,6 +24,7 @@ import in.coreeye.corevijaya.iam.StaffAccessService;
 import in.coreeye.corevijaya.iam.UserService;
 import in.coreeye.corevijaya.kernel.Actor;
 import in.coreeye.corevijaya.kernel.Permission;
+import in.coreeye.corevijaya.kernel.RuleViolationException;
 import in.coreeye.corevijaya.kernel.TenantContext;
 import in.coreeye.corevijaya.org.OrgDirectory;
 import in.coreeye.corevijaya.org.OrgModels;
@@ -240,7 +241,7 @@ class VijayaSetup {
         UUID id = tenant;
         return TenantContext.callAs(id, () -> {
             requireDemo(id, true, "Sample logins are created only in an organisation marked as sample data");
-            return build(id, tenantCode, logins, null);
+            return build(id, tenantCode, logins, null, true);
         });
     }
 
@@ -264,18 +265,31 @@ class VijayaSetup {
         }
         UUID id = tenant;
         return TenantContext.callAs(id, () -> {
-            requireDemo(id, false, "This installation holds sample data; the live system needs its own installation (core-vijaya live-install)");
-            return build(id, tenantCode, logins, live);
+            requireDemo(id, false, "This installation still holds only sample data; change it with: core-vijaya one-system");
+            return build(id, tenantCode, logins, live, false);
         });
     }
 
+    /** Test logins (T10001 and up) for every job at both branches, in the same organisation as the real staff (ADR-0023). */
+    Summary addTestStaff(String tenantCode, List<CredentialsFile.Entry> logins) {
+        UUID id = directory.tenantIdByCode(tenantCode).orElseThrow(() -> new IllegalStateException("The organisation does not exist yet"));
+        return TenantContext.callAs(id, () -> {
+            requireDemo(id, false, "This organisation has its sample logins already");
+            return build(id, tenantCode, logins, null, true);
+        });
+    }
+
+    private boolean isDemo(UUID tenant) {
+        return jdbc.sql("select is_demo from org.tenant where id = :t").param("t", tenant).query(Boolean.class).single();
+    }
+
     private void requireDemo(UUID tenant, boolean demo, String message) {
-        if (jdbc.sql("select is_demo from org.tenant where id = :t").param("t", tenant).query(Boolean.class).single() != demo) {
+        if (isDemo(tenant) != demo) {
             throw new IllegalStateException(message);
         }
     }
 
-    private Summary build(UUID tenant, String tenantCode, List<CredentialsFile.Entry> logins, Live live) {
+    private Summary build(UUID tenant, String tenantCode, List<CredentialsFile.Entry> logins, Live live, boolean testStaff) {
         List<UUID> first = jdbc.sql("select user_id from iam.role_assignment where via_bootstrap and kind = 'ACCESS' order by requested_at, id")
                 .query(UUID.class).list();
         if (first.size() != 2) {
@@ -362,6 +376,9 @@ class VijayaSetup {
                 .param("r", roleIds.get(DEVELOPER)).query(Boolean.class).single()) {
             return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), 0); // the people were set up before
         }
+        if (testStaff && !isDemo(tenant)) {
+            return sampleStaff(a, b, tenantCode, roleIds, establishments, centres, city, logins);
+        }
         UUID developer = live == null ? login(a, "developer", "Developer", "Developer: full access to the whole organisation", tenantCode, logins)
                 : login(a, live.developer(), false, "Developer: full access to the whole organisation", logins);
         give(a, b, developer, "ACCESS", roleIds.get(DEVELOPER), "TENANT", tenant, null, "Developer, full access (owner's decision, 1 January 2027)");
@@ -376,15 +393,25 @@ class VijayaSetup {
             return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size());
         }
 
-        // ---- sample staff
-        Map<String, UUID> people = new HashMap<>();
+        sampleStaff(a, b, tenantCode, roleIds, establishments, centres, city, logins);
+        samplePrices(dev, centres);
+        return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size() - before);
+    }
+
+    private Summary sampleStaff(Actor a, Actor b, String tenantCode, Map<String, UUID> roleIds, Map<String, UUID> establishments,
+                                Map<String, UUID> centres, UUID city, List<CredentialsFile.Entry> logins) {
+        int before = logins.size();
         for (Sample s : SAMPLES) {
             String where = s.jobs().stream().map(j -> j.role().substring("VIJAYA_".length()).toLowerCase(Locale.ROOT).replace('_', ' ') + " at " + j.branch())
                     .collect(Collectors.joining(", "));
             UUID user = login(a, s.key(), s.family(), s.family() + ": " + where, tenantCode, logins);
-            people.put(s.key(), user);
             for (Job j : s.jobs()) {
-                UUID posting = posting(a, user, establishments.get(j.branch() + "/" + j.position()));
+                UUID posting;
+                try {
+                    posting = posting(a, user, establishments.get(j.branch() + "/" + j.position()));
+                } catch (RuleViolationException closed) {
+                    continue; // a real branch may have closed this position; its other test staff still work
+                }
                 UUID centre = centres.get(j.branch());
                 give(a, b, user, "ACCESS", roleIds.get(j.role()), "CENTRE", centre, posting, s.family() + " (sample)");
             }
@@ -392,8 +419,6 @@ class VijayaSetup {
                 endCityWideAccess(a, user, roleIds.get(ADMIN), city);
             }
         }
-
-        samplePrices(dev, centres);
         return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size() - before);
     }
 

@@ -127,8 +127,12 @@ public class EffectiveAccessService {
     @Transactional(readOnly = true)
     public Me me(Actor actor) {
         UserView user = users.row(actor.userId());
-        var tenant = jdbc.sql("select name, is_demo from org.tenant where id = :id").param("id", actor.tenantId())
-                .query((rs, i) -> new Object[] {rs.getString("name"), rs.getBoolean("is_demo")}).single();
+        var tenant = jdbc.sql("""
+                select name, is_demo, org.test_mode() as test,
+                       not is_demo and (select pe.is_demo from workforce.person pe where pe.id = :p) as test_login
+                from org.tenant where id = :id""").param("id", actor.tenantId()).param("p", actor.personId())
+                .query((rs, i) -> new Object[] {rs.getString("name"), rs.getBoolean("is_demo"), rs.getBoolean("test"), rs.getBoolean("test_login")})
+                .single();
         List<String> tenantPermissions = new ArrayList<>();
         for (Permission p : Permission.values()) {
             if (access.holds(actor, p, Scope.tenant(actor.tenantId()))) {
@@ -159,7 +163,7 @@ public class EffectiveAccessService {
                 (Boolean) tenant[1], tenantPermissions, centres, pending, responsibilities.forPersonRows(user.personId()), postings,
                 assignmentsOf(actor.userId()).stream().filter(a -> "ACTIVE".equals(a.status()))
                         .map(a -> new IamModels.MyRole(a.roleName() == null ? "All roles" : a.roleName(), a.kind(), a.scopeName(), a.validTo()))
-                        .toList());
+                        .toList(), (Boolean) tenant[2], (Boolean) tenant[3]);
     }
 
     private void checkMaySee(Actor actor, UserView user, String action) {

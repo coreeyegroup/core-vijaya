@@ -6,7 +6,7 @@ import { useParams } from 'react-router';
 import * as api from '../../api/generated/core-vijaya';
 import { ProblemAlert } from '../../components/ProblemAlert';
 import { useCentreProfile } from '../centreProfile';
-import { ageSex, clock, dateLabel, eyeLabel } from './common';
+import { ageSex, clock, dateLabel, eyeLabel, tokenLabel } from './common';
 import { parseMedicines } from './MedicineEditor';
 import { Heading, INK, PrintBar } from './paper';
 import { useVisitChart } from './VisitChart';
@@ -75,7 +75,7 @@ function Token({ v }: { v: api.VisitView }) {
         <Heading centreId={v.centreId} small />
         <Divider sx={{ my: 1 }} />
         <Typography variant="body2">Token</Typography>
-        <Typography component="h1" sx={{ fontSize: 56, fontWeight: 700, lineHeight: 1.1 }}>{v.tokenNo}</Typography>
+        <Typography component="h1" sx={{ fontSize: 56, fontWeight: 700, lineHeight: 1.1 }}>{tokenLabel(v)}</Typography>
         <Typography variant="body1" sx={{ fontWeight: 600 }}>{v.patientName}</Typography>
         <Typography variant="body2">{v.patientUhid}</Typography>
         <Typography variant="body2">{dateLabel(v.visitDate)}, {clock(v.checkedInAt)}</Typography>
@@ -99,7 +99,7 @@ function Sheet({ visit: v, title, children, signature }: { visit: api.VisitView;
           <Typography variant="body1"><strong>{v.patientName}</strong> · {ageSex(v.patientAge, v.patientSex)}</Typography>
           <Typography variant="body1" sx={{ textAlign: 'right' }}>{dateLabel(v.visitDate)}</Typography>
           <Typography variant="body2">Patient no. {v.patientUhid}</Typography>
-          <Typography variant="body2" sx={{ textAlign: 'right' }}>Token {v.tokenNo}</Typography>
+          <Typography variant="body2" sx={{ textAlign: 'right' }}>Token {tokenLabel(v)}</Typography>
         </Box>
         <Typography variant="h2" component="h1" sx={{ mb: 1.5 }}>{title}</Typography>
         {children}

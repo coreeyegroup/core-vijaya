@@ -42,6 +42,7 @@ public BillDetail requestDiscount(Actor actor, UUID billId, BillingModels.Reques
 
 ## Pitfalls we have hit
 
+- **A new table with patient data or money** needs the column `is_demo` with the default `org.test_mode()` and the restrictive policy `test_data`, as in V15 (ADR-0023). Its counters need `is_demo` in the key. A test fails if a table with a patient, visit or bill misses it.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Bean cycle at startup | Service depending on a directory implemented by itself through another bean | Separate `Jdbc…Directory` component |

@@ -10,7 +10,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { ProblemAlert } from '../../components/ProblemAlert';
 import { StatusChip } from '../../components/StatusChip';
 import { BillActions } from './BillActions';
-import { dateLabel, hhmm, MyPositions, NeedPermission, PatientName, StageChip, StatCard, StatRow, todayIst, useWorkingCentre, waited } from './common';
+import { dateLabel, hhmm, MyPositions, NeedPermission, PatientName, StageChip, StatCard, StatRow, todayIst, useWorkingCentre, waited, tokenLabel } from './common';
 import { BookAppointmentDialog, BookFollowUpDialog, CheckInDialog, PatientPicker, ReasonDialog, RegisterPatientDialog, WalkInDialog } from './dialogs';
 
 export function useBoard(centreId: string | undefined, date?: string) {
@@ -148,7 +148,7 @@ export function VisitTable({ rows, loading, empty, extra }: { rows?: api.VisitVi
       empty={empty}
       onRowClick={(r) => navigate(`/visits/${r.id}`)}
       columns={[
-        { key: 'token', header: 'Token', render: (r) => <Typography variant="h3" component="span">{r.tokenNo}</Typography>, value: (r) => r.tokenNo, width: 64 },
+        { key: 'token', header: 'Token', render: (r) => <Typography variant="h3" component="span">{tokenLabel(r)}</Typography>, value: (r) => r.tokenNo, width: 64 },
         { key: 'patient', header: 'Patient', render: (r) => <PatientName name={r.patientName} uhid={r.patientUhid} age={r.patientAge} sex={r.patientSex} />, value: (r) => `${r.patientName} ${r.patientUhid}` },
         { key: 'type', header: 'Visit', render: (r) => (r.visitType ?? '').replace('_', '-').toLowerCase(), value: (r) => r.visitType },
         { key: 'complaint', header: 'Complaint', render: (r) => r.chiefComplaint ?? '—' },

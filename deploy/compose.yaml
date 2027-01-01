@@ -198,7 +198,6 @@ services:
       context: ../frontend
       args:
         BASE_PATH: ${CORE_VIJAYA_BASE_PATH}
-        ENVIRONMENT: ${CORE_VIJAYA_ENVIRONMENT}
     image: ${CORE_VIJAYA_INSTANCE:-core-vijaya}/gateway:local
     environment:
       CORE_VIJAYA_BASE_PATH: ${CORE_VIJAYA_BASE_PATH}

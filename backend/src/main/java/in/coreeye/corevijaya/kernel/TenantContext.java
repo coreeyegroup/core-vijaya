@@ -6,10 +6,12 @@ import java.util.function.Supplier;
 /**
  * Tenant of the current thread. The data source copies it into the database
  * session setting app.tenant_id, which row-level security enforces (ADR-0007).
+ * The same way app.test says that this thread works with test patients (ADR-0023).
  */
 public final class TenantContext {
 
     private static final ThreadLocal<UUID> CURRENT = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> TEST = new ThreadLocal<>();
 
     private TenantContext() {
     }
@@ -28,6 +30,31 @@ public final class TenantContext {
 
     public static void clear() {
         CURRENT.remove();
+        TEST.remove();
+    }
+
+    /** True: this thread sees and creates only test patients. Otherwise only real ones. */
+    public static boolean isTest() {
+        return Boolean.TRUE.equals(TEST.get());
+    }
+
+    public static void setTest(boolean test) {
+        if (test) {
+            TEST.set(true);
+        } else {
+            TEST.remove();
+        }
+    }
+
+    /** Runs work in the tenant with its test patients. */
+    public static <T> T callWithTestPatients(UUID tenantId, Supplier<T> work) {
+        boolean previous = isTest();
+        setTest(true);
+        try {
+            return callAs(tenantId, work);
+        } finally {
+            setTest(previous);
+        }
     }
 
     /** Runs work in the given tenant and restores the previous tenant afterwards. */

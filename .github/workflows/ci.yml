@@ -103,9 +103,9 @@ jobs:
         run: python3 -m json.tool deploy/keycloak/realm/core-vijaya-realm.json > /dev/null
 
   installation:
-    name: Installation test (test and live system on a real machine)
+    name: Installation test (two systems become one, on a real machine)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
         with:

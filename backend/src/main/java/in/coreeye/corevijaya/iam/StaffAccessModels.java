@@ -50,10 +50,12 @@ public final class StaffAccessModels {
     public record StaffGrantRequest(@NotNull UUID roleId, @NotNull UUID centreId, LocalDate validTo) {
     }
 
+    /** {@code testLogin}: a made-up person for practice. The login sees only test patients, for ever (ADR-0023). */
     public record AddStaff(@Size(max = 20) String title, @NotBlank @Size(max = 100) String givenName, @NotBlank @Size(max = 100) String familyName,
                            @NotBlank @Email @Size(max = 200) String email,
                            @Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String mobile,
-                           @Size(max = 60) String registrationNo, @NotEmpty List<@Valid StaffGrantRequest> access) {
+                           @Size(max = 60) String registrationNo, @NotEmpty List<@Valid StaffGrantRequest> access,
+                           Boolean testLogin) {
     }
 
     /** For a forgotten password, a lost or changed phone, or both. */

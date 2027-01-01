@@ -168,6 +168,9 @@
             "minLength": 0,
             "type": "string"
           },
+          "testLogin": {
+            "type": "boolean"
+          },
           "title": {
             "maxLength": 20,
             "minLength": 0,
@@ -3759,6 +3762,12 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "testLogin": {
+            "type": "boolean"
+          },
+          "testPatients": {
+            "type": "boolean"
           },
           "userId": {
             "format": "uuid",

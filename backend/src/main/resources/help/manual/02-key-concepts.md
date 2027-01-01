@@ -56,7 +56,7 @@ The system enforces this; there is no override.
 
 | Concept | Meaning |
 |---|---|
-| **Patient** | One record per person for the whole group, identified by the **UHID** (for example `NH00000012`). The same UHID is used at every centre. |
+| **Patient** | One record per person for the whole group, identified by the **UHID** (for example `VEC000012`). The same UHID is used at every centre. |
 | **Appointment** | A booked date and time at a centre, optionally with a chosen doctor. |
 | **Visit** | One attendance at a centre on a day, with a **token number**. Every department works on the same visit. |
 | **Stage** | Where the visit is now: *Optometry → With doctor → Counselling (only if surgery is advised) → Checkout → Completed* (or *Cancelled*). |
