@@ -493,6 +493,7 @@ export interface CentreProfile {
   centreId?: string;
   city?: string;
   code?: string;
+  deskPrints?: boolean;
   email?: string;
   gstin?: string;
   landmark?: string;
@@ -500,8 +501,10 @@ export interface CentreProfile {
   main?: boolean;
   mobile?: string;
   name?: string;
+  paymentTiming?: string;
   phone?: string;
   pincode?: string;
+  printNote?: string;
   registrationNo?: string;
   state?: string;
   timings?: string;
@@ -612,6 +615,14 @@ export interface CloneRole {
   sourceRoleId: string;
 }
 
+export interface CloseFollowUp {
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  reason: string;
+}
+
 export interface CollectPayment {
   /** @minimum 0.01 */
   amount: number;
@@ -658,6 +669,9 @@ export interface ConsultationView {
   anteriorSegmentRe?: string;
   consultantName?: string;
   consultantPersonId?: string;
+  consultantQualification?: string;
+  consultantRegistrationNo?: string;
+  consultantTitle?: string;
   diagnosis?: string;
   diagnosisCode?: string;
   diagnosisEye?: string;
@@ -1432,6 +1446,18 @@ export interface Explanation {
   scopeType?: string;
 }
 
+export interface FollowUpView {
+  consultantName?: string;
+  consultantPersonId?: string;
+  dueOn?: string;
+  patientId?: string;
+  patientMobile?: string;
+  patientName?: string;
+  patientUhid?: string;
+  visitDate?: string;
+  visitId?: string;
+}
+
 export interface GivableRole {
   centreIds?: string[];
   code?: string;
@@ -1464,6 +1490,7 @@ export interface VisitView {
   consultantPersonId?: string;
   consultationDoneAt?: string;
   counsellingDoneAt?: string;
+  followUpOn?: string;
   id?: string;
   noChargeReason?: string;
   optometryDoneAt?: string;
@@ -1473,6 +1500,7 @@ export interface VisitView {
   patientName?: string;
   patientSex?: string;
   patientUhid?: string;
+  paymentDue?: boolean;
   stage?: string;
   surgeryAdvised?: boolean;
   tokenNo?: number;
@@ -1758,6 +1786,19 @@ export interface OrderView {
   totalAmount?: number;
   version?: number;
   visitRef?: string;
+}
+
+export interface PatientCopy {
+  advice?: string;
+  diagnosis?: string;
+  doctorName?: string;
+  doctorQualification?: string;
+  doctorRegistrationNo?: string;
+  doctorTitle?: string;
+  glassesPrescribed?: boolean;
+  medications?: string;
+  refraction?: OptometryView;
+  visit?: VisitView;
 }
 
 export interface SurgeryView {
@@ -2693,6 +2734,7 @@ export interface UpdateCentre {
      * @maxLength 100
      */
   city?: string;
+  deskPrints?: boolean;
   /**
      * @minLength 0
      * @maxLength 200
@@ -2714,10 +2756,17 @@ export interface UpdateCentre {
      * @maxLength 200
      */
   name: string;
+  /** @pattern BEFORE_CONSULTATION|AFTER_CONSULTATION */
+  paymentTiming: string;
   /** @pattern ^$|^[0-9+() /-]{6,40}$ */
   phone?: string;
   /** @pattern ^$|^[1-9][0-9]{5}$ */
   pincode?: string;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  printNote?: string;
   /**
      * @minLength 0
      * @maxLength 60
@@ -4298,6 +4347,27 @@ export const expiring = async (centreId: string,
     params?: ExpiringParams, options?: Parameters<typeof apiFetch>[1]): Promise<BatchView[]> => {
 
   return apiFetch<BatchView[]>(getExpiringUrl(centreId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getFollowUpsUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/follow-ups`
+}
+
+export const followUps = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<FollowUpView[]> => {
+
+  return apiFetch<FollowUpView[]>(getFollowUpsUrl(centreId),
   {
     ...options,
     method: 'GET'
@@ -8030,6 +8100,42 @@ return apiFetch<VisitChart>(getSaveConsultationUrl(visitId),
 
 
 
+export const getCloseFollowUpUrl = (visitId: string,) => {
+
+
+
+
+  return `/v1/visits/${visitId}/follow-up/close`
+}
+
+export const closeFollowUp = async (visitId: string,
+    closeFollowUpBody: CloseFollowUp, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getCloseFollowUpUrl(visitId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(closeFollowUpBody)
+  }
+);}
+
+
+
 export const getSaveOptometryUrl = (visitId: string,) => {
 
 
@@ -8061,5 +8167,26 @@ return apiFetch<VisitChart>(getSaveOptometryUrl(visitId),
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(saveOptometryBody)
+  }
+);}
+
+
+
+export const getPatientCopyUrl = (visitId: string,) => {
+
+
+
+
+  return `/v1/visits/${visitId}/patient-copy`
+}
+
+export const patientCopy = async (visitId: string, options?: Parameters<typeof apiFetch>[1]): Promise<PatientCopy> => {
+
+  return apiFetch<PatientCopy>(getPatientCopyUrl(visitId),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}

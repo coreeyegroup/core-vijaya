@@ -63,13 +63,14 @@ const doctors = [
   { personId: id(3002), name: 'Meera Nair', positionTitle: 'Associate ophthalmologist', departmentCode: 'OPHTHALMOLOGY', departmentName: 'Consultation (eye specialists)' },
   { personId: id(3003), name: 'Arjun Rao', positionTitle: 'Ophthalmic surgeon', departmentCode: 'SURGERY_DAYCARE', departmentName: 'Operation theatre (OT)' },
 ];
+const inDays = (n) => new Date(Date.parse(today) + n * 86400000).toISOString().slice(0, 10);
 const stages = ['COMPLETED', 'CHECKOUT', 'COUNSELLING', 'CONSULTATION', 'OPTOMETRY', 'OPTOMETRY'];
 const visits = stages.map((stage, i) => ({
   id: id(4000 + i), centreId: VEC.id, centreName: VEC.name, ...P(i), visitDate: today, tokenNo: i + 1, visitType: 'NEW',
   chiefComplaint: ['Difficulty seeing the board', 'Glaucoma check', 'Dim vision in the right eye', 'Headache while reading', 'Itching', 'Floaters'][i],
   consultantPersonId: doctors[i % 2].personId, consultantName: doctors[i % 2].name, stage, checkedInAt: ago(120 - i * 15),
   optometryDoneAt: i < 4 ? ago(90 - i * 10) : undefined, consultationDoneAt: i < 3 ? ago(60 - i * 10) : undefined, completedAt: i === 0 ? ago(20) : undefined,
-  waitingMinutes: stage === 'COMPLETED' ? undefined : 10 + i * 7, surgeryAdvised: i === 2, version: 2,
+  waitingMinutes: stage === 'COMPLETED' ? undefined : 10 + i * 7, surgeryAdvised: i === 2, paymentDue: i === 4, followUpOn: i < 2 ? inDays(7) : undefined, version: 2,
 }));
 const optometry = { visitId: visits[2].id, ucvaRe: '6/60', ucvaLe: '6/12', sphRe: 1, cylRe: -0.75, axisRe: 90, bcvaRe: '6/36', sphLe: 0.75, cylLe: -0.5, axisLe: 85, bcvaLe: '6/9', iopRe: 16, iopLe: 15, iopMethod: 'NCT', recordedByName: 'Sunita Rao', recordedAt: ago(80), version: 1 };
 const consultation = { visitId: visits[2].id, history: 'Dim vision six months', anteriorSegmentRe: 'Lens opacity', diagnosis: 'Immature senile cataract, right eye', diagnosisCode: 'H25.1', diagnosisEye: 'RE', glassesPrescribed: false, advice: 'Cataract surgery advised', surgeryAdvised: true, surgeryProcedure: 'Phacoemulsification with foldable IOL', surgeryEye: 'RE', surgeryUrgency: 'ROUTINE', consultantName: 'Vijay Kumar', recordedByName: 'Vijay Kumar', recordedAt: ago(50), version: 1 };
@@ -178,6 +179,20 @@ export function clinicRoute(method, path, query) {
     const v = visits.find((x) => x.id === m[1]) ?? visits[2];
     return { visit: v, clinicalVisible: true, optometry: v.id === visits[2].id ? optometry : undefined, consultation: v.id === visits[2].id ? consultation : undefined,
       surgery: v.id === visits[2].id ? surgeries[0] : undefined, bills: v.id === visits[1].id ? [bill] : [], previousVisits: [] };
+  }
+  if (method === 'GET' && (m = path.match(/^\/v1\/visits\/([^/]+)\/patient-copy$/))) return {
+    visit: visits.find((x) => x.id === m[1]) ?? visits[0], diagnosis: 'Myopia, both eyes', advice: 'Wear glasses for distance', glassesPrescribed: true,
+    medications: 'Carboxymethylcellulose 0.5% eye drops | 1 drop | Both eyes | four times a day | 1 month\nWarm compress at night',
+    refraction: { ...optometry, sphRe: -1.25, cylRe: -0.75, axisRe: 90, addRe: 1.5, bcvaRe: '6/6', sphLe: 0, cylLe: undefined, axisLe: undefined, addLe: 1.5, bcvaLe: '6/6' },
+    doctorTitle: 'Dr.', doctorName: 'Vijay Kumar', doctorQualification: 'MBBS, MS (Ophthalmology)', doctorRegistrationNo: 'KMC 00000' };
+  if (method === 'GET' && /^\/v1\/centres\/[^/]+\/follow-ups$/.test(path)) return [
+    { visitId: id(4700), ...P(3), visitDate: inDays(-12), dueOn: inDays(-5), consultantPersonId: id(3001), consultantName: 'Vijay Kumar' },
+    { visitId: id(4701), ...P(0), visitDate: today, dueOn: inDays(7), consultantPersonId: id(3001), consultantName: 'Vijay Kumar' },
+  ];
+  if (method === 'POST' && /^\/v1\/centres\/[^/]+\/appointments$/.test(path)) return { id: id(4502), ...P(3), status: 'BOOKED', version: 0 };
+  if (method === 'PUT' && (m = path.match(/^\/v1\/visits\/([^/]+)\/consultation$/))) {
+    const v = visits.find((x) => x.id === m[1]) ?? visits[3];
+    return { visit: { ...v, stage: 'CHECKOUT', consultationDoneAt: now }, clinicalVisible: true, consultation: { ...consultation, visitId: v.id, surgeryAdvised: false }, bills: [], previousVisits: [] };
   }
   if (method === 'PUT' && (m = path.match(/^\/v1\/visits\/([^/]+)\/optometry$/))) {
     const v = visits.find((x) => x.id === m[1]) ?? visits[4];

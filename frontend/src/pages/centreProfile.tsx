@@ -1,4 +1,4 @@
-import { Box, Button, FormControlLabel, Switch, TextField, Typography } from '@mui/material';
+import { Box, Button, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -30,6 +30,8 @@ export function CentreDetails({ centre, canEdit }: { centre: api.CentreView; can
           ['Name', p.name], ['Main branch', p.main ? 'Yes' : 'No'], ['Code', p.code], ['Type', centre.centreType], ['Location', centre.nodeName],
           ['Address', centreAddress(p) || undefined], ['Landmark', p.landmark], ['Phone', p.phone], ['Mobile', p.mobile], ['Email', p.email],
           ['Timings', p.timings], ['Legal entity', p.legalEntityName], ['GSTIN', p.gstin], ['Clinic registration no.', p.registrationNo],
+          ['Consultation fee', p.paymentTiming === 'BEFORE_CONSULTATION' ? 'Collected before the doctor' : 'Collected after the doctor'],
+          ['Reception prints prescriptions', p.deskPrints ? 'Yes' : 'No'], ['Note on printed papers', p.printNote],
           ['Status', centre.status], ['Created', centre.createdAt?.slice(0, 10)],
         ]} />
       )}
@@ -43,15 +45,17 @@ function EditCentre({ p, onClose }: { p: api.CentreProfile; onClose: () => void 
   const [f, setF] = useState({
     name: p.name ?? '', addressLine1: p.addressLine1 ?? '', addressLine2: p.addressLine2 ?? '', landmark: p.landmark ?? '', city: p.city ?? '',
     state: p.state ?? '', pincode: p.pincode ?? '', phone: p.phone ?? '', mobile: p.mobile ?? '', email: p.email ?? '', timings: p.timings ?? '',
-    gstin: p.gstin ?? '', registrationNo: p.registrationNo ?? '',
+    gstin: p.gstin ?? '', registrationNo: p.registrationNo ?? '', printNote: p.printNote ?? '',
   });
+  const [paymentTiming, setPaymentTiming] = useState(p.paymentTiming ?? 'AFTER_CONSULTATION');
+  const [deskPrints, setDeskPrints] = useState(!!p.deskPrints);
   const field = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
   const action = useAction((b: api.UpdateCentre) => api.updateCentreProfile(p.centreId ?? '', b), {
     invalidate: [['centre-profile'], ['centre'], ['centres']], success: 'Branch details saved', onDone: onClose,
   });
   return (
     <FormDialog open title={`Edit ${p.name}`} submitLabel="Save details" onClose={onClose} busy={action.isPending} error={action.error} maxWidth="md"
-      onSubmit={() => action.mutate({ ...f, gstin: f.gstin.trim().toUpperCase(), main, expectedVersion: p.version ?? 0 })}>
+      onSubmit={() => action.mutate({ ...f, gstin: f.gstin.trim().toUpperCase(), main, paymentTiming, deskPrints, expectedVersion: p.version ?? 0 })}>
       <TextField label="Name" required {...field('name')} />
       <Box>
         <FormControlLabel control={<Switch checked={main} onChange={(e) => setMain(e.target.checked)} />} label="Main branch" />
@@ -71,6 +75,16 @@ function EditCentre({ p, onClose }: { p: api.CentreProfile; onClose: () => void 
         <TextField label="GSTIN" {...field('gstin')} />
         <TextField label="Clinic registration number" {...field('registrationNo')} />
       </Box>
+      <TextField select label="Consultation fee is collected" value={paymentTiming} onChange={(e) => setPaymentTiming(e.target.value as typeof paymentTiming)}
+        helperText="“Before” marks patients who have not paid yet. It never stops the doctor from seeing them.">
+        <MenuItem value="AFTER_CONSULTATION">After the doctor</MenuItem>
+        <MenuItem value="BEFORE_CONSULTATION">Before the doctor</MenuItem>
+      </TextField>
+      <Box>
+        <FormControlLabel control={<Switch checked={deskPrints} onChange={(e) => setDeskPrints(e.target.checked)} />} label="Reception may print prescriptions" />
+        <Typography variant="body2" color="text.secondary">Reception then sees medicines, advice and lens power on the printed paper, not the diagnosis or the doctor’s notes.</Typography>
+      </Box>
+      <TextField label="Note at the foot of printed papers" placeholder="Emergency number, holidays" multiline minRows={2} {...field('printNote')} />
     </FormDialog>
   );
 }

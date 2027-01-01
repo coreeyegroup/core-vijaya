@@ -968,6 +968,9 @@
           "code": {
             "type": "string"
           },
+          "deskPrints": {
+            "type": "boolean"
+          },
           "email": {
             "type": "string"
           },
@@ -989,10 +992,16 @@
           "name": {
             "type": "string"
           },
+          "paymentTiming": {
+            "type": "string"
+          },
           "phone": {
             "type": "string"
           },
           "pincode": {
+            "type": "string"
+          },
+          "printNote": {
             "type": "string"
           },
           "registrationNo": {
@@ -1273,6 +1282,19 @@
         ],
         "type": "object"
       },
+      "CloseFollowUp": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "CollectPayment": {
         "properties": {
           "amount": {
@@ -1384,6 +1406,15 @@
           },
           "consultantPersonId": {
             "format": "uuid",
+            "type": "string"
+          },
+          "consultantQualification": {
+            "type": "string"
+          },
+          "consultantRegistrationNo": {
+            "type": "string"
+          },
+          "consultantTitle": {
             "type": "string"
           },
           "diagnosis": {
@@ -2773,6 +2804,43 @@
         },
         "type": "object"
       },
+      "FollowUpView": {
+        "properties": {
+          "consultantName": {
+            "type": "string"
+          },
+          "consultantPersonId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "dueOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "patientId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "patientMobile": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "patientUhid": {
+            "type": "string"
+          },
+          "visitDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "visitId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "GivableRole": {
         "properties": {
           "centreIds": {
@@ -3784,6 +3852,41 @@
           },
           "valueType": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PatientCopy": {
+        "properties": {
+          "advice": {
+            "type": "string"
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "doctorName": {
+            "type": "string"
+          },
+          "doctorQualification": {
+            "type": "string"
+          },
+          "doctorRegistrationNo": {
+            "type": "string"
+          },
+          "doctorTitle": {
+            "type": "string"
+          },
+          "glassesPrescribed": {
+            "type": "boolean"
+          },
+          "medications": {
+            "type": "string"
+          },
+          "refraction": {
+            "$ref": "#/components/schemas/OptometryView"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/VisitView"
           }
         },
         "type": "object"
@@ -6266,6 +6369,9 @@
             "minLength": 0,
             "type": "string"
           },
+          "deskPrints": {
+            "type": "boolean"
+          },
           "email": {
             "format": "email",
             "maxLength": 200,
@@ -6297,12 +6403,21 @@
             "minLength": 2,
             "type": "string"
           },
+          "paymentTiming": {
+            "pattern": "BEFORE_CONSULTATION|AFTER_CONSULTATION",
+            "type": "string"
+          },
           "phone": {
             "pattern": "^$|^[0-9+() /-]{6,40}$",
             "type": "string"
           },
           "pincode": {
             "pattern": "^$|^[1-9][0-9]{5}$",
+            "type": "string"
+          },
+          "printNote": {
+            "maxLength": 500,
+            "minLength": 0,
             "type": "string"
           },
           "registrationNo": {
@@ -6324,7 +6439,8 @@
         "required": [
           "expectedVersion",
           "main",
-          "name"
+          "name",
+          "paymentTiming"
         ],
         "type": "object"
       },
@@ -6773,6 +6889,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "followUpOn": {
+            "format": "date",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -6803,6 +6923,9 @@
           },
           "patientUhid": {
             "type": "string"
+          },
+          "paymentDue": {
+            "type": "boolean"
           },
           "stage": {
             "type": "string"
@@ -8458,6 +8581,40 @@
         },
         "tags": [
           "inventory-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/follow-ups": {
+      "get": {
+        "operationId": "followUps",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FollowUpView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "eye-controller"
         ]
       }
     },
@@ -12802,6 +12959,40 @@
         ]
       }
     },
+    "/v1/visits/{visitId}/follow-up/close": {
+      "post": {
+        "operationId": "closeFollowUp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "visitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseFollowUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "eye-controller"
+        ]
+      }
+    },
     "/v1/visits/{visitId}/optometry": {
       "put": {
         "operationId": "saveOptometry",
@@ -12832,6 +13023,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VisitChart"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "eye-controller"
+        ]
+      }
+    },
+    "/v1/visits/{visitId}/patient-copy": {
+      "get": {
+        "operationId": "patientCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "visitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientCopy"
                 }
               }
             },

@@ -51,7 +51,7 @@ Choose **Walk-in check-in** (or **Check in now** after finding the patient): pat
 
 ## Today's queue
 
-All of today's visits by token, with **Stage** and **Waiting** (minutes since the last stage change). Click a row to open the [visit record](/help/manual/the-visit-record).
+All of today's visits by token, with **Stage** and **Waiting** (minutes since the last stage change). **Token slip** prints a small paper with the token number. **Not paid** appears only at a branch that collects the fee before the doctor; collect it from the same row. The doctor can still see the patient. Click a row to open the [visit record](/help/manual/the-visit-record).
 
 ## Checkout: bills, payment, sending the patient home
 
@@ -59,9 +59,18 @@ The **Checkout** tab lists patients whose consultation (and counselling, if surg
 
 1. **Raise bill**: the dialog suggests charges from the visit type (for a new patient: new consultation and refraction). Add or remove charges from the **price list**, change quantities, and choose **Raise bill**. A bill number such as `VEC/2026-27/000042` is given.
 2. **Collect ₹…**: choose the mode (*Cash*, *UPI*, *Card*, *Insurance / TPA*, *Corporate*) and the amount. Every mode except cash needs a **reference** (UPI transaction id, card approval code, authorisation number). Part payments are allowed.
-3. When nothing is due, **Complete checkout**. The visit becomes *Completed*.
+3. If the doctor asked for a review, **Book review** opens the booking with the date and doctor filled in.
+4. When nothing is due, **Complete checkout**. The visit becomes *Completed*.
 
 If the visit is free (for example a review within the free period), choose **No charge…** and write why. A visit with an unpaid balance or a discount waiting for approval cannot be checked out.
+
+## Follow-ups due
+
+Reviews the doctor asked for that nobody has booked: due within two weeks, or missed in the last 30 days. Call the patient, then **Book**, or **Close…** with the reason (for example, moved to another city). If a booked review is cancelled or the patient does not come, the patient returns to this list.
+
+## Printing the prescription
+
+Clinical staff print it from the visit. If your branch has switched on **Reception may print prescriptions** (Centres → the branch → Edit details), you also see **Print prescription** and **Print glasses prescription** on the visit after the doctor has finished. The paper you see does not show the diagnosis, and each opening is recorded.
 
 ## Discounts
 

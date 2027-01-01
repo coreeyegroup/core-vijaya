@@ -23,11 +23,15 @@ Open the patient. The visit record shows the optometry results above the **Consu
 1. **History and presenting complaint**.
 2. **Anterior segment** and **Fundus / posterior segment**, for each eye.
 3. **Diagnosis**, the **ICD-10** code (for example `H25.1` immature senile cataract, `H40.1` primary open-angle glaucoma, `H52.1` myopia) and the **Eye**.
-4. **Medicines**, one per line: drug, dose, eye, how often, how long.
+4. **Medicines**: choose **Add a medicine** for each one, then name, dose, where, how often and how long. Pick from the list or type your own.
 5. **Advice** and **Follow-up in (days)**.
 6. Tick **Spectacles prescribed** when glasses are given from the refraction.
 
 **Save** keeps a draft. **Complete and send to checkout** finishes the consultation. A diagnosis is required to complete.
+
+After completion, **Print prescription**, **Print glasses prescription** and **Print summary** appear at the top of the visit. They carry the branch address, your name, qualification and registration number from your staff record.
+
+If the patient was seen at the other branch, the earlier visit is listed under **Earlier visits** and opens for reading.
 
 You can examine a patient before optometry is complete; the screen tells you so.
 
