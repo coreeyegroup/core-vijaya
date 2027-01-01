@@ -48,6 +48,13 @@ sudo ln -sf "$T/core-vijaya" /usr/local/bin/core-vijaya
 core-vijaya update -y > /tmp/update.txt 2>&1 || { tail -40 /tmp/update.txt; fail "update from Phase 6"; }
 has "$(cat /tmp/update.txt)" "core-vijaya one-system"
 if printf 'no\n' | core-vijaya one-system >/dev/null; then fail "one-system must ask first"; fi
+# A step that fails in the middle puts both systems back.
+chmod -x "$T/vijaya-setup.sh"
+if CORE_VIJAYA_DEFAULTS=1 core-vijaya one-system > /tmp/back.txt 2>&1; then fail "one-system did not notice the failure"; fi
+chmod +x "$T/vijaya-setup.sh"; has "$(cat /tmp/back.txt)" "Both systems are as before"
+has "$(staff https://clinic.local/vijaya "$dev" find Early)" "NH00000001"
+status="$("$T/status.sh")"; ! grep FAIL <<<"$status" || fail "the first system after going back"
+has "$("$T/cn" exec -T postgres psql -U postgres -d core_vijaya -Atc 'select count(*) from patient.patient' </dev/null)" 15
 CORE_VIJAYA_DEFAULTS=1 core-vijaya one-system
 live=https://clinic.local/core-vijaya
 [ ! -e ~/core-vijaya-live ] && [ ! -e /usr/local/bin/core-vijaya-live ] || fail "the second system is still there"
@@ -155,4 +162,11 @@ echo '5 5 * * * /home/other/job.sh' > /tmp/c; crontab -l >> /tmp/c; echo '15 21 
 has "$(crontab -l)" /home/other/job.sh
 [ "$(crontab -l | grep -c '# core-vijaya:core-vijaya$')" = 3 ] || fail "automatic jobs"
 "$L/security.sh" | tee /tmp/sec.txt; grep -q "ok    no sample organisation" /tmp/sec.txt && grep -q "ok    every login needs the phone code" /tmp/sec.txt || fail "security check"
+step "One system on a server that never had a live one"
+sed -i 's/^CORE_VIJAYA_ENVIRONMENT=.*/CORE_VIJAYA_ENVIRONMENT=demo/' ~/core-vijaya/config/core-vijaya.env
+mv ~/core-vijaya/previous-live-system /tmp/; rm ~/core-vijaya/config/organisation.env
+CORE_VIJAYA_DEFAULTS=1 core-vijaya one-system | tail -8
+read -r dev pw < <(first ~/core-vijaya/secrets/onboarding/vijaya-logins-*.txt "Developer: full access")
+has "$(staff $live "$dev" --first "$pw" patient First)" "patient registered: VEC000001"
+
 step "INSTALLATION TEST PASSED"
