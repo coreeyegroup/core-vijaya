@@ -208,18 +208,23 @@ public class VisitService {
     public VisitChart chart(Actor actor, UUID visitId) {
         VisitView v = visitRow(visitId);
         Scope scope = Scope.centre(v.centreId());
-        requireAnyAt(actor, v.centreId(), "eyecare.visit.view", Permission.OPD_QUEUE_READ, Permission.EYE_CLINICAL_READ);
-        boolean clinical = access.holds(actor, Permission.EYE_CLINICAL_READ, scope);
+        // A patient seen at two branches has one history: the clinician treating them here reads the other branch's record.
+        boolean shared = !access.holds(actor, Permission.EYE_CLINICAL_READ, scope) && treatsElsewhere(actor, v.patientId());
+        if (!shared) {
+            requireAnyAt(actor, v.centreId(), "eyecare.visit.view", Permission.OPD_QUEUE_READ, Permission.EYE_CLINICAL_READ);
+        }
+        boolean clinical = shared || access.holds(actor, Permission.EYE_CLINICAL_READ, scope);
         OptometryView optometry = clinical ? optometryRow(visitId) : null;
         ConsultationView consultation = clinical ? consultationRow(visitId) : null;
         SurgeryView surgery = clinical ? surgeries.forVisit(visitId) : null;
         Set<UUID> visibleCentres = visibleCentres(actor);
+        boolean all = shared || treatsElsewhere(actor, v.patientId());
         List<VisitView> previous = jdbc.sql(EyeSql.VISIT + " where v.patient_id = :p and v.id <> :id order by v.visit_date desc, v.checked_in_at desc limit 10")
                 .param("p", v.patientId()).param("id", visitId).query(VisitView.class).list().stream()
-                .filter(x -> visibleCentres.contains(x.centreId())).toList();
+                .filter(x -> all || visibleCentres.contains(x.centreId())).toList();
         if (clinical) {
             audit.recordIndependently(AuditEntry.success(actor, "eyecare.visit.view", "visit", visitId, scope,
-                    Map.of("patient", v.patientUhid())));
+                    Map.of("patient", v.patientUhid(), "otherBranch", shared)));
         }
         // Financial details are gated separately: clinical access does not reveal bills.
         boolean money = access.holds(actor, Permission.BILLING_READ, scope) || access.holds(actor, Permission.OPD_CHECKIN, scope);
@@ -396,6 +401,68 @@ public class VisitService {
         return visitRow(visitId);
     }
 
+    /**
+     * The prescription the patient takes home, once the doctor has completed the consultation. Clinical staff always;
+     * the front desk only where the branch allows it. Each opening is recorded.
+     */
+    @Transactional(readOnly = true)
+    public EyeModels.PatientCopy patientCopy(Actor actor, UUID visitId) {
+        VisitView v = visitRow(visitId);
+        Scope scope = Scope.centre(v.centreId());
+        boolean clinical = access.holds(actor, Permission.EYE_CLINICAL_READ, scope);
+        if (!clinical) {
+            boolean desk = jdbc.sql("select desk_prints from org.centre where id = :c").param("c", v.centreId()).query(Boolean.class).single();
+            access.require(actor, desk ? Permission.OPD_CHECKIN : Permission.EYE_CLINICAL_READ, scope, "eyecare.prescription.print", "visit",
+                    visitId.toString());
+        }
+        ConsultationView c = consultationRow(visitId);
+        if (c == null || v.consultationDoneAt() == null || "CANCELLED".equals(v.stage())) {
+            throw new RuleViolationException("eyecare.prescription.not-ready", "The prescription can be printed after the doctor completes the consultation");
+        }
+        OptometryView o = c.glassesPrescribed() ? optometryRow(visitId) : null;
+        // Only the lens powers go on the patient's copy.
+        OptometryView lens = o == null ? null : new OptometryView(o.visitId(), null, null, null, null, null, null, o.sphRe(), o.cylRe(), o.axisRe(),
+                o.addRe(), o.bcvaRe(), o.sphLe(), o.cylLe(), o.axisLe(), o.addLe(), o.bcvaLe(), null, null, null, null, null, null, null, o.version());
+        audit.recordIndependently(AuditEntry.success(actor, "eyecare.prescription.print", "visit", visitId, scope,
+                Map.of("patient", v.patientUhid(), "frontDesk", !clinical)));
+        return new EyeModels.PatientCopy(v, clinical ? c.diagnosis() : null, c.medications(), c.advice(), c.glassesPrescribed(), lens,
+                c.consultantName(), c.consultantTitle(), c.consultantQualification(), c.consultantRegistrationNo());
+    }
+
+    /** Reviews due from 30 days ago to two weeks ahead, without a booking, a later visit at any centre, or a closing reason. */
+    @Transactional(readOnly = true)
+    public List<EyeModels.FollowUpView> followUps(Actor actor, UUID centreId) {
+        requireAnyAt(actor, centreId, "eyecare.follow-up.list", Permission.OPD_QUEUE_READ);
+        return jdbc.sql("""
+                select v.id as visit_id, v.patient_id, p.uhid as patient_uhid, trim(p.given_name || ' ' || p.family_name) as patient_name,
+                       p.mobile as patient_mobile, v.visit_date, v.visit_date + cn.follow_up_days as due_on, v.consultant_person_id,
+                       %s as consultant_name
+                from eyecare.visit v join eyecare.consultation cn on cn.visit_id = v.id join patient.patient p on p.id = v.patient_id
+                where v.centre_id = :c and v.stage in ('CHECKOUT', 'COMPLETED') and cn.follow_up_days > 0
+                  and v.visit_date + cn.follow_up_days between cast(:d as date) - 30 and cast(:d as date) + 14
+                  and not exists (select 1 from eyecare.follow_up_closure f where f.visit_id = v.id)
+                  and not exists (select 1 from eyecare.appointment a where a.patient_id = v.patient_id and a.status = 'BOOKED'
+                                  and a.appointment_date >= :d)
+                  and not exists (select 1 from eyecare.visit later where later.patient_id = v.patient_id and later.stage <> 'CANCELLED'
+                                  and later.checked_in_at > v.checked_in_at)
+                order by due_on, patient_name
+                """.formatted(EyeSql.personName("v.consultant_person_id"))).param("c", centreId).param("d", BusinessTime.today())
+                .query(EyeModels.FollowUpView.class).list();
+    }
+
+    @Transactional
+    public void closeFollowUp(Actor actor, UUID visitId, EyeModels.CloseFollowUp cmd) {
+        VisitView v = visitRow(visitId);
+        Scope scope = Scope.centre(v.centreId());
+        access.require(actor, Permission.OPD_APPOINTMENT_MANAGE, scope, "eyecare.follow-up.close", "visit", visitId.toString());
+        jdbc.sql("""
+                insert into eyecare.follow_up_closure (visit_id, tenant_id, reason, closed_by) values (:v, :t, :r, :by)
+                on conflict (visit_id) do nothing""").param("v", visitId).param("t", actor.tenantId()).param("r", cmd.reason().trim())
+                .param("by", actor.userId()).update();
+        audit.record(AuditEntry.success(actor, "eyecare.follow-up.close", "visit", visitId, scope,
+                Map.of("patient", v.patientUhid(), "reason", cmd.reason().trim())));
+    }
+
     @Transactional
     public VisitView cancelVisit(Actor actor, UUID visitId, EyeModels.CancelVisit cmd) {
         VisitView v = visitRow(visitId);
@@ -460,7 +527,11 @@ public class VisitService {
         if (centres.isEmpty()) {
             access.requireAnywhere(actor, Permission.OPD_QUEUE_READ, "eyecare.history.view", "patient");
         }
-        Set<UUID> clinicalCentres = access.centresWhere(actor, Permission.EYE_CLINICAL_READ);
+        Set<UUID> clinicalCentres = new java.util.HashSet<>(access.centresWhere(actor, Permission.EYE_CLINICAL_READ));
+        if (treatsElsewhere(actor, patientId)) {
+            org.allCentres().forEach(c -> clinicalCentres.add(c.id()));
+            centres.addAll(clinicalCentres);
+        }
         List<HistoryVisit> visits = jdbc.sql(EyeSql.VISIT + " where v.patient_id = :p order by v.visit_date desc, v.checked_in_at desc limit 100")
                 .param("p", patientId).query(VisitView.class).list().stream()
                 .filter(x -> centres.contains(x.centreId()))
@@ -516,6 +587,21 @@ public class VisitService {
         Set<UUID> s = new java.util.HashSet<>(access.centresWhere(actor, Permission.OPD_QUEUE_READ));
         s.addAll(access.centresWhere(actor, Permission.EYE_CLINICAL_READ));
         return s;
+    }
+
+    /**
+     * True if the organisation shares clinical history and the actor reads clinical records at a centre where this
+     * patient has come or is booked. It never applies to a patient the actor's own centre does not know.
+     */
+    private boolean treatsElsewhere(Actor actor, UUID patientId) {
+        boolean shared = jdbc.sql("select shared_clinical_history from org.tenant where id = :t").param("t", actor.tenantId())
+                .query(Boolean.class).optional().orElse(false);
+        Set<UUID> mine = shared ? access.centresWhere(actor, Permission.EYE_CLINICAL_READ) : Set.of();
+        return !mine.isEmpty() && jdbc.sql("""
+                select exists(select 1 from eyecare.visit where patient_id = :p and centre_id in (:c) and stage <> 'CANCELLED')
+                    or exists(select 1 from eyecare.appointment where patient_id = :p and centre_id in (:c) and status = 'BOOKED'
+                              and appointment_date >= :d)
+                """).param("p", patientId).param("c", new java.util.ArrayList<>(mine)).param("d", BusinessTime.today()).query(Boolean.class).single();
     }
 
     private void requireAnyAt(Actor actor, UUID centreId, String action, Permission... permissions) {

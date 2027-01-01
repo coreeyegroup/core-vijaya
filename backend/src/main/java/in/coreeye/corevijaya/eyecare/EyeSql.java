@@ -28,7 +28,13 @@ final class EyeSql {
                         else (extract(epoch from (now() - greatest(v.checked_in_at, v.optometry_done_at, v.consultation_done_at,
                               v.counselling_done_at))) / 60)::int end as waiting_minutes,
                    coalesce((select cn.surgery_advised from eyecare.consultation cn where cn.visit_id = v.id), false) as surgery_advised,
-                   v.no_charge_reason, v.cancel_reason, c.name as centre_name, v.version
+                   v.no_charge_reason, v.cancel_reason, c.name as centre_name,
+                   (c.payment_timing = 'BEFORE_CONSULTATION' and v.visit_type <> 'POST_OP' and v.stage in ('OPTOMETRY', 'CONSULTATION')
+                    and not exists (select 1 from billing.bill b where b.visit_ref = v.id and b.status <> 'CANCELLED'
+                                    and b.paid_amount >= b.net_amount)) as payment_due,
+                   (select v.visit_date + cn.follow_up_days from eyecare.consultation cn
+                    where cn.visit_id = v.id and cn.follow_up_days > 0 and v.consultation_done_at is not null) as follow_up_on,
+                   v.version
             from eyecare.visit v join patient.patient p on p.id = v.patient_id join org.centre c on c.id = v.centre_id
             """.formatted(PATIENT_COLUMNS, personName("v.consultant_person_id"));
 
@@ -50,7 +56,11 @@ final class EyeSql {
             select visit_id, history, anterior_segment_re, anterior_segment_le, posterior_segment_re, posterior_segment_le,
                    diagnosis, diagnosis_code, diagnosis_eye, medications, glasses_prescribed, advice, follow_up_days,
                    surgery_advised, surgery_procedure, surgery_eye, surgery_urgency, consultant_person_id,
-                   %s as consultant_name, %s as recorded_by_name, recorded_at, version
+                   %s as consultant_name,
+                   (select wp.title from workforce.person wp where wp.id = consultant_person_id) as consultant_title,
+                   (select wp.qualification from workforce.person wp where wp.id = consultant_person_id) as consultant_qualification,
+                   (select wp.registration_no from workforce.person wp where wp.id = consultant_person_id) as consultant_registration_no,
+                   %s as recorded_by_name, recorded_at, version
             from eyecare.consultation
             """.formatted(personName("consultant_person_id"), userName("recorded_by"));
 

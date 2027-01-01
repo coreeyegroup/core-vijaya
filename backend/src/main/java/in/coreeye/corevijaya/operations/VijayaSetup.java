@@ -276,6 +276,8 @@ class VijayaSetup {
             }
         }
 
+        org.shareClinicalHistory(a, true); // one patient, one history at both branches
+
         // ---- starting details of each branch, only while nobody has edited them (from the clinic's public website)
         for (Branch branch : BRANCHES) {
             OrgModels.CentreProfile p = org.centreProfile(a, centres.get(branch.code()));
@@ -284,7 +286,8 @@ class VijayaSetup {
                 org.updateCentre(a, p.centreId(), new OrgModels.UpdateCentre(p.name(), main, main ? "#2, PV Plaza, 5th Main Road" : null,
                         main ? "MC Layout, Vijayanagar" : "Nagadevanahalli", main ? "Opposite Sarvajna Bus Stop, near Govindarajanagar Signal" : null,
                         "Bengaluru", "Karnataka", main ? "560040" : null, main ? "080-2336 0953" : null, main ? "+91 97393 02523" : null, null,
-                        main ? "Mon to Sat, 9:00 am to 9:30 pm" : null, null, null, 0));
+                        main ? "Mon to Sat, 9:00 am to 9:30 pm" : null, null, null,
+                        "AFTER_CONSULTATION", null, false, 0));
             }
         }
 
@@ -349,7 +352,7 @@ class VijayaSetup {
         return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size() - before);
     }
 
-    private static String email(String key, String tenantCode) {
+    static String email(String key, String tenantCode) {
         return key + "@" + tenantCode + ".sample.core-vijaya.invalid";
     }
 

@@ -59,11 +59,27 @@ public final class EyeModels {
                             String chiefComplaint, UUID consultantPersonId, String consultantName, String stage,
                             OffsetDateTime checkedInAt, OffsetDateTime optometryDoneAt, OffsetDateTime consultationDoneAt,
                             OffsetDateTime counsellingDoneAt, OffsetDateTime completedAt, Integer waitingMinutes,
-                            boolean surgeryAdvised, String noChargeReason, String cancelReason, String centreName, int version) {
+                            boolean surgeryAdvised, String noChargeReason, String cancelReason, String centreName,
+                            /** The branch collects before the consultation and nothing is paid yet. */
+                            boolean paymentDue, LocalDate followUpOn, int version) {
     }
 
     public record StartVisit(@NotNull UUID patientId, @NotBlank @Pattern(regexp = "NEW|REVIEW|POST_OP") String visitType,
                              @Size(max = 500) String chiefComplaint, UUID consultantPersonId) {
+    }
+
+    /** What the patient takes home. The diagnosis is included only for clinical staff; notes and examination never. */
+    public record PatientCopy(VisitView visit, String diagnosis, String medications, String advice, boolean glassesPrescribed,
+                              OptometryView refraction, String doctorName, String doctorTitle, String doctorQualification,
+                              String doctorRegistrationNo) {
+    }
+
+    /** A review the doctor asked for that is not booked yet. */
+    public record FollowUpView(UUID visitId, UUID patientId, String patientUhid, String patientName, String patientMobile,
+                               LocalDate visitDate, LocalDate dueOn, UUID consultantPersonId, String consultantName) {
+    }
+
+    public record CloseFollowUp(@NotBlank @Size(max = 500) String reason) {
     }
 
     public record Checkout(@Size(max = 500) String noChargeReason, @NotNull Integer expectedVersion) {
@@ -99,7 +115,8 @@ public final class EyeModels {
                                    String posteriorSegmentRe, String posteriorSegmentLe, String diagnosis, String diagnosisCode,
                                    String diagnosisEye, String medications, boolean glassesPrescribed, String advice,
                                    Integer followUpDays, boolean surgeryAdvised, String surgeryProcedure, String surgeryEye,
-                                   String surgeryUrgency, UUID consultantPersonId, String consultantName, String recordedByName,
+                                   String surgeryUrgency, UUID consultantPersonId, String consultantName, String consultantTitle,
+                                   String consultantQualification, String consultantRegistrationNo, String recordedByName,
                                    OffsetDateTime recordedAt, int version) {
     }
 

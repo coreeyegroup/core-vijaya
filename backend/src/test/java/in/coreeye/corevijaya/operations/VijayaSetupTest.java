@@ -12,7 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import in.coreeye.corevijaya.eyecare.EyeModels;
 import in.coreeye.corevijaya.eyecare.SurgeryService;
+import in.coreeye.corevijaya.eyecare.VisitService;
 import in.coreeye.corevijaya.iam.AssignmentService;
 import in.coreeye.corevijaya.iam.IamModels;
 import in.coreeye.corevijaya.iam.IdentityProvisioner;
@@ -50,6 +52,8 @@ class VijayaSetupTest extends PostgresTestBase {
     @Autowired OrgService org;
     @Autowired StaffAccessService staffAccess;
     @Autowired SurgeryService surgeries;
+    @Autowired VijayaDay day;
+    @Autowired VisitService visits;
     @MockitoBean IdentityProvisioner provisioner;
 
     private String code;
@@ -325,6 +329,85 @@ class VijayaSetupTest extends PostgresTestBase {
         });
     }
 
+    @Test
+    void aWorkingDayRunsAtBothBranches() {
+        when(provisioner.create(any(), any(), any(), any(), anyBoolean()))
+                .thenAnswer(inv -> new IdentityProvisioner.ProvisionedIdentity("kc-" + UUID.randomUUID(), "Temporary1234Ab"));
+        code = "vijaya-" + UUID.randomUUID().toString().substring(0, 6);
+        setup.load(code, new ArrayList<>());
+        assertThat(day.load(code)).isEqualTo(15);
+        assertThatThrownBy(() -> day.load(code)).as("once a day").isInstanceOf(DomainException.class);
+        newRequest();
+        UUID tenant = directory.tenantIdByCode(code).orElseThrow();
+        TenantContext.callAs(tenant, () -> {
+            UUID vjn = centre("VJN");
+            UUID ndh = centre("NDH");
+            Actor desk = actor("reception.vjn");
+            Actor doctor = actor("doctor.vjn");
+            Actor ndhDoctor = actor("doctor.ndh");
+            assertThat(visits.visits(desk, vjn, null, null)).extracting(EyeModels.VisitView::stage)
+                    .containsExactly("COMPLETED", "CHECKOUT", "COUNSELLING", "CONSULTATION", "OPTOMETRY", "COMPLETED");
+            assertThat(visits.visits(actor("reception.ndh"), ndh, null, null)).extracting(EyeModels.VisitView::stage)
+                    .containsExactly("COMPLETED", "CHECKOUT", "COUNSELLING", "CONSULTATION", "OPTOMETRY", "CONSULTATION");
+
+            // One patient, two branches: one number, and the second doctor reads the first visit.
+            EyeModels.VisitView morning = visits.visits(desk, vjn, null, null).get(5);
+            EyeModels.VisitView afternoon = visits.visits(ndhDoctor, ndh, null, null).get(5);
+            assertThat(afternoon.patientUhid()).isEqualTo(morning.patientUhid());
+            assertThat(visits.chart(ndhDoctor, afternoon.id()).previousVisits()).extracting(EyeModels.VisitView::id).contains(morning.id());
+            assertThat(visits.chart(ndhDoctor, morning.id()).consultation().diagnosis()).contains("Ocular hypertension");
+            assertThat(visits.history(ndhDoctor, morning.patientId()).visits()).hasSize(2)
+                    .allMatch(h -> h.visit().centreId().equals(ndh) || h.diagnosis() != null);
+            assertThatThrownBy(() -> visits.saveConsultation(ndhDoctor, morning.id(), note(null))).as("reading, not writing").isInstanceOf(DomainException.class);
+            // A patient this doctor's branch does not know stays closed, and reception gains nothing.
+            EyeModels.VisitView onlyVjn = visits.visits(desk, vjn, null, null).get(0);
+            assertThatThrownBy(() -> visits.chart(ndhDoctor, onlyVjn.id())).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> visits.chart(actor("reception.ndh"), morning.id())).isInstanceOf(DomainException.class);
+
+            // The patient's copy: the doctor always; the desk only if the branch allows it, and without the diagnosis.
+            EyeModels.PatientCopy copy = visits.patientCopy(doctor, onlyVjn.id());
+            assertThat(copy.diagnosis()).contains("Myopia");
+            assertThat(copy.medications()).contains("four times a day");
+            assertThat(copy.refraction().sphRe()).isEqualByComparingTo("-1.25");
+            assertThat(copy.refraction().iopRe()).isNull();
+            assertThatThrownBy(() -> visits.patientCopy(desk, onlyVjn.id())).isInstanceOf(DomainException.class);
+            EyeModels.VisitView waiting = visits.visits(desk, vjn, null, "CONSULTATION").get(0);
+            assertThatThrownBy(() -> visits.patientCopy(doctor, waiting.id())).as("not completed").isInstanceOf(DomainException.class);
+
+            // Follow-ups due, until booked or closed.
+            assertThat(visits.followUps(desk, vjn)).extracting(EyeModels.FollowUpView::visitId).containsExactly(onlyVjn.id());
+            assertThat(onlyVjn.followUpOn()).isEqualTo(onlyVjn.visitDate().plusDays(7));
+            EyeModels.AppointmentView review = visits.book(desk, vjn, new EyeModels.BookAppointment(onlyVjn.patientId(), onlyVjn.followUpOn(),
+                    java.time.LocalTime.of(10, 0), "REVIEW", "WALK_IN", null, null));
+            assertThat(visits.followUps(desk, vjn)).isEmpty();
+            visits.cancelAppointment(desk, review.id(), new EyeModels.CancelAppointment("Cannot come", false, review.version()));
+            assertThat(visits.followUps(desk, vjn)).as("cancelled, so due again").hasSize(1);
+            assertThatThrownBy(() -> visits.closeFollowUp(actor("reception.ndh"), onlyVjn.id(), new EyeModels.CloseFollowUp("x"))).isInstanceOf(DomainException.class);
+            visits.closeFollowUp(desk, onlyVjn.id(), new EyeModels.CloseFollowUp("Moved to another city"));
+            assertThat(visits.followUps(desk, vjn)).isEmpty();
+
+            // Branch options: payment before the consultation marks unpaid visits and stops nobody.
+            assertThat(waiting.paymentDue()).isFalse();
+            OrgModels.CentreProfile p = org.centreProfile(desk, vjn);
+            org.updateCentre(actor("admin"), vjn, new OrgModels.UpdateCentre(p.name(), p.main(), p.addressLine1(), p.addressLine2(), p.landmark(), p.city(),
+                    p.state(), p.pincode(), p.phone(), p.mobile(), p.email(), p.timings(), p.gstin(), p.registrationNo(), "BEFORE_CONSULTATION",
+                    "Emergency: sample", true, p.version()));
+            assertThat(visits.visits(desk, vjn, null, "CONSULTATION").get(0).paymentDue()).isTrue();
+            assertThat(visits.visits(desk, vjn, null, "CHECKOUT").get(0).paymentDue()).as("after the doctor it is an ordinary checkout").isFalse();
+            assertThat(visits.visits(actor("reception.ndh"), ndh, null, "CONSULTATION")).noneMatch(EyeModels.VisitView::paymentDue);
+            assertThat(visits.saveConsultation(doctor, waiting.id(), note(null)).consultation()).isNotNull();
+            EyeModels.PatientCopy atDesk = visits.patientCopy(desk, onlyVjn.id());
+            assertThat(atDesk.diagnosis()).isNull();
+            assertThat(atDesk.medications()).isNotBlank();
+            assertThatThrownBy(() -> visits.patientCopy(actor("accounts.vjn"), onlyVjn.id())).isInstanceOf(DomainException.class);
+            return null;
+        });
+    }
+
+    private static EyeModels.SaveConsultation note(Integer version) {
+        return new EyeModels.SaveConsultation("Sample", null, null, null, null, null, null, null, null, false, null, null, false, null, null, null, false, version);
+    }
+
     private UUID role(String roleCode) {
         return jdbc.sql("select id from iam.role where code = :c").param("c", roleCode).query(UUID.class).single();
     }
@@ -344,7 +427,8 @@ class VijayaSetupTest extends PostgresTestBase {
     }
 
     private static OrgModels.UpdateCentre details(OrgModels.CentreProfile p, String address, boolean main) {
-        return new OrgModels.UpdateCentre(p.name(), main, address, null, null, "Bengaluru", "Karnataka", "560056", null, null, null, null, null, null, p.version());
+        return new OrgModels.UpdateCentre(p.name(), main, address, null, null, "Bengaluru", "Karnataka", "560056", null, null, null, null, null, null,
+                p.paymentTiming(), p.printNote(), p.deskPrints(), p.version());
     }
 
     private IamModels.RequestAssignment ask(UUID user, String role, UUID centre) {
