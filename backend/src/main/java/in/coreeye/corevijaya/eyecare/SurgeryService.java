@@ -78,7 +78,11 @@ public class SurgeryService {
      */
     @Transactional(readOnly = true)
     public List<SurgeryView> list(Actor actor, UUID centreId, String view, LocalDate date) {
-        access.require(actor, Permission.EYE_CLINICAL_READ, Scope.centre(centreId), "eyecare.surgery.list", "surgery_case", null);
+        // Administrators and managers see the bookings; diagnosis and notes stay with the clinical staff.
+        boolean clinical = access.holds(actor, Permission.EYE_CLINICAL_READ, Scope.centre(centreId));
+        if (!clinical) {
+            access.require(actor, Permission.EYE_SURGERY_LIST, Scope.centre(centreId), "eyecare.surgery.list", "surgery_case", null);
+        }
         LocalDate d = date == null ? BusinessTime.today() : date;
         String where = switch (view == null ? "RECENT" : view) {
             case "COUNSELLING" -> "s.status = 'ADVISED' order by s.created_at";
@@ -88,8 +92,9 @@ public class SurgeryService {
             case "RECENT" -> "true order by s.created_at desc limit 200";
             default -> throw new RuleViolationException("eyecare.surgery.view", "Unknown list: " + view);
         };
-        return jdbc.sql(EyeSql.SURGERY + " where s.centre_id = :c and " + where).param("c", centreId).param("d", d)
+        List<SurgeryView> rows = jdbc.sql(EyeSql.SURGERY + " where s.centre_id = :c and " + where).param("c", centreId).param("d", d)
                 .query(SurgeryView.class).list();
+        return clinical ? rows : rows.stream().map(SurgeryView::bookingOnly).toList();
     }
 
     @Transactional(readOnly = true)

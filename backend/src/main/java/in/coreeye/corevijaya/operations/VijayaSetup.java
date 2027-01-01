@@ -20,6 +20,7 @@ import in.coreeye.corevijaya.iam.AssignmentService;
 import in.coreeye.corevijaya.iam.BootstrapService;
 import in.coreeye.corevijaya.iam.IamModels;
 import in.coreeye.corevijaya.iam.RoleService;
+import in.coreeye.corevijaya.iam.StaffAccessService;
 import in.coreeye.corevijaya.iam.UserService;
 import in.coreeye.corevijaya.kernel.Actor;
 import in.coreeye.corevijaya.kernel.Permission;
@@ -97,12 +98,13 @@ class VijayaSetup {
                 "workforce.read", "workforce.establish", "workforce.person.manage",
                 "iam.user.manage", "iam.assignment.read", "iam.assignment.request", "iam.assignment.approve", "iam.assignment.revoke",
                 "audit.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
-                "billing.read", "billing.discount.approve", "billing.tariff.manage", "billing.report.read", "billing.dayclose.approve");
-        // No iam.user.manage: at branch scope it would let a manager disable an administrator posted there.
+                "billing.read", "billing.discount.approve", "billing.tariff.manage", "billing.report.read", "billing.dayclose.approve",
+                "eye.surgery.list");
+        // No iam.user.manage (it would cover an administrator posted at the branch): managers add and close logins through the access levels below.
         role(MANAGER, "Branch manager",
                 "org.centre.read", "workforce.read", "iam.assignment.read", "iam.assignment.request",
                 "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
-                "billing.read", "billing.discount.approve", "billing.report.read");
+                "billing.read", "billing.discount.approve", "billing.report.read", "eye.surgery.list");
         role("VIJAYA_RECEPTION", "Reception",
                 "org.centre.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
                 "billing.read", "billing.charge", "billing.collect");
@@ -131,9 +133,16 @@ class VijayaSetup {
         ROLES.put(code, new RoleSpec(name, Set.of(permissions)));
     }
 
-    /** Who may ask for which roles to be given to others. The developer may ask for every role. */
+    /** Access levels: which role gives which others, at the giver's own branches, in one step (ADR-0019). */
     static final List<String> MANAGER_MAY_GIVE = List.of("VIJAYA_RECEPTION", "VIJAYA_OPTOMETRIST", "VIJAYA_COUNSELLOR");
     static final List<String> ADMIN_MAY_GIVE = ROLES.keySet().stream().filter(r -> !Set.of(DEVELOPER, ADMIN, CLINICAL_VIEW).contains(r)).toList();
+
+    static final List<String> OWNER_MAY_GIVE = ROLES.keySet().stream().filter(r -> !r.equals(DEVELOPER)).toList();
+
+    /** The position a person holds while the role is switched on at a branch. */
+    static final Map<String, String> POSITION_OF_ROLE = Map.of(ADMIN, "CLINIC_ADMIN", MANAGER, "BRANCH_MANAGER", "VIJAYA_RECEPTION", "RECEPTIONIST",
+            "VIJAYA_OPTOMETRIST", "OPTOMETRIST", "VIJAYA_DOCTOR", "DOCTOR", "VIJAYA_COUNSELLOR", "COUNSELLOR", "VIJAYA_OT_NURSE", "OT_NURSE",
+            "VIJAYA_ACCOUNTS", "ACCOUNTANT");
 
     /** A job at one branch: position code and role code. */
     record Job(String branch, String position, String role) {
@@ -146,7 +155,6 @@ class VijayaSetup {
     static final List<Sample> SAMPLES = new ArrayList<>();
 
     static {
-        // The administrator's access is given for the whole city, so branches added later are included.
         sample("admin", "Administrator", new Job("VJN", "CLINIC_ADMIN", ADMIN), new Job("NDH", "CLINIC_ADMIN", ADMIN));
         for (Branch b : BRANCHES) {
             String place = b.name().substring(b.name().indexOf(", ") + 2);
@@ -183,9 +191,12 @@ class VijayaSetup {
     private final AssignmentService assignments;
     private final UserService users;
     private final BillingService billing;
+    private final StaffAccessService staffAccess;
 
     VijayaSetup(JdbcClient jdbc, OrgDirectory directory, BootstrapService bootstrap, TenantLicensing licensing, OrgService org,
-                WorkforceService workforce, RoleService roles, AssignmentService assignments, UserService users, BillingService billing) {
+                WorkforceService workforce, RoleService roles, AssignmentService assignments, UserService users, BillingService billing,
+                StaffAccessService staffAccess) {
+        this.staffAccess = staffAccess;
         this.jdbc = jdbc;
         this.directory = directory;
         this.bootstrap = bootstrap;
@@ -277,10 +288,27 @@ class VijayaSetup {
             }
         }
 
-        // ---- roles: drafted by one, approved by the other. An existing role is never changed here.
+        // ---- roles: drafted by one, approved by the other. A role somebody edited on the screen is never changed here.
         Map<String, UUID> roleIds = new HashMap<>();
         roles.roles(a).forEach(r -> roleIds.put(r.code(), r.id()));
-        ROLES.forEach((code, spec) -> roleIds.computeIfAbsent(code, k -> publish(a, b, code, spec)));
+        ROLES.forEach((code, spec) -> {
+            if (roleIds.containsKey(code)) {
+                addNewPermissions(a, b, roleIds.get(code), spec);
+            } else {
+                roleIds.put(code, publish(a, b, code, spec));
+            }
+        });
+        roleIds.forEach((code, role) -> {
+            List<String> gives = switch (code) {
+                case BootstrapService.SYSTEM_ROLE_CODE, DEVELOPER -> OWNER_MAY_GIVE;
+                case ADMIN -> ADMIN_MAY_GIVE;
+                case MANAGER -> MANAGER_MAY_GIVE;
+                default -> List.of();
+            };
+            if (ROLES.containsKey(code) || !gives.isEmpty()) {
+                staffAccess.defineLevel(a, role, POSITION_OF_ROLE.get(code), gives.stream().map(roleIds::get).collect(Collectors.toSet()));
+            }
+        });
 
         // ---- top-level access: the developer for the whole organisation, and the owner's view of the branches
         int before = logins.size();
@@ -300,19 +328,10 @@ class VijayaSetup {
             for (Job j : s.jobs()) {
                 UUID posting = posting(a, user, establishments.get(j.branch() + "/" + j.position()));
                 UUID centre = centres.get(j.branch());
-                if (j.role().equals(ADMIN)) {
-                    give(a, b, user, "ACCESS", roleIds.get(ADMIN), "ORG_NODE", city, null, "Administrator of the Bengaluru branches");
-                    for (String r : ADMIN_MAY_GIVE) {
-                        give(a, b, user, "AUTHORITY", roleIds.get(r), "ORG_NODE", city, null, "Administrator may give this role");
-                    }
-                    continue;
-                }
                 give(a, b, user, "ACCESS", roleIds.get(j.role()), "CENTRE", centre, posting, s.family() + " (sample)");
-                if (j.role().equals(MANAGER)) {
-                    for (String r : MANAGER_MAY_GIVE) {
-                        give(a, b, user, "AUTHORITY", roleIds.get(r), "CENTRE", centre, null, "Branch manager may give this role at this branch");
-                    }
-                }
+            }
+            if (s.key().equals("admin")) {
+                endCityWideAccess(a, user, roleIds.get(ADMIN), city);
             }
         }
 
@@ -368,6 +387,36 @@ class VijayaSetup {
         IamModels.RoleDetail submitted = roles.submit(a, v.id(), new IamModels.Decision("Ready for review", v.version()));
         roles.approve(b, v.id(), new IamModels.Decision("Reviewed", submitted.versions().getFirst().version()));
         return draft.role().id();
+    }
+
+    /** Phase 1 gave the sample administrator the whole city at once; each branch now has its own switch. */
+    private void endCityWideAccess(Actor a, UUID user, UUID role, UUID city) {
+        jdbc.sql("""
+                select id, version from iam.role_assignment where user_id = :u and role_id = :r and kind = 'ACCESS' and status = 'ACTIVE'
+                  and scope_type = 'ORG_NODE' and scope_id = :s""").param("u", user).param("r", role).param("s", city)
+                .query((rs, i) -> Map.entry(rs.getObject("id", UUID.class), rs.getInt("version"))).list()
+                .forEach(e -> assignments.revoke(a, e.getKey(), new IamModels.Revoke("Replaced by a switch per branch (Phase 3)", e.getValue())));
+    }
+
+    /** Permissions that came with a later version of the software, only for roles nobody has edited. */
+    private void addNewPermissions(Actor a, Actor b, UUID role, RoleSpec spec) {
+        boolean untouched = jdbc.sql("""
+                select not exists(select 1 from iam.role_version where role_id = :r and coalesce(change_note, '') <> 'Initial version'
+                                  and coalesce(change_note, '') not like 'Setup:%')""").param("r", role).query(Boolean.class).single();
+        Set<String> now = new TreeSet<>(jdbc.sql("""
+                select g.permission_code from iam.role_version v join iam.role_version_grant g on g.role_version_id = v.id
+                where v.role_id = :r and v.status = 'PUBLISHED'""").param("r", role).query(String.class).list());
+        Set<String> added = new TreeSet<>(spec.permissions());
+        added.removeAll(now);
+        if (!untouched || added.isEmpty()) {
+            return;
+        }
+        now.addAll(added);
+        IamModels.RoleVersionView draft = roles.draftVersion(a, role, new IamModels.DraftVersion(now, "Setup: adds " + String.join(", ", added)))
+                .versions().stream().filter(v -> "DRAFT".equals(v.status())).findFirst().orElseThrow();
+        IamModels.RoleVersionView submitted = roles.submit(a, draft.id(), new IamModels.Decision("New in this version", draft.version()))
+                .versions().stream().filter(v -> v.id().equals(draft.id())).findFirst().orElseThrow();
+        roles.approve(b, draft.id(), new IamModels.Decision("Reviewed", submitted.version()));
     }
 
     private UUID login(Actor a, String key, String family, String description, String tenantCode, List<CredentialsFile.Entry> logins) {

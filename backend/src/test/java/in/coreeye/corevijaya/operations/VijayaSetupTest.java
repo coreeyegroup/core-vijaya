@@ -12,9 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import in.coreeye.corevijaya.eyecare.SurgeryService;
 import in.coreeye.corevijaya.iam.AssignmentService;
 import in.coreeye.corevijaya.iam.IamModels;
 import in.coreeye.corevijaya.iam.IdentityProvisioner;
+import in.coreeye.corevijaya.iam.StaffAccessModels;
+import in.coreeye.corevijaya.iam.StaffAccessService;
 import in.coreeye.corevijaya.kernel.AccessControl;
 import in.coreeye.corevijaya.kernel.Actor;
 import in.coreeye.corevijaya.kernel.DomainException;
@@ -45,6 +48,8 @@ class VijayaSetupTest extends PostgresTestBase {
     @Autowired JdbcClient jdbc;
     @Autowired WorkforceService workforce;
     @Autowired OrgService org;
+    @Autowired StaffAccessService staffAccess;
+    @Autowired SurgeryService surgeries;
     @MockitoBean IdentityProvisioner provisioner;
 
     private String code;
@@ -222,6 +227,115 @@ class VijayaSetupTest extends PostgresTestBase {
             assertThat(org.centreProfile(actor("admin"), centre("NDH")).main()).isTrue();
             return null;
         });
+    }
+
+    @Test
+    void branchesAreSwitchedInOneStepWithinTheAccessLevels() {
+        when(provisioner.create(any(), any(), any(), any(), anyBoolean()))
+                .thenAnswer(inv -> new IdentityProvisioner.ProvisionedIdentity("kc-" + UUID.randomUUID(), "Temporary1234Ab"));
+        code = "vijaya-" + UUID.randomUUID().toString().substring(0, 6);
+        setup.load(code, new ArrayList<>());
+        UUID tenant = directory.tenantIdByCode(code).orElseThrow();
+        TenantContext.callAs(tenant, () -> {
+            UUID vjn = centre("VJN");
+            UUID ndh = centre("NDH");
+            Actor developer = actor("developer");
+            Actor admin = actor("admin");
+            Actor manager = actor("manager.vjn");
+
+            // What each level may give.
+            assertThat(givable(developer)).contains("VIJAYA_ADMIN", "VIJAYA_MANAGER", "VIJAYA_DOCTOR", "VIJAYA_CLINICAL_VIEW").doesNotContain("VIJAYA_DEVELOPER");
+            assertThat(givable(actor("owner"))).contains("VIJAYA_ADMIN");
+            assertThat(givable(admin)).contains("VIJAYA_MANAGER", "VIJAYA_DOCTOR", "VIJAYA_ACCOUNTS").doesNotContain("VIJAYA_ADMIN", "VIJAYA_CLINICAL_VIEW");
+            assertThat(givable(manager)).containsExactlyInAnyOrder("VIJAYA_RECEPTION", "VIJAYA_OPTOMETRIST", "VIJAYA_COUNSELLOR");
+            assertThatThrownBy(() -> staffAccess.overview(actor("reception.vjn"))).isInstanceOf(DomainException.class);
+
+            // On and off, effective at once; a second role at the same branch is possible.
+            sw(admin, "reception.vjn", "VIJAYA_RECEPTION", ndh, true, null);
+            assertThat(can("reception.vjn", Permission.PATIENT_REGISTER, ndh)).isTrue();
+            assertThat(workforce.people(actor("manager.ndh"))).extracting(WorkforceModels.PersonView::id).contains(actor("reception.vjn").personId());
+            sw(admin, "reception.vjn", "VIJAYA_ACCOUNTS", ndh, true, java.time.LocalDate.now().plusDays(30));
+            sw(admin, "reception.vjn", "VIJAYA_ACCOUNTS", ndh, true, java.time.LocalDate.now().plusDays(60));
+            assertThat(count("select count(*) from iam.role_assignment where status = 'ACTIVE' and direct and valid_to = current_date + 60")).isEqualTo(1);
+            assertThat(count("select count(*) from iam.role_assignment where status = 'ACTIVE' and direct and valid_to = current_date + 30")).isZero();
+            sw(admin, "reception.vjn", "VIJAYA_RECEPTION", ndh, false, null);
+            assertThat(can("reception.vjn", Permission.PATIENT_REGISTER, ndh)).isFalse();
+            assertThat(can("reception.vjn", Permission.BILLING_DAYCLOSE_SUBMIT, ndh)).as("the other role stays").isTrue();
+            assertThat(can("reception.vjn", Permission.PATIENT_REGISTER, vjn)).as("the other branch stays").isTrue();
+            sw(admin, "reception.vjn", "VIJAYA_RECEPTION", ndh, true, null);
+            sw(admin, "reception.vjn", "VIJAYA_RECEPTION", ndh, true, null);
+            assertThat(count("select count(*) from workforce.posting po join workforce.establishment e on e.id = po.establishment_id where po.person_id = '"
+                    + actor("reception.vjn").personId() + "' and e.centre_id = '" + ndh + "'")).as("the same posting is reused").isEqualTo(2);
+
+            // A manager: own branch, lower roles, never an administrator, never themselves.
+            sw(manager, "optometrist.vjn", "VIJAYA_RECEPTION", vjn, true, null);
+            assertThatThrownBy(() -> sw(manager, "optometrist.vjn", "VIJAYA_RECEPTION", ndh, true, null)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> sw(manager, "optometrist.vjn", "VIJAYA_DOCTOR", vjn, true, null)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> sw(manager, "admin", "VIJAYA_RECEPTION", vjn, true, null)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> sw(manager, "manager.vjn", "VIJAYA_RECEPTION", vjn, true, null)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> sw(admin, "developer", "VIJAYA_RECEPTION", vjn, true, null)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> sw(admin, "owner", "VIJAYA_RECEPTION", vjn, true, null)).isInstanceOf(DomainException.class);
+
+            // The administrator has a switch per branch too, used by the developer.
+            sw(developer, "admin", "VIJAYA_ADMIN", ndh, false, null);
+            assertOnly("admin", Permission.BILLING_DISCOUNT_APPROVE, vjn, ndh);
+            assertThatThrownBy(() -> sw(admin, "doctor.ndh", "VIJAYA_DOCTOR", ndh, false, null)).as("no longer at that branch").isInstanceOf(DomainException.class);
+
+            // A new employee in one step, by the manager.
+            IamModels.UserCreated added = staffAccess.addStaff(manager, new StaffAccessModels.AddStaff("Ms.", "Asha", "New", "asha.new@" + code + ".invalid",
+                    "98450 00009", null, List.of(new StaffAccessModels.StaffGrantRequest(role("VIJAYA_RECEPTION"), vjn, null))));
+            assertThat(added.temporaryPassword()).isNotBlank();
+            StaffAccessModels.StaffMember row = staffAccess.overview(manager).staff().stream().filter(x -> x.userId().equals(added.user().id())).findFirst().orElseThrow();
+            assertThat(row.name()).isEqualTo("Ms. Asha New");
+            assertThat(row.grants()).hasSize(1);
+            long people = count("select count(*) from workforce.person");
+            assertThatThrownBy(() -> staffAccess.addStaff(manager, new StaffAccessModels.AddStaff(null, "No", "Doctor", "no@" + code + ".invalid", null, null,
+                    List.of(new StaffAccessModels.StaffGrantRequest(role("VIJAYA_DOCTOR"), vjn, null))))).isInstanceOf(DomainException.class);
+            assertThat(count("select count(*) from workforce.person")).as("nothing is left behind").isEqualTo(people);
+
+            // A leaver: every branch off and the login closed; not by somebody who cannot give all of it.
+            assertThatThrownBy(() -> staffAccess.setLogin(manager, actor("mixed").userId(), new StaffAccessModels.SetStaffLogin(false, "Left"))).isInstanceOf(DomainException.class);
+            row = staffAccess.setLogin(manager, added.user().id(), new StaffAccessModels.SetStaffLogin(false, "Left the clinic"));
+            assertThat(row.loginActive()).isFalse();
+            assertThat(row.grants()).isEmpty();
+            verify(provisioner).disable(any());
+            row = staffAccess.setLogin(manager, added.user().id(), new StaffAccessModels.SetStaffLogin(true, "Came back"));
+            assertThat(row.loginActive()).isTrue();
+            assertThat(row.grants()).as("access is given again on purpose").isEmpty();
+
+            // The list of changes shows who did what; senior roles are marked.
+            assertThat(staffAccess.overview(actor("owner")).recent()).anyMatch(c -> !c.on() && c.senior() && c.roleName().equals("Administrator"));
+
+            // Managers and administrators see surgery bookings without opening medical notes.
+            assertThat(surgeries.list(admin, vjn, "UPCOMING", null)).isEmpty();
+            assertThatThrownBy(() -> surgeries.list(actor("accounts.vjn"), vjn, "UPCOMING", null)).isInstanceOf(DomainException.class);
+
+            // As on a server set up in Phase 1: the administrator holds the whole city.
+            UUID city = jdbc.sql("select id from org.org_node where code = 'BLR'").query(UUID.class).single();
+            IamModels.AssignmentView wide = assignments.request(developer, new IamModels.RequestAssignment("ACCESS", admin.userId(), role("VIJAYA_ADMIN"),
+                    "ORG_NODE", city, null, null, null, "Phase 1"));
+            assignments.approve(actor("owner"), wide.id(), new IamModels.Decision("Phase 1", wide.version()));
+            return null;
+        });
+        setup.load(code, new ArrayList<>());
+        newRequest();
+        TenantContext.callAs(tenant, () -> {
+            assertOnly("admin", Permission.BILLING_DISCOUNT_APPROVE, centre("VJN"), centre("NDH"));
+            return null;
+        });
+    }
+
+    private UUID role(String roleCode) {
+        return jdbc.sql("select id from iam.role where code = :c").param("c", roleCode).query(UUID.class).single();
+    }
+
+    private List<String> givable(Actor who) {
+        return staffAccess.overview(who).roles().stream().map(StaffAccessModels.GivableRole::code).toList();
+    }
+
+    private void sw(Actor by, String key, String roleCode, UUID centre, boolean on, java.time.LocalDate until) {
+        staffAccess.switchAccess(by, actor(key).userId(), new StaffAccessModels.SwitchAccess(role(roleCode), centre, on, until, null));
+        newRequest();
     }
 
     private static WorkforceModels.UpdatePerson change(WorkforceModels.PersonProfile p, String given, String email) {

@@ -47,8 +47,12 @@ public class AssignmentService {
     private final IamSupport support;
     private final WorkforceDirectory workforce;
 
+    private final StaffAccessService staffAccess;
+
     AssignmentService(JdbcClient jdbc, AccessControl access, AccessEvaluator evaluator, AuditLog audit, IamSupport support,
-                      WorkforceDirectory workforce) {
+                      WorkforceDirectory workforce,
+                      StaffAccessService staffAccess) {
+        this.staffAccess = staffAccess;
         this.jdbc = jdbc;
         this.access = access;
         this.evaluator = evaluator;
@@ -83,7 +87,7 @@ public class AssignmentService {
                 throw new RuleViolationException("iam.role.not-published", "The role has no published version");
             }
         }
-        if (!holdsAuthority(actor, cmd.roleId(), scope)) {
+        if (!holdsAuthority(actor, cmd.roleId(), scope) && !(staffAccess.mayRequest(actor, cmd.roleId(), scope) && !authority)) {
             refuse(actor, action, cmd.userId(), scope, "iam.assignment.no-authority",
                     "Your assignment authority does not cover this role at this scope");
         }
@@ -160,7 +164,7 @@ public class AssignmentService {
         access.require(actor, Permission.IAM_ASSIGNMENT_REVOKE, row.scope(), "iam.assignment.revoke", "role_assignment",
                 assignmentId.toString());
         int updated = jdbc.sql("""
-                update iam.role_assignment set status = 'REVOKED', decided_by = coalesce(decided_by, :u),
+                update iam.role_assignment set status = 'REVOKED', revoked_by = :u, revoked_at = now(),
                        decision_note = :reason, valid_to = greatest(valid_from, least(coalesce(valid_to, current_date), current_date)),
                        version = version + 1
                 where id = :id and status in ('ACTIVE', 'PENDING_APPROVAL') and version = :v

@@ -19,6 +19,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** User accounts (IAM-01) and their immediate disabling (IAM-04). */
 @Service
@@ -65,19 +67,38 @@ public class UserService {
             access.require(actor, Permission.IAM_USER_MANAGE, Scope.tenant(actor.tenantId()), "iam.user.create", "person",
                     cmd.personId().toString());
         }
+        return createAccount(actor, cmd.personId(), cmd.username());
+    }
+
+    /** Creates the login account; the caller has checked that the actor may do this for this person. */
+    IamModels.UserCreated createAccount(Actor actor, UUID personId, String requestedUsername) {
+        var person = workforce.person(personId).orElseThrow(() -> new NotFoundException("Person not found"));
         boolean demo = Boolean.TRUE.equals(jdbc.sql("select is_demo from workforce.person where id = :id")
-                .param("id", cmd.personId()).query(Boolean.class).single());
-        String username = loginId(cmd.username(), person.employeeNo());
-        UUID id = insert(actor.tenantId(), cmd.personId(), username);
+                .param("id", personId).query(Boolean.class).single());
+        String username = loginId(requestedUsername, person.employeeNo());
+        UUID id = insert(actor.tenantId(), personId, username);
         IdentityProvisioner.ProvisionedIdentity identity =
                 provisioner.create(username, person.email(), person.givenName(), person.familyName(), demo);
+        // If a later step of the same transaction fails, the account must not stay behind in the identity provider.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status == STATUS_ROLLED_BACK) {
+                        safeDelete(identity.subject());
+                    }
+                }
+            });
+        }
         try {
             linkIdentity(actor.tenantId(), id, identity.subject());
             audit.record(AuditEntry.success(actor, "iam.user.create", "user_account", id, null,
-                    IamSupport.details("personId", cmd.personId().toString(), "username", username,
+                    IamSupport.details("personId", personId.toString(), "username", username,
                             "loginAccountCreated", true, "temporaryPasswordIssued", true)));
         } catch (RuntimeException e) {
-            safeDelete(identity.subject());
+            if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+                safeDelete(identity.subject());
+            }
             throw e;
         }
         return new IamModels.UserCreated(row(id), identity.temporaryPassword(),
@@ -150,6 +171,24 @@ public class UserService {
             access.require(actor, Permission.IAM_USER_MANAGE, Scope.tenant(actor.tenantId()), "iam.user.disable",
                     "user_account", userId.toString());
         }
+        return disableAccount(actor, userId, cmd);
+    }
+
+    /** Opens or closes a login; the caller has checked that the actor may do this. */
+    void setLoginActive(Actor actor, UUID userId, boolean active, String reason) {
+        UserView now = row(userId);
+        if (active == "ACTIVE".equals(now.status())) {
+            return;
+        }
+        var cmd = new IamModels.ChangeUserStatus(reason, now.version());
+        if (active) {
+            enableAccount(actor, userId, cmd);
+        } else {
+            disableAccount(actor, userId, cmd);
+        }
+    }
+
+    private UserView disableAccount(Actor actor, UUID userId, IamModels.ChangeUserStatus cmd) {
         if (actor.userId().equals(userId)) {
             throw new RuleViolationException("iam.user.self-disable", "You cannot disable your own account");
         }
@@ -184,6 +223,10 @@ public class UserService {
             access.require(actor, Permission.IAM_USER_MANAGE, Scope.tenant(actor.tenantId()), "iam.user.enable",
                     "user_account", userId.toString());
         }
+        return enableAccount(actor, userId, cmd);
+    }
+
+    private UserView enableAccount(Actor actor, UUID userId, IamModels.ChangeUserStatus cmd) {
         int updated = jdbc.sql("""
                 update iam.user_account set status = 'ACTIVE', disabled_at = null, version = version + 1,
                        access_version = access_version + 1

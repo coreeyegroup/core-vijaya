@@ -402,6 +402,60 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
         return myProfile(actor);
     }
 
+    // ---------------------------------------------------------------- used by the access module, which checks who may do this
+
+    /** A new staff record with the details known on the first day. */
+    public UUID addStaffRecord(Actor actor, WorkforceModels.CreatePerson cmd, String title, String mobile, String registrationNo, boolean demo) {
+        UUID id = insertPerson(actor.tenantId(), cmd, demo, actor).id();
+        jdbc.sql("update workforce.person set title = :t, mobile = :m, registration_no = :r, joined_on = current_date where id = :id")
+                .param("t", clean(title)).param("m", clean(mobile)).param("r", clean(registrationNo)).param("id", id).update();
+        return id;
+    }
+
+    /** Posts the person in the position at the centre, or changes the last day of the current posting. */
+    public UUID postForRole(Actor actor, UUID personId, UUID centreId, String positionCode, LocalDate validTo) {
+        UUID establishment = jdbc.sql("""
+                select e.id from workforce.establishment e join workforce.position_definition pd on pd.id = e.position_id
+                left join org.centre_department cd on cd.id = e.centre_department_id
+                where e.centre_id = :c and pd.code = :p and (e.valid_to is null or e.valid_to >= current_date)
+                  and (cd.id is null or cd.valid_to is null or cd.valid_to > current_date)
+                order by e.valid_from limit 1 for update of e""").param("c", centreId).param("p", positionCode).query(UUID.class).optional()
+                .orElseThrow(() -> new RuleViolationException("workforce.position-not-at-centre",
+                        "This branch does not have this position. Enable the department and establish the position there first"));
+        UUID current = jdbc.sql("""
+                update workforce.posting set valid_to = cast(:to as date), version = version + 1
+                where id = (select id from workforce.posting where person_id = :p and establishment_id = :e
+                            and (valid_to is null or valid_to >= current_date) order by valid_from limit 1) returning id""")
+                .param("to", validTo).param("p", personId).param("e", establishment).query(UUID.class).optional().orElse(null);
+        if (current != null) {
+            return current;
+        }
+        // Switching a branch on is the decision to staff it: the approved number follows if it is already reached.
+        jdbc.sql("""
+                update workforce.establishment e set approved_headcount = approved_headcount + 1, version = version + 1
+                where e.id = :e and approved_headcount <= (select count(*) from workforce.posting p where p.establishment_id = e.id
+                                                           and (p.valid_to is null or p.valid_to >= current_date))""")
+                .param("e", establishment).update();
+        UUID id = jdbc.sql("""
+                insert into workforce.posting (tenant_id, person_id, establishment_id, fte, valid_from, valid_to)
+                values (:t, :p, :e, 1.00, current_date, :to) returning id""").param("t", actor.tenantId()).param("p", personId)
+                .param("e", establishment).param("to", validTo).query(UUID.class).single();
+        audit.record(AuditEntry.success(actor, "workforce.posting.add", "posting", id, Scope.centre(centreId),
+                Map.of("personId", personId.toString(), "establishmentId", establishment.toString(), "via", "branch switch")));
+        return id;
+    }
+
+    public void endPostForRole(Actor actor, UUID personId, UUID centreId, String positionCode) {
+        List<UUID> ended = jdbc.sql("""
+                update workforce.posting set valid_to = greatest(valid_from, current_date), version = version + 1
+                where person_id = :p and (valid_to is null or valid_to > current_date) and establishment_id in (
+                    select e.id from workforce.establishment e join workforce.position_definition pd on pd.id = e.position_id
+                    where e.centre_id = :c and pd.code = :code) returning id""")
+                .param("p", personId).param("c", centreId).param("code", positionCode).query(UUID.class).list();
+        ended.forEach(id -> audit.record(AuditEntry.success(actor, "workforce.posting.end", "posting", id, Scope.centre(centreId),
+                Map.of("personId", personId.toString(), "via", "branch switch"))));
+    }
+
     private static UUID ownPerson(Actor actor) {
         if (actor.personId() == null) {
             throw new NotFoundException("This login has no staff record");
