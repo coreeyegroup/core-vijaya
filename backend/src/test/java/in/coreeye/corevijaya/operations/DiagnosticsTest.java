@@ -129,7 +129,7 @@ class DiagnosticsTest extends PostgresTestBase {
             assertThat(mineGuide.full()).isFalse();
             assertThat(mineGuide.roles()).isEmpty();
             assertThat(mineGuide.positions()).isEmpty();
-            assertThat(mineGuide.permissions()).hasSize(68).allSatisfy(p -> assertThat(p.roles()).isEmpty());
+            assertThat(mineGuide.permissions()).hasSize(in.coreeye.corevijaya.kernel.Permission.values().length).allSatisfy(p -> assertThat(p.roles()).isEmpty());
             assertThat(mineGuide.permissions()).filteredOn(p -> p.code().equals("pharmacy.dispense")).first()
                     .satisfies(p -> assertThat(p.heldAt()).extracting(AccessGuideService.HeldAt::role).contains("EYE_PHARMACIST"));
             assertThat(mineGuide.permissions()).filteredOn(p -> p.code().equals("lab.validate")).first()
@@ -154,7 +154,7 @@ class DiagnosticsTest extends PostgresTestBase {
         // The developer's demonstration inspector: every permission at whole-organisation scope, through the normal controls.
         DemoInspector.Summary first = inspector.load(code);
         assertThat(first.created()).isTrue();
-        assertThat(first.permissions()).isEqualTo(68);
+        assertThat(first.permissions()).isEqualTo(in.coreeye.corevijaya.kernel.Permission.values().length);
         assertThat(inspector.load(code).created()).as("safe to run again").isFalse();
         TenantContext.callAs(tenant, () -> {
             Actor dev = actorOf(id("select id from iam.user_account where username = '" + first.username() + "'"));

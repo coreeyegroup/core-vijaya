@@ -1,6 +1,33 @@
 {
   "components": {
     "schemas": {
+      "AccessChange": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "scopeName": {
+            "type": "string"
+          },
+          "senior": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AccessGuide": {
         "properties": {
           "chainName": {
@@ -104,6 +131,54 @@
         },
         "required": [
           "establishmentId"
+        ],
+        "type": "object"
+      },
+      "AddStaff": {
+        "properties": {
+          "access": {
+            "items": {
+              "$ref": "#/components/schemas/StaffGrantRequest"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "familyName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "givenName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "mobile": {
+            "pattern": "^$|^[0-9+() /-]{6,40}$",
+            "type": "string"
+          },
+          "registrationNo": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "access",
+          "email",
+          "familyName",
+          "givenName"
         ],
         "type": "object"
       },
@@ -695,6 +770,21 @@
           "source",
           "visitType"
         ],
+        "type": "object"
+      },
+      "Branch": {
+        "properties": {
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "CancelAppointment": {
@@ -2678,6 +2768,28 @@
             "type": "string"
           },
           "scopeType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GivableRole": {
+        "properties": {
+          "centreIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roleId": {
+            "format": "uuid",
             "type": "string"
           }
         },
@@ -5567,6 +5679,137 @@
         },
         "type": "object"
       },
+      "SetStaffLogin": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "StaffAccess": {
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/Branch"
+            },
+            "type": "array"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/AccessChange"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/GivableRole"
+            },
+            "type": "array"
+          },
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/StaffMember"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "StaffGrant": {
+        "properties": {
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "roleId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "scopeName": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StaffGrantRequest": {
+        "properties": {
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "roleId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "centreId",
+          "roleId"
+        ],
+        "type": "object"
+      },
+      "StaffMember": {
+        "properties": {
+          "editable": {
+            "type": "boolean"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/StaffGrant"
+            },
+            "type": "array"
+          },
+          "lockedReason": {
+            "type": "string"
+          },
+          "loginActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "personId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "StartVisit": {
         "properties": {
           "chiefComplaint": {
@@ -5880,6 +6123,36 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "SwitchAccess": {
+        "properties": {
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "roleId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "centreId",
+          "on",
+          "roleId"
+        ],
         "type": "object"
       },
       "TariffItemView": {
@@ -11529,6 +11802,138 @@
         },
         "tags": [
           "iam-controller"
+        ]
+      }
+    },
+    "/v1/staff-access": {
+      "get": {
+        "operationId": "staffAccess",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAccess"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "staff-access-controller"
+        ]
+      }
+    },
+    "/v1/staff-access/staff": {
+      "post": {
+        "operationId": "addStaff",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCreated"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "staff-access-controller"
+        ]
+      }
+    },
+    "/v1/staff-access/{userId}/login": {
+      "post": {
+        "operationId": "setStaffLogin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStaffLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMember"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "staff-access-controller"
+        ]
+      }
+    },
+    "/v1/staff-access/{userId}/switch": {
+      "post": {
+        "operationId": "switchStaffAccess",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchAccess"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMember"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "staff-access-controller"
         ]
       }
     },

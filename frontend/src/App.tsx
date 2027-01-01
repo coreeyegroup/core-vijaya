@@ -20,6 +20,7 @@ import { RoleDetail } from './pages/RoleDetail';
 import { Roles } from './pages/Roles';
 import { SignedOut, SignIn } from './pages/SignIn';
 import { UserDetail } from './pages/UserDetail';
+import { StaffAccess } from './pages/StaffAccess';
 import { Users } from './pages/Users';
 import { AccessGuide } from './pages/AccessGuide';
 import { HelpChapter, HelpHome } from './pages/Help';
@@ -74,6 +75,7 @@ const router = createBrowserRouter(
         { path: 'profile', element: <MyProfile /> },
         { path: 'people', element: <People /> },
         { path: 'people/:personId', element: <PersonDetail /> },
+        { path: 'staff-access', element: <StaffAccess /> },
         { path: 'users', element: <Users /> },
         { path: 'users/:userId', element: <UserDetail /> },
         { path: 'roles', element: <Roles /> },

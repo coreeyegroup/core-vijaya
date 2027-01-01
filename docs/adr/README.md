@@ -15,3 +15,4 @@ One file per decision. A new library, infrastructure component or pattern needs 
 - [ADR-0016](0016-own-server-and-ip-address.md): Own repository and server; IP address until a domain exists
 - [ADR-0017](0017-vijaya-organisation.md): Vijaya Eye Clinic as its own organisation, with a full-access developer login
 - [ADR-0018](0018-profiles-and-update-command.md): Staff profiles, branch details and the update command
+- [ADR-0019](0019-access-levels-and-branch-switch.md): Access levels and the branch switch

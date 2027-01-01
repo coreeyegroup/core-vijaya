@@ -4,6 +4,8 @@ export interface NavItem {
   /** Shown only if the permission is held at some scope; the server still checks every action. */
   permission?: string;
   anyOf?: string[];
+  /** Rarely used set-up screens, shown under "More". */
+  advanced?: boolean;
   group: 'Workspace' | 'Clinic' | 'Diagnostics' | 'Pharmacy and optical' | 'Organisation' | 'People' | 'Access' | 'Help';
 }
 
@@ -23,19 +25,20 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/optical-lab', label: 'Optical lab', anyOf: ['opticallab.read', 'opticallab.process', 'opticallab.qc'], group: 'Pharmacy and optical' },
   { to: '/inventory', label: 'Inventory and stores', anyOf: ['inventory.read', 'inventory.item.manage'], group: 'Pharmacy and optical' },
   { to: '/patients', label: 'Patient database', permission: 'patient.read', group: 'Clinic' },
+  { to: '/staff-access', label: 'Staff and access', permission: 'iam.assignment.read', group: 'Organisation' },
   { to: '/centres', label: 'Centres', permission: 'org.centre.read', group: 'Organisation' },
-  { to: '/licence', label: 'Licence', permission: 'org.structure.read', group: 'Organisation' },
-  { to: '/organisation', label: 'Hierarchy and legal entities', permission: 'org.structure.read', group: 'Organisation' },
-  { to: '/departments', label: 'Department library', permission: 'org.structure.read', group: 'Organisation' },
-  { to: '/positions', label: 'Position library', permission: 'workforce.read', group: 'People' },
-  { to: '/people', label: 'People and postings', permission: 'workforce.read', group: 'People' },
-  { to: '/users', label: 'Users and access', permission: 'iam.assignment.read', group: 'Access' },
-  { to: '/roles', label: 'Roles', permission: 'iam.role.read', group: 'Access' },
-  { to: '/approvals', label: 'Approvals', anyOf: ['iam.assignment.approve', 'iam.role.approve'], group: 'Access' },
-  { to: '/audit', label: 'Audit trail', permission: 'audit.read', group: 'Access' },
-  { to: '/help/developer/overview', label: 'Developer guide', permission: 'iam.role.approve', group: 'Help' },
+  { to: '/licence', label: 'Licence', permission: 'org.structure.read', group: 'Organisation', advanced: true },
+  { to: '/organisation', label: 'Hierarchy and legal entities', permission: 'org.structure.read', group: 'Organisation', advanced: true },
+  { to: '/departments', label: 'Department library', permission: 'org.structure.read', group: 'Organisation', advanced: true },
+  { to: '/positions', label: 'Position library', permission: 'workforce.read', group: 'People', advanced: true },
+  { to: '/people', label: 'People and postings', permission: 'workforce.read', group: 'People', advanced: true },
+  { to: '/users', label: 'Users and access', permission: 'iam.assignment.read', group: 'Access', advanced: true },
+  { to: '/roles', label: 'Roles', permission: 'iam.role.read', group: 'Access', advanced: true },
+  { to: '/approvals', label: 'Approvals', anyOf: ['iam.assignment.approve', 'iam.role.approve'], group: 'Access', advanced: true },
+  { to: '/audit', label: 'Audit trail', permission: 'audit.read', group: 'Organisation' },
+  { to: '/help/developer/overview', label: 'Developer guide', permission: 'iam.role.approve', group: 'Help', advanced: true },
   { to: '/help', label: 'Help centre', group: 'Help' },
-  { to: '/help/access', label: 'Access guide', group: 'Help' },
+  { to: '/help/access', label: 'Access guide', group: 'Help', advanced: true },
 ];
 
 export function visibleItems(hasAnywhere: (p: string) => boolean): NavItem[] {

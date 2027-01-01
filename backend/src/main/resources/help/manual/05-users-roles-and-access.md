@@ -96,3 +96,15 @@ Users cannot remove their own authenticator: the identity provider's self-servic
 ## Resetting a password or an authenticator
 
 Password and authenticator resets are done by an identity administrator in the identity console, which is reachable only from the server (see the developer guide, *Deployment and operations*). Plan this with your IT administrator.
+
+## Staff and access: the quick way
+
+If your organisation uses access levels, **Organisation → Staff and access** shows every person with one column per branch.
+
+- **Switch**: turns a role on or off at a branch. It works on the person's next click.
+- **Add role…**: gives another role or branch, with an optional last day for temporary cover.
+- **Add staff**: creates the staff record, the login and the branch access in one step. The one-time password is shown once.
+- **Leaver…**: switches every branch off and closes the login.
+- **Locked**: you cannot change this person. Nobody changes their own access, and only a higher level changes a manager or administrator.
+
+Every change is listed below the table and kept in the audit trail.

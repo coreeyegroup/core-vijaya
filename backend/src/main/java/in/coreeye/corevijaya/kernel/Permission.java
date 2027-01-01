@@ -44,6 +44,7 @@ public enum Permission {
     EYE_SURGERY_SCHEDULE("eye.surgery.schedule", false),
     EYE_SURGERY_PREPARE("eye.surgery.prepare", false),
     EYE_SURGERY_OPERATE("eye.surgery.operate", false),
+    EYE_SURGERY_LIST("eye.surgery.list", false),
     // Billing and accounts
     BILLING_READ("billing.read", false),
     BILLING_CHARGE("billing.charge", false),

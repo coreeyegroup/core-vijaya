@@ -37,6 +37,9 @@ export function useSurgeries(centreId: string | undefined, view: string, date?: 
 
 export function SurgeryTable({ rows, loading, empty, showDate = true }: { rows?: api.SurgeryView[]; loading?: boolean; empty: string; showDate?: boolean }) {
   const navigate = useNavigate();
+  const session = useSession();
+  // Without access to medical notes the list is the booking only, and the record does not open.
+  const clinical = (rows ?? []).every((r) => session.hasAtCentre('eye.clinical.read', r.centreId));
   return (
     <DataTable
       rows={rows}
@@ -44,16 +47,16 @@ export function SurgeryTable({ rows, loading, empty, showDate = true }: { rows?:
       rowKey={(r) => r.id ?? ''}
       filterPlaceholder="Filter by name, UHID or procedure"
       empty={empty}
-      onRowClick={(r) => navigate(`/surgeries/${r.id}`)}
+      onRowClick={clinical ? (r) => navigate(`/surgeries/${r.id}`) : undefined}
       columns={[
         ...(showDate ? [{ key: 'date', header: 'Date', render: (r: api.SurgeryView) => (r.surgeryDate ? dateLabel(r.surgeryDate) : r.preferredDate ? `prefers ${dateLabel(r.preferredDate)}` : '—'), value: (r: api.SurgeryView) => r.surgeryDate ?? r.preferredDate }] : []),
         { key: 'time', header: 'Time', render: (r) => hhmm(r.slotTime), value: (r) => r.slotTime, width: 64 },
         { key: 'patient', header: 'Patient', render: (r) => <PatientName name={r.patientName} uhid={r.patientUhid} age={r.patientAge} sex={r.patientSex} />, value: (r) => `${r.patientName} ${r.patientUhid}` },
         { key: 'procedure', header: 'Procedure', render: (r) => <><Typography variant="body2">{r.procedureName}</Typography><Typography variant="caption" color="text.secondary">{eyeLabel(r.eye)} · {r.urgency?.toLowerCase()}</Typography></>, value: (r) => r.procedureName },
-        { key: 'diagnosis', header: 'Diagnosis', render: (r) => r.diagnosis ?? '—' },
+        ...(clinical ? [{ key: 'diagnosis', header: 'Diagnosis', render: (r: api.SurgeryView) => r.diagnosis ?? '—' }] : []),
         { key: 'surgeon', header: 'Surgeon', render: (r) => r.surgeonName ?? '—', value: (r) => r.surgeonName },
         { key: 'package', header: 'Package', render: (r) => (r.packageName ? `${r.packageName} · ${money(r.estimatedCost)}` : '—') },
-        { key: 'checklist', header: 'Checklist', render: (r) => (r.status === 'READY' || r.status === 'COMPLETED' ? 'Done' : r.consentSigned ? 'In progress' : '—') },
+        ...(clinical ? [{ key: 'checklist', header: 'Checklist', render: (r: api.SurgeryView) => (r.status === 'READY' || r.status === 'COMPLETED' ? 'Done' : r.consentSigned ? 'In progress' : '—') }] : []),
         { key: 'status', header: 'Status', render: (r) => <StatusChip status={r.status} />, value: (r) => r.status },
       ]}
     />

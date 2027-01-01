@@ -40,7 +40,14 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const location = useLocation();
-  const items = visibleItems(session.hasAnywhere);
+  const all = visibleItems(session.hasAnywhere);
+  const isHere = (to: string) => (to === '/' || to === '/help' ? location.pathname === to : location.pathname === to || location.pathname.startsWith(`${to}/`));
+  // Approvals come out of "More" while something waits for a decision.
+  const isMain = (i: NavItem) => !i.advanced || (i.to === '/approvals' && (me.pendingApprovals ?? 0) > 0);
+  const [more, setMore] = useState(false);
+  const showMore = more || all.some((i) => !isMain(i) && isHere(i.to));
+  const items = all.filter((i) => isMain(i) || showMore);
+  const hidden = all.filter((i) => !isMain(i)).length;
   const groups = ['Workspace', 'Clinic', 'Diagnostics', 'Pharmacy and optical', 'Organisation', 'People', 'Access', 'Help'] as const;
   const centres = me.centres ?? [];
 
@@ -82,7 +89,7 @@ export function AppShell() {
                 key={i.to}
                 component={NavLink}
                 to={i.to}
-                selected={i.to === '/' || i.to === '/help' ? location.pathname === i.to : location.pathname.startsWith(i.to)}
+                selected={isHere(i.to)}
                 onClick={() => setMobileOpen(false)}
               >
                 <ListItemText primary={i.label} />
@@ -94,6 +101,11 @@ export function AppShell() {
           </List>
         );
       })}
+      {hidden > 0 && (
+        <ListItemButton dense onClick={() => setMore(!showMore)} aria-expanded={showMore}>
+          <ListItemText primary={showMore ? 'Show less' : 'More set-up screens'} />
+        </ListItemButton>
+      )}
     </Box>
   );
 

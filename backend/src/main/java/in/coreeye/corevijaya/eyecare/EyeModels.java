@@ -131,6 +131,15 @@ public final class EyeModels {
                               String anaesthesia, String iolImplanted, String operativeNotes, String complications,
                               String postOpInstructions, String operatedByName, OffsetDateTime startedAt,
                               OffsetDateTime completedAt, String cancelReason, OffsetDateTime createdAt, int version) {
+
+        /** The booking without diagnosis, counselling notes, measurements, checklist and operative notes. */
+        SurgeryView bookingOnly() {
+            return new SurgeryView(id, centreId, patientId, patientUhid, patientName, patientSex, patientAge, patientMobile, visitId,
+                    procedureName, eye, urgency, status, advisedByName, null, packageItemId, packageName, estimatedCost, paymentPlan,
+                    insurerName, null, preferredDate, counselledByName, counselledAt, surgeryDate, slotTime, otRoom, surgeonPersonId,
+                    surgeonName, false, false, false, false, null, false, null, null, null, null, null, null, null, null, null, null,
+                    operatedByName, startedAt, completedAt, null, createdAt, version);
+        }
     }
 
     public record Counsel(UUID packageItemId, @DecimalMin("0") BigDecimal estimatedCost,
