@@ -38,7 +38,7 @@ echo "  goes away  all sample people, patients and logins of the test system"
 echo "Both are backed up first. About 10 minutes without service."
 if [ -z "${CORE_VIJAYA_DEFAULTS:-}" ]; then printf 'Type ONE SYSTEM to continue: '; read -r a; [ "$a" = "ONE SYSTEM" ] || { echo "Nothing changed."; exit 1; }; fi
 if [ "$take" = 0 ]; then say "Questions"; "$CN_REPO/ops/first-people.sh"; fi
-sudo -v
+sudo -n true 2>/dev/null || sudo -v
 
 say "1/5 Backup"
 mkdir -p "$CN_STATE"; touch "$CN_STATE/maintenance"
