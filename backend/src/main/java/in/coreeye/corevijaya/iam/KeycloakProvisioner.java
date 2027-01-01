@@ -83,6 +83,9 @@ class KeycloakProvisioner implements IdentityProvisioner {
                 .retrieve().toBodilessEntity();
         http.post().uri(admin("/users/" + subject + "/logout")).headers(h -> h.setBearerAuth(token()))
                 .retrieve().toBodilessEntity();
+        // Somebody who tried too often is locked for some minutes; the lock would refuse the new password too.
+        http.delete().uri(admin("/attack-detection/brute-force/users/" + subject)).headers(h -> h.setBearerAuth(token()))
+                .retrieve().toBodilessEntity();
         return password;
     }
 
