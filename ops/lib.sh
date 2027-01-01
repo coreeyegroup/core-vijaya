@@ -39,3 +39,10 @@ cn_mark() { mkdir -p "$CN_STATE"; date +%s > "$CN_STATE/$1"; }
 cn_age_hours() { [ -s "$CN_STATE/$1" ] && echo $(( ( $(date +%s) - $(cat "$CN_STATE/$1") ) / 3600 )) || true; }
 cn_sql() { "$CN_REPO/ops/cn" exec -T postgres psql -U postgres -d "$1" -v ON_ERROR_STOP=1 -At -c "$2"; }
 cn_latest_backup() { find "$CN_BACKUPS" -mindepth 1 -maxdepth 1 -type d -name '20*Z' 2>/dev/null | sort | tail -1; }
+# "-e KEY=value" options in the array CN_ENV_OPTIONS for every line of a settings file (names only from our own files).
+cn_env_options() {
+  local line; CN_ENV_OPTIONS=()
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ ^CORE_VIJAYA_[A-Z0-9_]+= ]]; then CN_ENV_OPTIONS+=(-e "$line"); fi
+  done < "$1"
+}
