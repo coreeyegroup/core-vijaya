@@ -44,6 +44,11 @@ class StaffAccessController {
         return service.switchAccess(actor.require(), userId, body);
     }
 
+    @PostMapping("/{userId}/reset")
+    StaffAccessModels.LoginReset resetStaffLogin(@PathVariable UUID userId, @Valid @RequestBody StaffAccessModels.ResetLogin body) {
+        return service.resetLogin(actor.require(), userId, body);
+    }
+
     @PostMapping("/{userId}/login")
     StaffMember setStaffLogin(@PathVariable UUID userId, @Valid @RequestBody StaffAccessModels.SetStaffLogin body) {
         return service.setLogin(actor.require(), userId, body);

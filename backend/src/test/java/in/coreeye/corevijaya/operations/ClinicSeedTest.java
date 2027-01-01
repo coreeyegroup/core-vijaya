@@ -245,7 +245,7 @@ class ClinicSeedTest extends PostgresTestBase {
             Actor cashier = staff("Feroz", "Ahmed");
             assertThat(billing.bills(cashier, centre, null, null, null)).isNotEmpty();
             assertThatThrownBy(() -> billing.createTariffItem(cashier, centre, new BillingModels.CreateTariffItem(
-                    "TEST_ITEM", "Test item", "CONSULTATION", new BigDecimal("100"), BigDecimal.ZERO)))
+                    "TEST_ITEM", "Test item", "CONSULTATION", new BigDecimal("100"), BigDecimal.ZERO, null)))
                     .isInstanceOf(AccessDeniedException.class);
             return null;
         });

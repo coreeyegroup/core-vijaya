@@ -267,14 +267,14 @@ public class OrgService {
                 update org.centre set name = :name, is_main = :main, address_line1 = :a1, address_line2 = :a2, landmark = :landmark,
                        city = :city, state = :state, pincode = :pincode, phone = :phone, mobile = :mobile, email = :email,
                        timings = :timings, gstin = :gstin, registration_no = :reg, payment_timing = :timing,
-                       print_note = :note, desk_prints = :desk, version = version + 1
+                       print_note = :note, desk_prints = :desk, idle_minutes = :idle, version = version + 1
                 where id = :id and version = :v
                 """).param("name", cmd.name().trim()).param("main", cmd.main()).param("a1", clean(cmd.addressLine1()))
                 .param("a2", clean(cmd.addressLine2())).param("landmark", clean(cmd.landmark())).param("city", clean(cmd.city()))
                 .param("state", clean(cmd.state())).param("pincode", clean(cmd.pincode())).param("phone", clean(cmd.phone()))
                 .param("mobile", clean(cmd.mobile())).param("email", clean(cmd.email())).param("timings", clean(cmd.timings()))
                 .param("gstin", clean(cmd.gstin())).param("reg", clean(cmd.registrationNo()))
-                .param("timing", cmd.paymentTiming()).param("note", clean(cmd.printNote())).param("desk", cmd.deskPrints())
+                .param("timing", cmd.paymentTiming()).param("note", clean(cmd.printNote())).param("desk", cmd.deskPrints()).param("idle", cmd.idleMinutes())
                 .param("id", centreId).param("v", cmd.expectedVersion()).update();
         if (updated == 0) {
             throw new ConflictException("org.centre.stale", "The centre was changed by someone else; open it again");
@@ -304,7 +304,7 @@ public class OrgService {
     private CentreProfile centreProfileRow(UUID centreId) {
         return jdbc.sql("""
                 select c.id as centre_id, c.code, c.name, c.is_main as main, le.name as legal_entity_name, c.address_line1, c.address_line2,
-                       c.landmark, c.city, c.state, c.pincode, c.phone, c.mobile, c.email, c.timings, c.gstin, c.registration_no, c.payment_timing, c.print_note, c.desk_prints, c.version
+                       c.landmark, c.city, c.state, c.pincode, c.phone, c.mobile, c.email, c.timings, c.gstin, c.registration_no, c.payment_timing, c.print_note, c.desk_prints, c.idle_minutes, c.version
                 from org.centre c join org.legal_entity le on le.id = c.legal_entity_id where c.id = :id
                 """).param("id", centreId).query(CentreProfile.class).optional()
                 .orElseThrow(() -> new NotFoundException("Centre not found"));

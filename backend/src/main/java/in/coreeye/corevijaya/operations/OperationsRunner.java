@@ -4,6 +4,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 import in.coreeye.corevijaya.iam.BootstrapService;
+import in.coreeye.corevijaya.iam.UserService;
+import in.coreeye.corevijaya.kernel.TenantContext;
 import in.coreeye.corevijaya.kernel.CoreVijayaProperties;
 import in.coreeye.corevijaya.org.TenantLicensing;
 import org.slf4j.Logger;
@@ -35,12 +37,13 @@ class OperationsRunner implements ApplicationRunner {
     private final DemoInspector demoInspector;
     private final VijayaSetup vijayaSetup;
     private final VijayaDay vijayaDay;
+    private final UserService users;
     private final TenantLicensing licensing;
     private final ConfigurableApplicationContext context;
 
     OperationsRunner(CoreVijayaProperties props, Environment env, BootstrapService bootstrap, DemoSeed demoSeed,
                      ClinicSeed clinicSeed, ClinicStaff clinicStaff, ClinicSupply clinicSupply,
-                     ClinicDiagnostics clinicDiagnostics, DemoInspector demoInspector, VijayaSetup vijayaSetup, VijayaDay vijayaDay, TenantLicensing licensing,
+                     ClinicDiagnostics clinicDiagnostics, DemoInspector demoInspector, VijayaSetup vijayaSetup, VijayaDay vijayaDay, UserService users, TenantLicensing licensing,
                      ConfigurableApplicationContext context) {
         this.props = props;
         this.env = env;
@@ -53,6 +56,7 @@ class OperationsRunner implements ApplicationRunner {
         this.demoInspector = demoInspector;
         this.vijayaSetup = vijayaSetup;
         this.vijayaDay = vijayaDay;
+        this.users = users;
         this.licensing = licensing;
         this.context = context;
     }
@@ -75,6 +79,7 @@ class OperationsRunner implements ApplicationRunner {
                 case "demo-inspector" -> runDemoInspector();
                 case "vijaya-setup" -> runVijayaSetup();
                 case "vijaya-day" -> runVijayaDay();
+                case "login-reset" -> runLoginReset();
                 case "tenant-list" -> runTenantList();
                 case "tenant-licence" -> runTenantLicence();
                 case "tenant-suspend" -> licensing.setStatus(required("CORE_VIJAYA_TENANT_CODE"), false, required("CORE_VIJAYA_REASON"));
@@ -185,6 +190,21 @@ class OperationsRunner implements ApplicationRunner {
         ClinicDiagnostics.Summary s = clinicDiagnostics.load(env.getProperty("CORE_VIJAYA_SEED_TENANT", DemoSeed.TENANT_CODE));
         log.info("{} diagnostics: {} lab tests, {} imaging procedures, {} orders, {} validated, {} reports signed, images in archive: {}",
                 ClinicSeed.CENTRE_NAME, s.labTests(), s.procedures(), s.orders(), s.validated(), s.verified(), s.images());
+    }
+
+    /** New one-time password and authenticator for one login (CORE_VIJAYA_LOGIN), also in production. The password goes to a file. */
+    private void runLoginReset() throws Exception {
+        String login = required("CORE_VIJAYA_LOGIN").trim();
+        for (TenantLicensing.TenantSummary t : licensing.tenants()) {
+            var password = TenantContext.callAs(t.tenantId(), () -> users.resetFromConsole(t.tenantId(), login));
+            if (password.isPresent()) {
+                Path file = CredentialsFile.write(props.operations().outputDir(), "login-reset-" + login.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", ""),
+                        "core-vijaya login reset (" + t.name() + ")", List.of(new CredentialsFile.Entry(login, password.get(), "reset from the server console")));
+                log.warn("Login reset: one-time password written to {}", file.getFileName());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No login with this id");
     }
 
     /** One working day of synthetic patients at both Vijaya branches, for trying the screens. */

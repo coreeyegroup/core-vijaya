@@ -140,7 +140,7 @@ class VijayaDay {
         }
 
         UUID start(UUID patient, String type, String complaint) {
-            return visits.startWalkIn(reception, centre, new EyeModels.StartVisit(patient, type, complaint, doctor.personId())).id();
+            return visits.startWalkIn(reception, centre, new EyeModels.StartVisit(patient, type, complaint, doctor.personId(), null)).id();
         }
 
         void optometry(UUID visit, String vaRe, String vaLe, String sphRe, String sphLe, int iopRe, int iopLe) {

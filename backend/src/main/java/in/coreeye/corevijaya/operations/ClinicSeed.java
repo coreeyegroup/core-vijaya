@@ -266,7 +266,7 @@ class ClinicSeed {
         for (String[] t : TARIFF) {
             BigDecimal gst = "OPTICAL".equals(t[2]) ? new BigDecimal("12") : BigDecimal.ZERO;
             tariff.put(t[0], billing.createTariffItem(manager, centre,
-                    new BillingModels.CreateTariffItem(t[0], t[1], t[2], new BigDecimal(t[3]), gst)).id());
+                    new BillingModels.CreateTariffItem(t[0], t[1], t[2], new BigDecimal(t[3]), gst, gst.signum() == 0 ? "9993" : null)).id());
         }
 
         int patientCount = new Day(centre, staff, tariff).run();
@@ -438,7 +438,7 @@ class ClinicSeed {
         }
 
         UUID startWalkIn(UUID patient, String type, String complaint, Actor doctor) {
-            return visits.startWalkIn(reception, centre, new EyeModels.StartVisit(patient, type, complaint, doctor.personId())).id();
+            return visits.startWalkIn(reception, centre, new EyeModels.StartVisit(patient, type, complaint, doctor.personId(), null)).id();
         }
 
         void optometry(Actor who, UUID visit, String ucvaRe, String ucvaLe, String sphRe, String cylRe, Integer axisRe, String bcvaRe,

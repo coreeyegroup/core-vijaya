@@ -34,7 +34,7 @@ final class EyeSql {
                                     and b.paid_amount >= b.net_amount)) as payment_due,
                    (select v.visit_date + cn.follow_up_days from eyecare.consultation cn
                     where cn.visit_id = v.id and cn.follow_up_days > 0 and v.consultation_done_at is not null) as follow_up_on,
-                   v.version
+                   v.entered_late, v.version
             from eyecare.visit v join patient.patient p on p.id = v.patient_id join org.centre c on c.id = v.centre_id
             """.formatted(PATIENT_COLUMNS, personName("v.consultant_person_id"));
 

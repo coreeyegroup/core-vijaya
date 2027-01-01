@@ -38,7 +38,8 @@ public class PatientService implements PatientDirectory {
                    case when p.birth_date is null then null else extract(year from age(current_date, p.birth_date))::int end as age_years,
                    p.mobile, p.email, p.address_line, p.city, p.state, p.pincode, p.abha_number, p.guardian_name,
                    p.emergency_contact_name, p.emergency_contact_phone, p.registered_centre_id, c.name as registered_centre_name,
-                   p.is_demo as demo, p.status, p.created_at, p.version
+                   p.is_demo as demo, p.status, p.merged_into_id,
+                   (select k.uhid from patient.patient k where k.id = p.merged_into_id) as merged_into_uhid, p.created_at, p.version
             from patient.patient p join org.centre c on c.id = p.registered_centre_id
             """;
 
@@ -46,12 +47,14 @@ public class PatientService implements PatientDirectory {
     private final AccessControl access;
     private final AuditLog audit;
     private final OrgDirectory org;
+    private final List<PatientRecordMover> movers;
 
-    PatientService(JdbcClient jdbc, AccessControl access, AuditLog audit, OrgDirectory org) {
+    PatientService(JdbcClient jdbc, AccessControl access, AuditLog audit, OrgDirectory org, List<PatientRecordMover> movers) {
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
         this.org = org;
+        this.movers = movers;
     }
 
     // ---------------------------------------------------------------- directory
@@ -117,6 +120,7 @@ public class PatientService implements PatientDirectory {
     @Transactional
     public PatientView update(Actor actor, UUID patientId, PatientModels.UpdatePatient cmd) {
         PatientView current = row(patientId);
+        requireActive(current);
         Scope scope = Scope.centre(current.registeredCentreId());
         // One identity for the group: registration staff at any centre may correct demographics.
         access.requireAnywhere(actor, Permission.PATIENT_REGISTER, "patient.update", "patient");
@@ -144,6 +148,125 @@ public class PatientService implements PatientDirectory {
         return row(patientId);
     }
 
+    // ---------------------------------------------------------------- one person, two records
+
+    @Transactional(readOnly = true)
+    public List<PatientView> duplicatesOf(Actor actor, UUID patientId) {
+        access.requireAnywhere(actor, Permission.PATIENT_MERGE, "patient.duplicates", "patient");
+        PatientView p = row(patientId);
+        return jdbc.sql(SELECT + " where p.id in (:ids) order by p.created_at")
+                .param("ids", orNobody(duplicateIds(p.givenName(), p.familyName(), p.mobile(), p.birthDate(), patientId)))
+                .query(PatientView.class).list();
+    }
+
+    private static List<UUID> orNobody(List<UUID> ids) {
+        return ids.isEmpty() ? List.of(new UUID(0, 0)) : ids;
+    }
+
+    /**
+     * Joins a second registration of the same person into the one that stays. All visits, bills and other records move;
+     * the closed record keeps its number, so searching for it leads to the one that stayed.
+     */
+    @Transactional
+    public PatientView merge(Actor actor, UUID keepId, PatientModels.MergePatient cmd) {
+        access.requireAnywhere(actor, Permission.PATIENT_MERGE, "patient.merge", "patient");
+        UUID goneId = cmd.duplicateId();
+        if (keepId.equals(goneId)) {
+            throw new RuleViolationException("patient.merge.same", "Choose two different records");
+        }
+        // Always in the same order, so two people merging at once cannot block each other.
+        jdbc.sql("select id from patient.patient where id in (:ids) order by id for update").param("ids", List.of(keepId, goneId))
+                .query(UUID.class).list();
+        PatientView keep = row(keepId);
+        PatientView gone = row(goneId);
+        requireActive(keep);
+        requireActive(gone);
+        if (keep.version() != cmd.expectedVersion() || gone.version() != cmd.duplicateVersion()) {
+            throw new ConflictException("patient.changed", "Someone else changed one of these patients. Reload and try again.");
+        }
+        boolean sexDiffers = !keep.sex().equals(gone.sex()) && !"UNKNOWN".equals(keep.sex()) && !"UNKNOWN".equals(gone.sex());
+        boolean birthDiffers = keep.birthDate() != null && gone.birthDate() != null && !keep.birthDateEstimated()
+                && !gone.birthDateEstimated() && !keep.birthDate().equals(gone.birthDate());
+        if ((sexDiffers || birthDiffers) && !cmd.confirmDifferences()) {
+            throw new RuleViolationException("patient.merge.differences", "The sex or date of birth is different. Check that this is one person, then confirm");
+        }
+        if (keep.abhaNumber() != null && gone.abhaNumber() != null && !keep.abhaNumber().equals(gone.abhaNumber())) {
+            throw new RuleViolationException("patient.merge.abha", "The two records have different ABHA numbers, so they look like two people");
+        }
+        Map<String, List<UUID>> moved = new java.util.TreeMap<>();
+        movers.forEach(m -> moved.putAll(m.move(goneId, keepId)));
+        moved.put("patient.consent", PatientRecordMover.moveRows(jdbc, "patient.consent", goneId, keepId));
+        moved.values().removeIf(List::isEmpty);
+        jdbc.sql("""
+                insert into patient.merge (tenant_id, from_id, into_id, reason, before_from, before_into, moved, merged_by)
+                select :t, f.id, k.id, :r, to_jsonb(f), to_jsonb(k), :m, :by from patient.patient f, patient.patient k
+                where f.id = :from and k.id = :into
+                """).param("t", actor.tenantId()).param("r", cmd.reason().trim()).param("m", moved.toString()).param("by", actor.userId())
+                .param("from", goneId).param("into", keepId).update();
+        // The ABHA number is unique: free it before the record that stays takes it.
+        jdbc.sql("update patient.patient set status = 'MERGED', merged_into_id = :k, abha_number = null, version = version + 1 where id = :g")
+                .param("k", keepId).param("g", goneId).update();
+        // Older merges into the closed record follow it.
+        jdbc.sql("update patient.patient set merged_into_id = :k where merged_into_id = :g").param("k", keepId).param("g", goneId).update();
+        jdbc.sql("""
+                update patient.patient k set mobile = coalesce(k.mobile, g.mobile), email = coalesce(k.email, g.email),
+                    address_line = coalesce(k.address_line, g.address_line), city = coalesce(k.city, g.city), state = coalesce(k.state, g.state),
+                    pincode = coalesce(k.pincode, g.pincode), abha_number = coalesce(k.abha_number, :abha),
+                    guardian_name = coalesce(k.guardian_name, g.guardian_name),
+                    emergency_contact_name = case when k.emergency_contact_phone is null then g.emergency_contact_name else k.emergency_contact_name end,
+                    emergency_contact_phone = coalesce(k.emergency_contact_phone, g.emergency_contact_phone),
+                    birth_date = case when k.birth_date is null or (k.birth_date_estimated and not g.birth_date_estimated and g.birth_date is not null)
+                                      then g.birth_date else k.birth_date end,
+                    birth_date_estimated = case when k.birth_date is null or (k.birth_date_estimated and not g.birth_date_estimated and g.birth_date is not null)
+                                                then g.birth_date_estimated else k.birth_date_estimated end,
+                    version = k.version + 1
+                from patient.patient g where k.id = :k and g.id = :g
+                """).param("abha", gone.abhaNumber()).param("k", keepId).param("g", goneId).update();
+        Map<String, Integer> counts = new HashMap<>();
+        moved.forEach((table, ids) -> counts.put(table, ids.size()));
+        audit.record(AuditEntry.success(actor, "patient.merge", "patient", keepId, Scope.centre(keep.registeredCentreId()),
+                Map.of("kept", keep.uhid(), "closed", gone.uhid(), "reason", cmd.reason(), "moved", counts)));
+        return row(keepId);
+    }
+
+    private static void requireActive(PatientView p) {
+        if ("MERGED".equals(p.status())) {
+            throw new RuleViolationException("patient.merged", p.uhid() + " was joined into " + p.mergedIntoUhid() + "; open that record");
+        }
+    }
+
+    // ---------------------------------------------------------------- consent
+
+    /** Newest first; the first entry of each kind is the one in force. */
+    @Transactional(readOnly = true)
+    public List<PatientModels.ConsentView> consents(Actor actor, UUID patientId) {
+        access.requireAnywhere(actor, Permission.PATIENT_READ, "patient.consent.list", "patient");
+        return consentRows(patientId);
+    }
+
+    @Transactional
+    public List<PatientModels.ConsentView> recordConsent(Actor actor, UUID patientId, PatientModels.RecordConsent cmd) {
+        access.requireAnywhere(actor, Permission.PATIENT_REGISTER, "patient.consent.record", "patient");
+        PatientView p = row(patientId);
+        requireActive(p);
+        jdbc.sql("""
+                insert into patient.consent (tenant_id, patient_id, kind, granted, method, given_by, recorded_by)
+                values (:t, :p, :k, :g, :m, :gb, :by)""").param("t", actor.tenantId()).param("p", patientId).param("k", cmd.kind())
+                .param("g", cmd.granted()).param("m", cmd.method()).param("gb", blank(cmd.givenBy())).param("by", actor.userId()).update();
+        audit.record(AuditEntry.success(actor, "patient.consent.record", "patient", patientId, Scope.centre(p.registeredCentreId()),
+                Map.of("uhid", p.uhid(), "kind", cmd.kind(), "granted", cmd.granted())));
+        return consentRows(patientId);
+    }
+
+    private List<PatientModels.ConsentView> consentRows(UUID patientId) {
+        return jdbc.sql("""
+                select c.id, c.kind, c.granted, c.method, c.given_by,
+                       (select trim(wp.given_name || ' ' || wp.family_name) from iam.user_account ua join workforce.person wp on wp.id = ua.person_id
+                        where ua.id = c.recorded_by) as recorded_by_name, c.recorded_at
+                from patient.consent c where c.patient_id = :p order by c.recorded_at desc, c.id desc
+                """).param("p", patientId).query(PatientModels.ConsentView.class).list();
+    }
+
     // ---------------------------------------------------------------- queries
 
     @Transactional(readOnly = true)
@@ -152,15 +275,16 @@ public class PatientService implements PatientDirectory {
         int max = limit == null ? 50 : Math.max(1, Math.min(limit, 200));
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) {
-            return jdbc.sql(SELECT + " order by p.created_at desc limit :max").param("max", max).query(PatientView.class).list();
+            return jdbc.sql(SELECT + " where p.status <> 'MERGED' order by p.created_at desc limit :max").param("max", max).query(PatientView.class).list();
         }
         String digits = q.replaceAll("[^0-9]", "");
         return jdbc.sql(SELECT + """
-                 where p.uhid = upper(:q)
+                 where p.status <> 'MERGED' and (p.uhid = upper(:q)
+                    or p.id in (select m.merged_into_id from patient.patient m where m.uhid = upper(:q))
                     or lower(p.given_name || ' ' || p.family_name) like :name
                     or lower(p.family_name) like :name
                     or (length(:digits) >= 4 and regexp_replace(coalesce(p.mobile, ''), '[^0-9]', '', 'g') like :mobile)
-                    or (length(:digits) >= 4 and p.uhid like :uhidSuffix)
+                    or (length(:digits) >= 4 and p.uhid like :uhidSuffix))
                  order by (p.uhid = upper(:q)) desc, p.given_name, p.family_name limit :max
                 """).param("q", q).param("name", q.toLowerCase() + "%").param("digits", digits)
                 .param("mobile", "%" + digits + "%").param("uhidSuffix", "%" + digits).param("max", max)
@@ -181,10 +305,15 @@ public class PatientService implements PatientDirectory {
     }
 
     private List<String> possibleDuplicates(String given, String family, String mobile, LocalDate birthDate, UUID except) {
+        return jdbc.sql("select uhid || ' ' || trim(given_name || ' ' || family_name) from patient.patient where id in (:ids) order by created_at")
+                .param("ids", orNobody(duplicateIds(given, family, mobile, birthDate, except))).query(String.class).list();
+    }
+
+    private List<UUID> duplicateIds(String given, String family, String mobile, LocalDate birthDate, UUID except) {
         String digits = mobile == null ? "" : mobile.replaceAll("[^0-9]", "");
         return jdbc.sql("""
-                select uhid || ' ' || trim(given_name || ' ' || family_name) from patient.patient
-                where (cast(:except as uuid) is null or id <> cast(:except as uuid)) and (
+                select id from patient.patient
+                where status <> 'MERGED' and (cast(:except as uuid) is null or id <> cast(:except as uuid)) and (
                     (length(:digits) >= 6 and regexp_replace(coalesce(mobile, ''), '[^0-9]', '', 'g') = :digits
                         and lower(given_name) = lower(:given))
                     or (cast(:birth as date) is not null and birth_date = cast(:birth as date) and lower(given_name) = lower(:given)
@@ -192,7 +321,7 @@ public class PatientService implements PatientDirectory {
                 limit 5
                 """).param("except", except).param("digits", digits).param("given", given.trim())
                 .param("family", family == null ? "" : family.trim()).param("birth", birthDate)
-                .query(String.class).list();
+                .query(UUID.class).list();
     }
 
     private static LocalDate birthDate(LocalDate birthDate, Integer ageYears) {
