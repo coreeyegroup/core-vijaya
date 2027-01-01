@@ -8,7 +8,7 @@ src="$1"; here="$src/.github/scripts"; state="$HOME/state.json"
 step() { printf '\n######## %s (%ss)\n' "$*" "$SECONDS"; }
 fail() { echo "INSTALLATION TEST FAILED: $*" >&2; exit 1; }
 has() { [[ "$1" == *"$2"* ]] || fail "expected '$2' in: $1"; }
-trap 'rc=$?; if [ $rc -ne 0 ]; then for i in core-vijaya core-vijaya-live; do [ -x ~/$i/repo/ops/cn ] || continue; echo "==== $i"; ~/$i/repo/ops/cn ps -a; for s in backend keycloak gateway postgres; do ~/$i/repo/ops/cn logs --no-color --tail 25 $s 2>&1 | cut -c1-600; done; done; sudo journalctl -u caddy --no-pager | tail -15 | cut -c1-300; fi' EXIT
+trap 'rc=$?; if [ $rc -ne 0 ]; then for i in core-vijaya core-vijaya-live; do [ -x ~/$i/repo/ops/cn ] || continue; echo "==== $i"; ~/$i/repo/ops/cn ps -a; for s in backend keycloak gateway postgres; do ~/$i/repo/ops/cn logs --no-color --tail 8 $s 2>&1 | cut -c1-600; done; done; sudo journalctl -u caddy --no-pager | tail -15 | cut -c1-300; fi' EXIT
 staff() { python3 "$here/staff.py" "$state" "$@"; }
 # login id and one-time password from a login file: line that contains a text
 first() { awk -v t="$2" 'index($0, t) {print $1, $2; exit}' "$1"; }
@@ -63,7 +63,9 @@ has "$(cat /tmp/files.txt)" core_vijaya.dump; has "$(cat /tmp/files.txt)" secret
 
 step "Restore: what came after the backup is gone, logins still work"
 staff $live "$dev" patient After
-if printf 'RESTORE\n' | "$L/restore.sh" "$(find ~/core-vijaya/backups ~/core-vijaya-live/nothing -maxdepth 1 -name '20*Z' 2>/dev/null | head -1)"; then fail "test data must not go into the live system"; fi
+"$T/backup.sh" | tail -1; other=(~/core-vijaya/backups/20*Z)
+if printf 'RESTORE\n' | "$L/restore.sh" "${other[0]}" > /tmp/mix.txt 2>&1; then fail "test data must not go into the live system"; fi
+has "$(cat /tmp/mix.txt)" "never mixed"
 printf 'RESTORE\n' | "$L/restore.sh" "$(sed -n 's/^  \(.*20.*Z\)$/\1/p' /tmp/fetched.txt | head -1)" | tee /tmp/restore.txt
 has "$(cat /tmp/restore.txt)" "Restored: 1 patients"
 has "$(staff $live "$dev" me)" "demo=false"

@@ -37,7 +37,8 @@ cn_set() {
 cn_mark() { mkdir -p "$CN_STATE"; date +%s > "$CN_STATE/$1"; }
 # Hours since a cn_mark, or nothing if it never happened.
 cn_age_hours() { [ -s "$CN_STATE/$1" ] && echo $(( ( $(date +%s) - $(cat "$CN_STATE/$1") ) / 3600 )) || true; }
-cn_sql() { "$CN_REPO/ops/cn" exec -T postgres psql -U postgres -d "$1" -v ON_ERROR_STOP=1 -At -c "$2"; }
+# No standard input: docker would take the answer to the next question.
+cn_sql() { "$CN_REPO/ops/cn" exec -T postgres psql -U postgres -d "$1" -v ON_ERROR_STOP=1 -At -c "$2" </dev/null; }
 cn_latest_backup() { find "$CN_BACKUPS" -mindepth 1 -maxdepth 1 -type d -name '20*Z' 2>/dev/null | sort | tail -1; }
 # "-e KEY=value" options in the array CN_ENV_OPTIONS for every line of a settings file (names only from our own files).
 cn_env_options() {
