@@ -14,3 +14,4 @@ One file per decision. A new library, infrastructure component or pattern needs 
 - [ADR-0010](0010-demonstration-data.md): Demonstration data separated from production onboarding
 - [ADR-0016](0016-own-server-and-ip-address.md): Own repository and server; IP address until a domain exists
 - [ADR-0017](0017-vijaya-organisation.md): Vijaya Eye Clinic as its own organisation, with a full-access developer login
+- [ADR-0018](0018-profiles-and-update-command.md): Staff profiles, branch details and the update command

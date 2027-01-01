@@ -8,7 +8,7 @@ Vijaya Eye Clinic > Karnataka > Bengaluru > two branches: **VJN** Vijayanagar, *
 It is a separate organisation (tenant `vijaya`). The demonstration group is not changed. One patient ID across both
 branches; each branch has its own price list, bill numbers, staff and day close.
 
-Departments: Management, Reception, Optometry, Doctor consultation, Counselling, Accounts. Operation theatre: VJN only for now.
+Departments: Management, Reception, Optometry, Doctor consultation, Counselling, Accounts. Operation theatre: both branches.
 Licensed modules: eye care and billing. All others stay installed and can be switched on with `ops/tenant.sh`.
 
 ## Logins
@@ -27,8 +27,8 @@ access, discount or day close.
 
 ## Assumptions to confirm
 
-1. Surgery is done at Vijayanagar only.
-2. The administrator and the owner do not see clinical notes.
+1. Surgery: answered, available at both branches (PHASE-2.md).
+2. Medical notes for the administrator: answered, an option per person and branch (PHASE-2.md).
 3. The registered company name, Nagadevanahalli's address and timings, staff numbers and real prices are not known yet; sample values are used.
 4. Real data is never entered here: `ops/demo-reset.sh` erases every organisation on a demonstration server.
 

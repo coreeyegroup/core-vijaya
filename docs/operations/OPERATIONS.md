@@ -2,6 +2,17 @@
 
 All commands run as the server user (`coreneha`, uid 1000) from `~/core-vijaya/repo`. Commands marked **sudo** change the host.
 
+
+## Updating (the normal way)
+
+```bash
+sudo ln -sf ~/core-vijaya/repo/ops/core-vijaya /usr/local/bin/core-vijaya   # once
+core-vijaya check     # is there an update, and what does it change
+core-vijaya update    # backup, download, build, restart, check
+```
+
+A failed build changes nothing. If a service does not start after the build, read `core-vijaya logs backend`.
+
 ## 1. Services and addresses
 
 | Service | Container | Reachable at | Notes |

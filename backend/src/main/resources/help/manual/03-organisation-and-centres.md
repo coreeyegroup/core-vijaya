@@ -62,7 +62,7 @@ Open a centre from **Centres**. It has tabs:
 
 - **Departments**: what the centre runs. **Enable department** adds a library department, with an optional **Local name** (what staff at that centre call it) and an **Effective from** date. **Show retired** shows departments that were closed.
 - **Positions established**: the jobs created at this centre (see [People and positions](/help/manual/people-and-positions)).
-- **Details**: code, type, location, legal entity, status.
+- **Details**: name, address, phones, timings, GSTIN and whether it is the main branch. **Edit details** needs `org.centre.configure` at the centre. Bills show these details.
 
 ## Retiring a department
 
