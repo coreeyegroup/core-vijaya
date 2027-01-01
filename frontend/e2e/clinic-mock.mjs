@@ -129,8 +129,8 @@ const dxOrders = [
     results: [{ parameterId: id(9101), code: 'GLU', name: 'Glucose, fasting', unit: 'mg/dL', loincCode: '1558-6', valueNumeric: 168, flag: 'H', reference: '70 – 100' }] }),
   dxBase(9002, 1, 'LAB', 'Random blood sugar', 'RESULTED', { testCode: 'RBS', hasCritical: true, results: [{ parameterId: id(9102), code: 'GLU', name: 'Glucose, random', unit: 'mg/dL', valueNumeric: 462, flag: 'HH', reference: '70 – 140' }] }),
   dxBase(9003, 2, 'LAB', 'Urine routine examination', 'ORDERED', { testCode: 'URINE' }),
-  dxBase(9004, 0, 'IMAGING', 'Chest X-ray PA (pre-operative)', 'VERIFIED', { testCode: 'CXR', modality: 'DX', released: true, studyInstanceUid: '2.25.1234', viewerUrl: '/core-neha/api/pacs/ohif/viewer?StudyInstanceUIDs=2.25.1234', findings: 'Lung fields are clear.', impression: 'Normal chest radiograph.', reportedByName: 'Harish Bhat', verifiedByName: 'Harish Bhat', verifiedAt: ago(10) }),
-  dxBase(9005, 1, 'IMAGING', 'OCT macula', 'ACQUIRED', { testCode: 'OCTMAC', modality: 'OPT', studyInstanceUid: '2.25.5678', imageCount: 6, viewerUrl: '/core-neha/api/pacs/ohif/viewer?StudyInstanceUIDs=2.25.5678', performedByName: 'Vinod Gowda', performedAt: ago(40) }),
+  dxBase(9004, 0, 'IMAGING', 'Chest X-ray PA (pre-operative)', 'VERIFIED', { testCode: 'CXR', modality: 'DX', released: true, studyInstanceUid: '2.25.1234', viewerUrl: '/core-vijaya/api/pacs/ohif/viewer?StudyInstanceUIDs=2.25.1234', findings: 'Lung fields are clear.', impression: 'Normal chest radiograph.', reportedByName: 'Harish Bhat', verifiedByName: 'Harish Bhat', verifiedAt: ago(10) }),
+  dxBase(9005, 1, 'IMAGING', 'OCT macula', 'ACQUIRED', { testCode: 'OCTMAC', modality: 'OPT', studyInstanceUid: '2.25.5678', imageCount: 6, viewerUrl: '/core-vijaya/api/pacs/ohif/viewer?StudyInstanceUIDs=2.25.5678', performedByName: 'Vinod Gowda', performedAt: ago(40) }),
 ];
 
 export function diagnosticsRoute(method, path, query) {

@@ -6,12 +6,12 @@ set -eu
 read_secret() {
   v=""
   IFS= read -r v < "/run/secrets/$1" || true
-  [ -n "$v" ] || { echo "core-neha: secret $1 is missing or empty" >&2; exit 1; }
+  [ -n "$v" ] || { echo "core-vijaya: secret $1 is missing or empty" >&2; exit 1; }
   printf '%s' "$v"
 }
 POSTGRES_PASSWORD="$(read_secret pg_superuser_password)"
-CN_OWNER_PASSWORD="$(read_secret core_neha_owner_password)"
-CN_APP_PASSWORD="$(read_secret core_neha_app_password)"
+CN_OWNER_PASSWORD="$(read_secret core_vijaya_owner_password)"
+CN_APP_PASSWORD="$(read_secret core_vijaya_app_password)"
 KC_DB_PASSWORD="$(read_secret keycloak_db_password)"
 export POSTGRES_PASSWORD CN_OWNER_PASSWORD CN_APP_PASSWORD KC_DB_PASSWORD
 exec docker-entrypoint.sh "$@"

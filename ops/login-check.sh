@@ -6,7 +6,7 @@ set -uo pipefail
 . "$(dirname "$(readlink -f "$0")")/lib.sh"
 cn_load_env
 cn="$CN_REPO/ops/cn"
-U="$CORE_NEHA_PUBLIC_BASE_URL"
+U="$CORE_VIJAYA_PUBLIC_BASE_URL"
 jar="$(mktemp)"; trap 'rm -f "$jar"' EXIT
 sql() { "$cn" exec -T postgres psql -U postgres -At -F ' | ' -d "$1" -c "$2" 2>&1; }
 
@@ -28,14 +28,14 @@ fi
 echo "  staff app page     -> $(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$U/staff/")"
 echo "  website page       -> $(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$U/")"
 
-echo "== application accounts (database core_neha)"
-sql core_neha "select code, name from org.tenant order by created_at"
-sql core_neha "select 'accounts: ' || count(*) || ', active: ' || count(*) filter (where status='ACTIVE') || ', linked to a login: ' || (select count(*) from iam.login_identity) from iam.user_account"
-sql core_neha "select u.username, u.status, coalesce(p.employee_no,''), p.given_name || ' ' || p.family_name, case when li.subject is null then 'NOT LINKED' else 'linked' end from iam.user_account u join workforce.person p on p.id = u.person_id left join iam.login_identity li on li.user_id = u.id order by u.username limit 8"
+echo "== application accounts (database core_vijaya)"
+sql core_vijaya "select code, name from org.tenant order by created_at"
+sql core_vijaya "select 'accounts: ' || count(*) || ', active: ' || count(*) filter (where status='ACTIVE') || ', linked to a login: ' || (select count(*) from iam.login_identity) from iam.user_account"
+sql core_vijaya "select u.username, u.status, coalesce(p.employee_no,''), p.given_name || ' ' || p.family_name, case when li.subject is null then 'NOT LINKED' else 'linked' end from iam.user_account u join workforce.person p on p.id = u.person_id left join iam.login_identity li on li.user_id = u.id order by u.username limit 8"
 
-echo "== sign-in accounts (database keycloak, realm core-neha)"
-sql keycloak "select 'users: ' || count(*) || ', enabled: ' || count(*) filter (where ue.enabled) from user_entity ue join realm r on r.id = ue.realm_id where r.name = 'core-neha' and ue.service_account_client_link is null"
-sql keycloak "select ue.username, ue.enabled, coalesce(string_agg(ra.required_action, ','), '') from user_entity ue join realm r on r.id = ue.realm_id left join user_required_action ra on ra.user_id = ue.id where r.name = 'core-neha' and ue.service_account_client_link is null group by ue.username, ue.enabled order by ue.username limit 8"
+echo "== sign-in accounts (database keycloak, realm core-vijaya)"
+sql keycloak "select 'users: ' || count(*) || ', enabled: ' || count(*) filter (where ue.enabled) from user_entity ue join realm r on r.id = ue.realm_id where r.name = 'core-vijaya' and ue.service_account_client_link is null"
+sql keycloak "select ue.username, ue.enabled, coalesce(string_agg(ra.required_action, ','), '') from user_entity ue join realm r on r.id = ue.realm_id left join user_required_action ra on ra.user_id = ue.id where r.name = 'core-vijaya' and ue.service_account_client_link is null group by ue.username, ue.enabled order by ue.username limit 8"
 
 echo "== newest credentials files (names only)"
 ls -lt "$CN_SECRETS/onboarding" 2>/dev/null | sed -n '2,5p' | awk '{print "  " $6, $7, $8, $9}'

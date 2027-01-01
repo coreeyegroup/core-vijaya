@@ -2,7 +2,7 @@ import { Chip, Stack } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 
-import * as api from '../api/generated/core-neha';
+import * as api from '../api/generated/core-vijaya';
 import { DataTable } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';
 import { StatusChip } from '../components/StatusChip';

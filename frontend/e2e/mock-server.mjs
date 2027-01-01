@@ -1,4 +1,4 @@
-// Serves the built staff application at /core-neha/ with a mock API (synthetic data,
+// Serves the built staff application at /core-vijaya/ with a mock API (synthetic data,
 // same shapes as the backend contract). Used for browser checks and Playwright tests.
 //   node e2e/mock-server.mjs [port] [--signed-out]
 import { createServer } from 'node:http';
@@ -103,7 +103,7 @@ const routes = {
   'GET /v1/licence': () => ({ tenantName: 'Neha Health Group (demonstration)', licenceNo: 'LIC-DEMO', licenseeName: 'Neha Health Group (demonstration)', plan: 'DEMO', validFrom: '2026-11-01', current: true, status: 'ACTIVE', modules: ['BILLING', 'EYE_CARE', 'INVENTORY', 'LABORATORY', 'OPTICAL', 'OPTICAL_LAB', 'PHARMACY', 'RADIOLOGY'], centres: 21, maxCentres: 25 }),
   'GET /v1/legal-entities': () => [{ id: id(31), code: 'HOSP', name: 'Neha Hospitals Pvt Ltd (demo)', status: 'ACTIVE', version: 0 }],
   'GET /v1/positions': () => [{ id: id(41), code: 'OPTOMETRIST', title: 'Optometrist', category: 'ALLIED_HEALTH', status: 'ACTIVE', version: 0 }],
-  'GET /v1/people': () => [{ id: id(601), givenName: 'Kiran', familyName: 'Reddy', email: 'kiran@demo.core-neha.invalid', demo: true, status: 'ACTIVE', version: 0 }],
+  'GET /v1/people': () => [{ id: id(601), givenName: 'Kiran', familyName: 'Reddy', email: 'kiran@demo.core-vijaya.invalid', demo: true, status: 'ACTIVE', version: 0 }],
   'GET /v1/users': () => [user],
   'GET /v1/roles': () => roles,
   'GET /v1/approvals': () => pending,
@@ -139,10 +139,10 @@ function dynamic(method, path) {
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml' };
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  if (url.pathname === '/core-neha/api/logout') { signedIn = false; res.writeHead(302, { Location: '/core-neha/staff/signed-out' }); return res.end(); }
-  if (url.pathname === '/core-neha/api/oauth2/authorization/keycloak') { signedIn = true; res.writeHead(302, { Location: '/core-neha/staff/' }); return res.end(); }
-  if (url.pathname.startsWith('/core-neha/api/')) {
-    const path = url.pathname.replace('/core-neha/api', '');
+  if (url.pathname === '/core-vijaya/api/logout') { signedIn = false; res.writeHead(302, { Location: '/core-vijaya/staff/signed-out' }); return res.end(); }
+  if (url.pathname === '/core-vijaya/api/oauth2/authorization/keycloak') { signedIn = true; res.writeHead(302, { Location: '/core-vijaya/staff/' }); return res.end(); }
+  if (url.pathname.startsWith('/core-vijaya/api/')) {
+    const path = url.pathname.replace('/core-vijaya/api', '');
     if (!signedIn) { res.writeHead(401, { 'Content-Type': 'application/problem+json' }); return res.end('{"status":401}'); }
     // A test can also choose the persona per browser with a mock_persona cookie.
     const who = /(?:^|; )mock_persona=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? persona;
@@ -153,11 +153,11 @@ createServer(async (req, res) => {
       : diagnosticsRoute(req.method, path, url.searchParams) ?? supplyRoute(req.method, path, url.searchParams) ?? clinicRoute(req.method, path, url.searchParams) ?? routes[`${req.method} ${path}`]?.() ?? dynamic(req.method, path);
     if (body === undefined) { res.writeHead(404); return res.end('{"status":404,"code":"not-found","detail":"Not found"}'); }
     const status = body.__status ?? 200;
-    res.writeHead(status, { 'Content-Type': 'application/json', 'Set-Cookie': 'XSRF-TOKEN=mock-token; Path=/core-neha' });
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Set-Cookie': 'XSRF-TOKEN=mock-token; Path=/core-vijaya' });
     return res.end(JSON.stringify(body));
   }
-  if (url.pathname.startsWith('/core-neha/staff')) {
-    const file = url.pathname.replace(/^\/core-neha\/staff\/?/, '') || 'index.html';
+  if (url.pathname.startsWith('/core-vijaya/staff')) {
+    const file = url.pathname.replace(/^\/core-vijaya\/staff\/?/, '') || 'index.html';
     try {
       const data = await readFile(join(dist, file));
       res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' });
@@ -168,7 +168,7 @@ createServer(async (req, res) => {
     }
   }
   // Public website (static), like the gateway: <name> serves <name>.html.
-  let file = url.pathname.replace(/^\/core-neha\/?/, '') || 'index.html';
+  let file = url.pathname.replace(/^\/core-vijaya\/?/, '') || 'index.html';
   for (const candidate of [file, `${file}.html`]) {
     try {
       const data = await readFile(join(website, candidate));
@@ -178,4 +178,4 @@ createServer(async (req, res) => {
   }
   res.writeHead(404, { 'Content-Type': 'text/html' });
   res.end(await readFile(join(website, '404.html')));
-}).listen(port, () => console.log(`mock website on http://localhost:${port}/core-neha/ and staff app on /core-neha/staff/`));
+}).listen(port, () => console.log(`mock website on http://localhost:${port}/core-vijaya/ and staff app on /core-vijaya/staff/`));

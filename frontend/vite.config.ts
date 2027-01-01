@@ -1,8 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-// The base path is the public path prefix (ADR-0004); set at build time from CORE_NEHA_BASE_PATH.
-const basePath = (process.env.CORE_NEHA_BASE_PATH ?? '/core-neha').replace(/\/$/, '');
+// The base path is the public path prefix (ADR-0004); set at build time from CORE_VIJAYA_BASE_PATH.
+const basePath = (process.env.CORE_VIJAYA_BASE_PATH ?? '/core-vijaya').replace(/\/$/, '');
 
 // The staff application lives at <base>/staff/; the public website is served at <base>/.
 export default defineConfig({

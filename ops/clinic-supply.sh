@@ -6,6 +6,6 @@
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/lib.sh"
 cn_load_env
-[ "$CORE_NEHA_ENVIRONMENT" = demo ] || { echo "refused: CORE_NEHA_ENVIRONMENT is '$CORE_NEHA_ENVIRONMENT', not demo" >&2; exit 1; }
+[ "$CORE_VIJAYA_ENVIRONMENT" = demo ] || { echo "refused: CORE_VIJAYA_ENVIRONMENT is '$CORE_VIJAYA_ENVIRONMENT', not demo" >&2; exit 1; }
 "$CN_REPO/ops/cn" run --rm --no-deps \
-  -e CORE_NEHA_COMMAND=clinic-supply -e SPRING_MAIN_WEB_APPLICATION_TYPE=none backend
+  -e CORE_VIJAYA_COMMAND=clinic-supply -e SPRING_MAIN_WEB_APPLICATION_TYPE=none backend

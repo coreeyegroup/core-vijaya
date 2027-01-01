@@ -107,7 +107,7 @@ export function AppShell() {
             </IconButton>
           )}
           <Typography variant="h3" component="div" sx={{ whiteSpace: 'nowrap' }}>
-            core-neha
+            core-vijaya
           </Typography>
           {me.demoTenant && (
             <Tooltip title="Synthetic demonstration data only. Do not enter real patient or staff information.">

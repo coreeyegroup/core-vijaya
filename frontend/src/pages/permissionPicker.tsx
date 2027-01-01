@@ -1,6 +1,6 @@
 import { Box, Checkbox, FormControlLabel, Paper, Typography } from '@mui/material';
 
-import type { PermissionView } from '../api/generated/core-neha';
+import type { PermissionView } from '../api/generated/core-vijaya';
 
 /** Permissions grouped by module, as checkboxes. Tenant-only permissions are labelled. */
 export function PermissionPicker({ catalogue, value, onChange }: { catalogue: PermissionView[]; value: Set<string>; onChange: (v: Set<string>) => void }) {

@@ -23,19 +23,19 @@ case "$cmd" in
   list) command=tenant-list ;;
   licence|suspend|activate)
     [ $# -ge 1 ] || usage
-    envs+=(-e "CORE_NEHA_TENANT_CODE=$1"); shift
+    envs+=(-e "CORE_VIJAYA_TENANT_CODE=$1"); shift
     command="tenant-$cmd"
     while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || usage
       case "$1" in
-        --reason) envs+=(-e "CORE_NEHA_REASON=$2") ;;
-        --no) envs+=(-e "CORE_NEHA_LICENCE_NO=$2") ;;
-        --licensee) envs+=(-e "CORE_NEHA_LICENSEE=$2") ;;
-        --plan) envs+=(-e "CORE_NEHA_LICENCE_PLAN=$2") ;;
-        --from) envs+=(-e "CORE_NEHA_LICENCE_VALID_FROM=$2") ;;
-        --to) envs+=(-e "CORE_NEHA_LICENCE_VALID_TO=$2") ;;
-        --max-centres) envs+=(-e "CORE_NEHA_LICENCE_MAX_CENTRES=$2") ;;
-        --modules) envs+=(-e "CORE_NEHA_LICENCE_MODULES=$2") ;;
+        --reason) envs+=(-e "CORE_VIJAYA_REASON=$2") ;;
+        --no) envs+=(-e "CORE_VIJAYA_LICENCE_NO=$2") ;;
+        --licensee) envs+=(-e "CORE_VIJAYA_LICENSEE=$2") ;;
+        --plan) envs+=(-e "CORE_VIJAYA_LICENCE_PLAN=$2") ;;
+        --from) envs+=(-e "CORE_VIJAYA_LICENCE_VALID_FROM=$2") ;;
+        --to) envs+=(-e "CORE_VIJAYA_LICENCE_VALID_TO=$2") ;;
+        --max-centres) envs+=(-e "CORE_VIJAYA_LICENCE_MAX_CENTRES=$2") ;;
+        --modules) envs+=(-e "CORE_VIJAYA_LICENCE_MODULES=$2") ;;
         *) usage ;;
       esac
       shift 2
@@ -43,5 +43,5 @@ case "$cmd" in
   *) usage ;;
 esac
 
-"$CN_REPO/ops/cn" run --rm --no-deps -e CORE_NEHA_COMMAND="$command" -e SPRING_MAIN_WEB_APPLICATION_TYPE=none \
+"$CN_REPO/ops/cn" run --rm --no-deps -e CORE_VIJAYA_COMMAND="$command" -e SPRING_MAIN_WEB_APPLICATION_TYPE=none \
   -e LOGGING_LEVEL_ROOT=WARN "${envs[@]}" backend

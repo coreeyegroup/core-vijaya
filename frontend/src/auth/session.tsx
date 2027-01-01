@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import { me as fetchMe, type Me } from '../api/generated/core-neha';
+import { me as fetchMe, type Me } from '../api/generated/core-vijaya';
 import { ApiError } from '../api/http';
 
 export interface Session {
@@ -16,7 +16,7 @@ export interface Session {
 }
 
 const SessionContext = createContext<Session | undefined>(undefined);
-const CENTRE_KEY = 'core-neha.centre';
+const CENTRE_KEY = 'core-vijaya.centre';
 
 function storedCentre(): string | undefined {
   try {

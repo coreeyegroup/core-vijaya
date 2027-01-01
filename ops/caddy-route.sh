@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds or removes the core-neha route in the existing Caddyfile, safely:
+# Adds or removes the core-vijaya route in the existing Caddyfile, safely:
 # backup -> edit only between markers -> caddy validate -> reload -> verify.
 # Restores the backup automatically if validation or verification fails.
 #   ops/caddy-route.sh add | remove | show
@@ -8,23 +8,23 @@ set -euo pipefail
 cn_load_env
 CF=/etc/caddy/Caddyfile
 action="${1:-show}"
-host="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname)' "$CORE_NEHA_PUBLIC_BASE_URL")"
+host="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname)' "$CORE_VIJAYA_PUBLIC_BASE_URL")"
 pub() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$1"; }
 
-if [ "$action" = show ]; then grep -n -A6 '# CORE NEHA BEGIN' "$CF" || echo "no core-neha route in $CF"; exit 0; fi
+if [ "$action" = show ]; then grep -n -A6 '# CORE VIJAYA BEGIN' "$CF" || echo "no core-vijaya route in $CF"; exit 0; fi
 
 tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
-python3 - "$CF" "$tmp" "$action" "$host" "$CORE_NEHA_BASE_PATH" "$CORE_NEHA_HTTP_PORT" "$CN_REPO/deploy/caddy/core-neha.caddy" <<'PY'
+python3 - "$CF" "$tmp" "$action" "$host" "$CORE_VIJAYA_BASE_PATH" "$CORE_VIJAYA_HTTP_PORT" "$CN_REPO/deploy/caddy/core-vijaya.caddy" <<'PY'
 import re, sys
 src, dst, action, host, base, port, snippet_file = sys.argv[1:]
 lines = open(src).read().splitlines(keepends=True)
-begin = [i for i, l in enumerate(lines) if "# CORE NEHA BEGIN" in l]
-end = [i for i, l in enumerate(lines) if "# CORE NEHA END" in l]
+begin = [i for i, l in enumerate(lines) if "# CORE VIJAYA BEGIN" in l]
+end = [i for i, l in enumerate(lines) if "# CORE VIJAYA END" in l]
 if action == "remove":
-    if not begin: sys.exit("no core-neha route present; nothing to remove")
+    if not begin: sys.exit("no core-vijaya route present; nothing to remove")
     out = lines[:begin[0]] + lines[end[0] + 1:]
 elif action == "add":
-    if begin: sys.exit("core-neha route already present; nothing to add")
+    if begin: sys.exit("core-vijaya route already present; nothing to add")
     site = next((i for i, l in enumerate(lines)
                  if not l.lstrip().startswith("#") and re.search(r"(^|[\s,])" + re.escape(host) + r"(:443)?\s*(,[^{]*)?\{\s*$", l)), None)
     if site is None: sys.exit("site block for %s not found" % host)
@@ -44,11 +44,11 @@ open(dst, "w").write("".join(out))
 PY
 
 if [ "$action" = add ]; then
-  curl -fsS --max-time 5 "http://127.0.0.1:$CORE_NEHA_HTTP_PORT/__gateway_health" >/dev/null \
-    || { echo "gateway is not healthy on 127.0.0.1:$CORE_NEHA_HTTP_PORT; not adding the route" >&2; exit 1; }
+  curl -fsS --max-time 5 "http://127.0.0.1:$CORE_VIJAYA_HTTP_PORT/__gateway_health" >/dev/null \
+    || { echo "gateway is not healthy on 127.0.0.1:$CORE_VIJAYA_HTTP_PORT; not adding the route" >&2; exit 1; }
 fi
 before_root="$(pub "https://$host/")"
-bak="$CF.before-core-neha-$action.$(date +%Y%m%d%H%M%S)"
+bak="$CF.before-core-vijaya-$action.$(date +%Y%m%d%H%M%S)"
 sudo cp -a "$CF" "$bak"; cn_log "backup: $bak"
 echo "== change"; diff -u "$CF" "$tmp" || true
 sudo install -m 644 -o root -g root "$tmp" "$CF"
@@ -60,9 +60,9 @@ after_root="$(pub "https://$host/")"
 [ "$after_root" = "$before_root" ] || { echo "https://$host/ changed from $before_root to $after_root" >&2; restore; }
 cn_log "https://$host/ unchanged ($after_root)"
 if [ "$action" = add ]; then
-  got="$(pub "$CORE_NEHA_PUBLIC_BASE_URL/")"
-  [ "$got" = 200 ] || { echo "$CORE_NEHA_PUBLIC_BASE_URL/ returned $got" >&2; restore; }
-  cn_log "$CORE_NEHA_PUBLIC_BASE_URL/ -> $got"
-  cn_log "OIDC issuer check: $(pub "$CORE_NEHA_PUBLIC_BASE_URL/auth/realms/core-neha/.well-known/openid-configuration")  admin blocked: $(pub "$CORE_NEHA_PUBLIC_BASE_URL/auth/admin/")"
+  got="$(pub "$CORE_VIJAYA_PUBLIC_BASE_URL/")"
+  [ "$got" = 200 ] || { echo "$CORE_VIJAYA_PUBLIC_BASE_URL/ returned $got" >&2; restore; }
+  cn_log "$CORE_VIJAYA_PUBLIC_BASE_URL/ -> $got"
+  cn_log "OIDC issuer check: $(pub "$CORE_VIJAYA_PUBLIC_BASE_URL/auth/realms/core-vijaya/.well-known/openid-configuration")  admin blocked: $(pub "$CORE_VIJAYA_PUBLIC_BASE_URL/auth/admin/")"
 fi
 cn_log "caddy route $action complete"

@@ -308,7 +308,7 @@ CREATE INDEX audit_event_actor_ix ON audit.audit_event (tenant_id, actor_user_id
 
 ------------------------------------------------------------------------------
 -- Row-level security on tenant_id (ADR-0007). The owner role bypasses RLS;
--- the runtime role core_neha_app does not.
+-- the runtime role core_vijaya_app does not.
 ------------------------------------------------------------------------------
 DO $$
 DECLARE t TEXT;

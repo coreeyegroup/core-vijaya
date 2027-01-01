@@ -21,7 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 
-import * as api from '../../api/generated/core-neha';
+import * as api from '../../api/generated/core-vijaya';
 import { useAction } from '../../api/useAction';
 import { useSession } from '../../auth/session';
 import { PageHeader } from '../../components/PageHeader';

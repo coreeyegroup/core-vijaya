@@ -4,7 +4,7 @@
 
 ## Conventions
 
-- Base path: `/core-neha/api`, all business endpoints under `/v1`. JSON in and out; empty fields are omitted.
+- Base path: `/core-vijaya/api`, all business endpoints under `/v1`. JSON in and out; empty fields are omitted.
 - Authentication by session cookie; mutating requests need the `X-XSRF-TOKEN` header.
 - Collection endpoints that belong to a centre are `/v1/centres/{centreId}/…`; the centre is the access scope.
 - Updates send `expectedVersion`; a stale version returns **409**.
@@ -12,7 +12,7 @@
 
 ```
 HTTP/1.1 422
-{ "type": "urn:core-neha:problem:billing.discount.self-approval",
+{ "type": "urn:core-vijaya:problem:billing.discount.self-approval",
   "title": "Unprocessable Entity", "status": 422,
   "detail": "You cannot decide a discount you requested",
   "code": "billing.discount.self-approval", "requestId": "…" }
@@ -38,7 +38,7 @@ HTTP/1.1 422
 
 ## Organisation
 
-| Method | Path (under /core-neha/api/v1) | Client function |
+| Method | Path (under /core-vijaya/api/v1) | Client function |
 |---|---|---|
 | GET | `/centres` | `centres` |
 | POST | `/centres` | `createCentre` |
@@ -58,7 +58,7 @@ HTTP/1.1 422
 
 ## Workforce
 
-| Method | Path (under /core-neha/api/v1) | Client function |
+| Method | Path (under /core-vijaya/api/v1) | Client function |
 |---|---|---|
 | GET | `/centres/{centreId}/establishments` | `establishments` |
 | POST | `/centres/{centreId}/establishments` | `establish` |
@@ -72,7 +72,7 @@ HTTP/1.1 422
 
 ## Identity and access
 
-| Method | Path (under /core-neha/api/v1) | Client function |
+| Method | Path (under /core-vijaya/api/v1) | Client function |
 |---|---|---|
 | GET | `/approvals` | `pending` |
 | POST | `/assignments` | `request` |
@@ -104,13 +104,13 @@ HTTP/1.1 422
 
 ## Audit
 
-| Method | Path (under /core-neha/api/v1) | Client function |
+| Method | Path (under /core-vijaya/api/v1) | Client function |
 |---|---|---|
 | GET | `/audit-events` | `search` |
 
 ## Patients
 
-| Method | Path (under /core-neha/api/v1) | Client function |
+| Method | Path (under /core-vijaya/api/v1) | Client function |
 |---|---|---|
 | GET | `/patients` | `searchPatients` |
 | POST | `/patients` | `registerPatient` |
@@ -119,7 +119,7 @@ HTTP/1.1 422
 
 ## Eye care
 
-| Method | Path (under /core-neha/api/v1) | Client function |
+| Method | Path (under /core-vijaya/api/v1) | Client function |
 |---|---|---|
 | POST | `/appointments/{appointmentId}/cancel` | `cancelAppointment` |
 | POST | `/appointments/{appointmentId}/check-in` | `checkInAppointment` |
@@ -146,7 +146,7 @@ HTTP/1.1 422
 
 ## Billing and accounts
 
-| Method | Path (under /core-neha/api/v1) | Client function |
+| Method | Path (under /core-vijaya/api/v1) | Client function |
 |---|---|---|
 | GET | `/bills/{billId}` | `bill` |
 | POST | `/bills/{billId}/cancel` | `cancelBill` |

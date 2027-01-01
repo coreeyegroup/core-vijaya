@@ -5,7 +5,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
-import { helpLibrary, type HelpLibrary } from '../api/generated/core-neha';
+import { helpLibrary, type HelpLibrary } from '../api/generated/core-vijaya';
 import type { ApiError } from '../api/http';
 
 export type BookId = 'manual' | 'developer';

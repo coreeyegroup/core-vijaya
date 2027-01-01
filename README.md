@@ -1,8 +1,8 @@
-# core-neha
+# core-vijaya
 
 Hospital management platform for a multi-centre group. This repository holds the permanent product: source, deployment, operations and decision records.
 
-> **Demonstration environment.** The current deployment at `https://coreeye.in/core-neha` holds synthetic data only (ADR-0004, ADR-0010).
+> **Demonstration environment.** The deployment holds synthetic data only (ADR-0010, ADR-0016).
 
 ## Status
 
@@ -16,9 +16,9 @@ Hospital management platform for a multi-centre group. This repository holds the
 ## Layout on the server
 
 ```
-~/core-neha/
+~/core-vijaya/
   repo/       this Git repository
-  config/     core-neha.env (not secret, not in Git)
+  config/     core-vijaya.env (not secret, not in Git)
   secrets/    generated secrets (700 / 600, never in Git)
   backups/    database backups (700 / 600)
 ```
@@ -26,15 +26,16 @@ Hospital management platform for a multi-centre group. This repository holds the
 ## Quick reference
 
 ```bash
-cd ~/core-neha/repo
-ops/init-config.sh      # create and check ~/core-neha/config/core-neha.env
+cd ~/core-vijaya/repo
+ops/init-config.sh https://<address>/core-vijaya  # create the config and set the public address
 ops/gen-secrets.sh      # generate missing secrets (never prints or replaces them)
 ops/preflight.sh        # read-only checks
 ops/cn up -d --build    # start or update the stack
 ops/status.sh           # health, exposure and resource report
 ops/backup.sh           # back up both databases
 ops/restore-test.sh     # restore the latest backup into a throwaway container
-ops/caddy-route.sh add  # publish https://coreeye.in/core-neha (needs sudo)
+ops/caddy-init.sh       # new server only: first Caddyfile with HTTPS (needs sudo)
+ops/caddy-route.sh add  # publish https://<address>/core-vijaya (needs sudo)
 ops/demo-seed.sh        # load the synthetic 20-centre demonstration tenant (demo environment only)
 ops/clinic-staff.sh     # demo only: add the clinic's full staff (52 positions, two people each)
 ops/clinic-supply.sh    # demo only: pharmacy, optical shop, optical lab and stores with stock
@@ -50,8 +51,8 @@ Details: [docs/operations/OPERATIONS.md](docs/operations/OPERATIONS.md) · Versi
 
 ## Public website and staff application
 
-- `https://coreeye.in/core-neha/` is the Vijaya Eye Clinic website (`frontend/website/`, contact details in `assets/site-config.js`).
-- `https://coreeye.in/core-neha/staff/` is the staff application (Staff login on the website).
+- `https://<address>/core-vijaya/` is the Vijaya Eye Clinic website (`frontend/website/`, contact details in `assets/site-config.js`).
+- `https://<address>/core-vijaya/staff/` is the staff application (Staff login on the website).
 
 ## Knowledge centre
 

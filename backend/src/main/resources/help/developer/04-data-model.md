@@ -72,8 +72,8 @@ billing.day_close (centre, business_date, system totals by mode, counted cash, v
 ## Writing a migration
 
 1. Add `backend/src/main/resources/db/migration/V<n>__short_description.sql`. Never edit a migration that has run anywhere; add a new one.
-2. Create new schemas with `GRANT USAGE` and `ALTER DEFAULT PRIVILEGES … TO core_neha_app` (see V1 and V4).
+2. Create new schemas with `GRANT USAGE` and `ALTER DEFAULT PRIVILEGES … TO core_vijaya_app` (see V1 and V4).
 3. Every new tenant table: `tenant_id`, then add it to the RLS `DO $$ … $$` loop.
 4. New permissions: `INSERT INTO iam.permission` **and** the `Permission` enum.
-5. Migrations run as `core_neha_owner` when the backend starts. They are forward-only; rollback means restoring the backup taken before the update.
+5. Migrations run as `core_vijaya_owner` when the backend starts. They are forward-only; rollback means restoring the backup taken before the update.
 6. `MigrationPrivilegesTest`, `RowLevelSecurityTest` and `PermissionCatalogueTest` must stay green.

@@ -1,10 +1,10 @@
 # Overview
-> What core-neha is, the technology stack, the repository layout, and the principles every change must keep.
+> What core-vijaya is, the technology stack, the repository layout, and the principles every change must keep.
 <!-- audience: administrator -->
 
 ## What it is
 
-core-neha is a hospital management system for a multi-centre group: one installation, one database, many centres (hospitals, clinics, optical stores, laboratories). Slice 1.1 built the organisation and access foundation; slice 2.1 added patients, the eye-care outpatient visit, surgery, and billing for an eye clinic.
+core-vijaya is a hospital management system for a multi-centre group: one installation, one database, many centres (hospitals, clinics, optical stores, laboratories). Slice 1.1 built the organisation and access foundation; slice 2.1 added patients, the eye-care outpatient visit, surgery, and billing for an eye clinic.
 
 ## Stack
 
@@ -12,7 +12,7 @@ core-neha is a hospital management system for a multi-centre group: one installa
 |---|---|
 | Backend | Java 25, Spring Boot 4.1, Spring Modulith 2.1, Spring Security (OAuth2 client), Spring Session JDBC, JdbcClient (no JPA), Flyway, springdoc OpenAPI |
 | Database | PostgreSQL 18, one schema per module, row-level security per tenant |
-| Identity | Keycloak 26 (OIDC, TOTP), realm `core-neha` |
+| Identity | Keycloak 26 (OIDC, TOTP), realm `core-vijaya` |
 | Frontend | React 19, TypeScript 6, Vite 8, MUI 9, TanStack Query 5, React Router 8, Orval-generated API client |
 | Gateway | nginx 1.30 (serves the app, proxies `/api` and `/auth`) |
 | Runtime | Docker Compose on one Ubuntu server, behind the host's Caddy |
@@ -22,7 +22,7 @@ core-neha is a hospital management system for a multi-centre group: one installa
 
 ```
 backend/                  Spring Boot application
-  src/main/java/in/coreeye/coreneha/
+  src/main/java/in/coreeye/corevijaya/
     kernel/               shared types: Actor, Permission, Scope, AccessControl, exceptions, BusinessTime
     platform/             tenant-aware data source, problem responses
     audit/                audit log writer and search
@@ -58,7 +58,7 @@ docs/                     ADRs, version matrix, operations guide, slice notes
 4. **Two people for anything that expands access or moves money off the normal path**, enforced in code and by database CHECK constraints.
 5. **Tenant isolation in the database** by row-level security, not only in code.
 6. **The API contract is the source of truth for the frontend.** Change Java, export the contract, regenerate the client.
-7. **No secrets in the repository, chat or logs.** Secrets live in `~/core-neha/secrets` on the server.
+7. **No secrets in the repository, chat or logs.** Secrets live in `~/core-vijaya/secrets` on the server.
 8. **Simple, proven designs.** Plain SQL with JdbcClient, records for models, no ORM, no message broker until needed.
 
 ## Where to start reading code

@@ -1,26 +1,26 @@
-# core-neha backend configuration. Secrets come from files in /run/secrets
+# core-vijaya backend configuration. Secrets come from files in /run/secrets
 # (Docker Compose secrets) through the config tree import; file names become
 # property names. Nothing secret is written here or in the environment.
 spring:
   application:
-    name: core-neha
+    name: core-vijaya
   config:
     import: "optional:configtree:/run/secrets/"
   threads:
     virtual:
       enabled: true
   datasource:
-    url: jdbc:postgresql://${CORE_NEHA_DB_HOST:postgres}:5432/core_neha
-    username: core_neha_app
-    password: ${core_neha_app_password}
+    url: jdbc:postgresql://${CORE_VIJAYA_DB_HOST:postgres}:5432/core_vijaya
+    username: core_vijaya_app
+    password: ${core_vijaya_app_password}
     hikari:
       maximum-pool-size: 20
-      pool-name: core-neha-app
+      pool-name: core-vijaya-app
   flyway:
-    # Migrations run as the owner role; the application runs as core_neha_app (ADR-0007).
+    # Migrations run as the owner role; the application runs as core_vijaya_app (ADR-0007).
     url: ${spring.datasource.url}
-    user: core_neha_owner
-    password: ${core_neha_owner_password}
+    user: core_vijaya_owner
+    password: ${core_vijaya_owner_password}
     locations: classpath:db/migration
     validate-migration-naming: true
   session:
@@ -36,7 +36,7 @@ spring:
         registration:
           keycloak:
             provider: keycloak
-            client-id: core-neha-staff
+            client-id: core-vijaya-staff
             client-secret: ${oidc_staff_client_secret:}
             client-authentication-method: client_secret_basic
             authorization-grant-type: authorization_code
@@ -45,19 +45,19 @@ spring:
         provider:
           keycloak:
             # Browser-facing endpoint on the public address; server-to-server endpoints on the internal network.
-            authorization-uri: ${core-neha.identity.public-url}/realms/core-neha/protocol/openid-connect/auth
-            token-uri: ${core-neha.identity.internal-url}/realms/core-neha/protocol/openid-connect/token
-            jwk-set-uri: ${core-neha.identity.internal-url}/realms/core-neha/protocol/openid-connect/certs
-            user-info-uri: ${core-neha.identity.internal-url}/realms/core-neha/protocol/openid-connect/userinfo
+            authorization-uri: ${core-vijaya.identity.public-url}/realms/core-vijaya/protocol/openid-connect/auth
+            token-uri: ${core-vijaya.identity.internal-url}/realms/core-vijaya/protocol/openid-connect/token
+            jwk-set-uri: ${core-vijaya.identity.internal-url}/realms/core-vijaya/protocol/openid-connect/certs
+            user-info-uri: ${core-vijaya.identity.internal-url}/realms/core-vijaya/protocol/openid-connect/userinfo
             user-name-attribute: sub
 
 server:
   port: 8080
   servlet:
-    context-path: ${CORE_NEHA_BASE_PATH:/core-neha}/api
+    context-path: ${CORE_VIJAYA_BASE_PATH:/core-vijaya}/api
     session:
       cookie:
-        name: CORE_NEHA_SESSION
+        name: CORE_VIJAYA_SESSION
         http-only: true
         secure: true
         same-site: lax
@@ -84,22 +84,22 @@ logging:
     format:
       console: ecs
 
-core-neha:
-  environment: ${CORE_NEHA_ENVIRONMENT:dev}
-  public-base-url: ${CORE_NEHA_PUBLIC_BASE_URL:http://localhost:18400/core-neha}
-  base-path: ${CORE_NEHA_BASE_PATH:/core-neha}
+core-vijaya:
+  environment: ${CORE_VIJAYA_ENVIRONMENT:dev}
+  public-base-url: ${CORE_VIJAYA_PUBLIC_BASE_URL:http://localhost:18400/core-vijaya}
+  base-path: ${CORE_VIJAYA_BASE_PATH:/core-vijaya}
   identity:
-    realm: core-neha
-    internal-url: http://${CORE_NEHA_KEYCLOAK_HOST:keycloak}:8080${CORE_NEHA_BASE_PATH:/core-neha}/auth
-    public-url: ${CORE_NEHA_PUBLIC_BASE_URL:http://localhost:18400/core-neha}/auth
-    staff-client-id: core-neha-staff
-    provisioner-client-id: core-neha-provisioner
+    realm: core-vijaya
+    internal-url: http://${CORE_VIJAYA_KEYCLOAK_HOST:keycloak}:8080${CORE_VIJAYA_BASE_PATH:/core-vijaya}/auth
+    public-url: ${CORE_VIJAYA_PUBLIC_BASE_URL:http://localhost:18400/core-vijaya}/auth
+    staff-client-id: core-vijaya-staff
+    provisioner-client-id: core-vijaya-provisioner
     provisioner-client-secret: ${oidc_provisioner_client_secret:}
   session:
     absolute-timeout: 12h
   operations:
-    command: ${CORE_NEHA_COMMAND:}
-    output-dir: ${CORE_NEHA_OUTPUT_DIR:/out}
+    command: ${CORE_VIJAYA_COMMAND:}
+    output-dir: ${CORE_VIJAYA_OUTPUT_DIR:/out}
 
 springdoc:
   api-docs:

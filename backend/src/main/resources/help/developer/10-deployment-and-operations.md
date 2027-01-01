@@ -7,20 +7,20 @@ The full runbook is `docs/operations/OPERATIONS.md` in the repository. This chap
 ## Layout on the server
 
 ```
-~/core-neha/repo       git checkout (this repository)
-~/core-neha/config     core-neha.env (public URL, base path, ports, environment), bootstrap.env
-~/core-neha/secrets    generated passwords and client secrets (700/600); onboarding/ one-time passwords
-~/core-neha/backups    database dumps, 14 days
+~/core-vijaya/repo       git checkout (this repository)
+~/core-vijaya/config     core-vijaya.env (public URL, base path, ports, environment), bootstrap.env
+~/core-vijaya/secrets    generated passwords and client secrets (700/600); onboarding/ one-time passwords
+~/core-vijaya/backups    database dumps, 14 days
 ```
 
-Compose project `core-neha`: `postgres`, `keycloak`, `backend`, `gateway`. Memory limits 1.5 GB / 1.25 GB / 1.5 GB / 128 MB. The host's Caddy routes `coreeye.in/core-neha/*` to `127.0.0.1:18400` through a marked block managed by `ops/caddy-route.sh`.
+Compose project `core-vijaya`: `postgres`, `keycloak`, `backend`, `gateway`. Memory limits 1.5 GB / 1.25 GB / 1.5 GB / 128 MB. The host's Caddy routes `https://<address>/core-vijaya/*` to `127.0.0.1:18400` through a marked block managed by `ops/caddy-route.sh`.
 
 ## Scripts (`ops/`)
 
 | Script | Does |
 |---|---|
 | `cn …` | `docker compose` with the right files: `ops/cn ps`, `ops/cn logs --since 30m backend`, `ops/cn up -d` |
-| `init-config.sh` | Create `config/core-neha.env` from the example |
+| `init-config.sh` | Create `config/core-vijaya.env` from the example |
 | `gen-secrets.sh` | Generate all secrets on the server, never printed |
 | `preflight.sh` | Check Docker, config, secrets and modes, free ports, subnets |
 | `status.sh` | Containers, localhost-only ports, routes through the gateway, issuer, resources, other services still active |
@@ -43,7 +43,7 @@ Edit `frontend/website/assets/site-config.js` (phone, WhatsApp, email, address l
 ## Updating
 
 ```bash
-cd ~/core-neha/repo
+cd ~/core-vijaya/repo
 ops/backup.sh
 git pull --ff-only
 ops/preflight.sh && ops/cn up -d --build
@@ -55,11 +55,11 @@ Migrations run automatically when the backend starts. They are forward-only: to 
 
 ## Moving to another server or domain
 
-Copy `repo`, `config`, `secrets` and the latest backup; adjust `CORE_NEHA_PUBLIC_BASE_URL` / `CORE_NEHA_BASE_PATH` if the address changes; `ops/cn up -d --build`; restore; update Keycloak redirect URIs if the address changed; add the proxy route; point DNS. Nothing in the code depends on the IP address.
+Copy `repo`, `config`, `secrets` and the latest backup; adjust `CORE_VIJAYA_PUBLIC_BASE_URL` / `CORE_VIJAYA_BASE_PATH` if the address changes; `ops/cn up -d --build`; restore; update Keycloak redirect URIs if the address changed; add the proxy route; point DNS. Nothing in the code depends on the IP address.
 
 ## Identity administration
 
-The Keycloak admin console is only on `127.0.0.1:18480`. From your computer: `ssh -L 18480:127.0.0.1:18480 coreeye@<server>` then `http://localhost:18480/core-neha/auth/admin/`. Use it for password and authenticator resets. Replace the temporary bootstrap admin with named administrators with MFA.
+The Keycloak admin console is only on `127.0.0.1:18480`. From your computer: `ssh -L 18480:127.0.0.1:18480 coreneha@<server>` then `http://localhost:18480/core-vijaya/auth/admin/`. Use it for password and authenticator resets. Replace the temporary bootstrap admin with named administrators with MFA.
 
 ## Known operational issues
 
@@ -77,6 +77,6 @@ The Keycloak admin console is only on `127.0.0.1:18480`. From your computer: `ss
 
 ## Image archive (Orthanc)
 
-- Service `orthanc` (image `orthancteam/orthanc:26.9.1`), data in the volume `core-neha_pacsdata`. **`ops/backup.sh` does not back up images**; back up that volume separately (it can be large) and test restoring it.
-- Machines send DICOM to port 4242 with AE title `CORENEHA`. By default the port listens on this server only; set `CORE_NEHA_DICOM_BIND` in the config file to the server's address on the clinic network (never a public address; use a VPN between sites).
+- Service `orthanc` (image `orthancteam/orthanc:26.9.1`), data in the volume `core-vijaya_pacsdata`. **`ops/backup.sh` does not back up images**; back up that volume separately (it can be large) and test restoring it.
+- Machines send DICOM to port 4242 with AE title `COREVIJAYA`. By default the port listens on this server only; set `CORE_VIJAYA_DICOM_BIND` in the config file to the server's address on the clinic network (never a public address; use a VPN between sites).
 - Staff reach images only through `/api/pacs/` on the gateway, checked by the backend for every request (ADR-0015). The Orthanc web interface and REST API are not reachable from outside.

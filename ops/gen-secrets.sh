@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generates missing secrets into ~/core-neha/secrets (dir 700, files 600).
+# Generates missing secrets into ~/core-vijaya/secrets (dir 700, files 600).
 # Existing secrets are never replaced. Values are never printed.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/lib.sh"

@@ -2,7 +2,7 @@ import { Autocomplete, Box, Chip, MenuItem, TextField, Typography } from '@mui/m
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import * as api from '../../api/generated/core-neha';
+import * as api from '../../api/generated/core-vijaya';
 
 export const CATEGORY_LABEL: Record<string, string> = {
   DRUG: 'Medicine',
