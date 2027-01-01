@@ -62,7 +62,7 @@ SPECIALITIES = [
     ('cornea', 'Cornea, dry eye and eye examinations', 'Complete eye examinations, dry eye care, pterygium and corneal infections, and in-house spectacles.'),
 ]
 
-INSURERS = ['Star Health Insurance', 'HDFC ERGO', 'ICICI Lombard', 'Bajaj Allianz', 'Niva Bupa', 'Care Health Insurance',
+INSURERS = ['Star Health Insurance', 'Aditya Birla Health Insurance', 'HDFC ERGO', 'ICICI Lombard', 'Bajaj Allianz', 'Niva Bupa', 'Care Health Insurance',
             'United India Insurance', 'National Insurance', 'The Oriental Insurance', 'The New India Assurance', 'ManipalCigna',
             'Medi Assist TPA', 'Vidal Health TPA', 'Paramount Health', 'Heritage Health', 'Family Health Plan (FHPL)']
 
