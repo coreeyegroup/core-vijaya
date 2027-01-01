@@ -94,7 +94,7 @@ html='''<!DOCTYPE html>
 <div class="v-conds" role="group" aria-label="Conditions"></div>
 <div class="v-two">
 <div class="es-view" data-fx="cataract"><img src="landing/photos/s-balloons.webp" alt="A colourful scene of hot air balloons, shown the way the chosen condition sees it and then clearly" loading="lazy"><i class="es-shade" aria-hidden="true"></i><span class="es-tag"></span></div>
-<div class="v-text"><h3 class="v-part" aria-live="polite"></h3><p class="v-does"></p><p class="v-fix"></p><p class="v-btns"><button type="button" class="e-btn v-toggle">Show it treated</button><button type="button" class="e-btn v-book">See appointments</button></p></div>
+<div class="v-text"><h3 class="v-part" aria-live="polite"></h3><p class="v-does"></p><p class="v-fix"></p><p class="v-btns"><button type="button" class="e-btn v-toggle">Show it treated</button><a class="e-btn v-book" href="./contact" data-site="bookingUrl">Book appointment</a></p></div>
 </div>
 </div></section>
 
@@ -148,13 +148,13 @@ PRIV
 <div class="e-w"><div class="e-lists">
 <p class="e-k">Follow the light</p>
 <h2 id="places-title">Where we treat.</h2>
-<p>Light crosses every part on its way to the back of the eye. Each part has its own clinic, and each clinic shows its next open appointment.</p>
+<p>Light crosses every part on its way to the back of the eye. Each part has its own clinic.</p>
 LISTS
 </div></div>
 </section>
 
 <section class="e-day e-under" id="undertakings" aria-labelledby="under-title"><div class="e-w e-two">
-<div class="e-hold"><p class="e-k">Our undertakings</p><h2 id="under-title">What we commit to on every visit.</h2><p>They are part of your <a href="#talk">patient charter</a>, for eye checks, specialist care and surgery alike.</p></div>
+<div class="e-hold"><p class="e-k">Our undertakings</p><h2 id="under-title">What we commit to on every visit.</h2><p>The same for eye checks, specialist care and surgery.</p></div>
 <ol>UNDERS</ol>
 </div></section>
 
