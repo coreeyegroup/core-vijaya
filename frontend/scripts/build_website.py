@@ -5,6 +5,8 @@
 import os
 from html import escape
 
+from build_landing import build as build_landing
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'website')
 os.chdir(ROOT)
 
@@ -290,127 +292,8 @@ CHECKLIST = '''<ul class="checklist">
           </ul>'''
 
 # ------------------------------------------------------------------ home
-page('index.html', 'Vijaya Eye Clinic | Super-speciality eye hospital in Vijayanagar, Bengaluru',
-     'Vijaya Eye Clinic, Vijayanagar, Bengaluru: cataract, LASIK, retina, glaucoma and children\'s eye care by senior ophthalmologists since 1985. Cashless Mediclaim.',
-     'home', f'''    <section class="hero" aria-labelledby="hero-title">
-      <img class="art" src="./assets/iris.svg" alt="">
-      <div class="wrap">
-        <div>
-          <p class="place">Vijayanagar, Bengaluru. Caring for eyes since 1985.</p>
-          <h1 id="hero-title">Clear sight, in the care of senior specialists.</h1>
-          <p class="lead">Cataract, LASIK, retina, glaucoma and children's eye care, with advanced diagnostics and modular operation theatres under one roof.</p>
-          <div class="actions">
-            <a class="button" href="./contact" data-site="bookingUrl">{I_CAL}Book an appointment</a>
-            <a class="button ghost" href="./contact" data-site="phone" data-keep-text>{I_PHONE}Call the clinic</a>
-          </div>
-        </div>
-        <aside class="desk" aria-labelledby="desk-title">
-          <header>
-            <h2 id="desk-title">Appointment desk</h2>
-            <p>Walk-ins welcome. Call ahead to confirm the doctor's timings.</p>
-          </header>
-          <dl>
-            <div class="row" data-site-optional>{I_CLOCK}<div><dt>Timings</dt><dd data-site="hours"></dd></div></div>
-            <div class="row" data-site-optional>{I_PHONE}<div><dt>Appointments</dt><dd><a href="#" data-site="phone"></a></dd></div></div>
-            <div class="row" data-site-optional>{I_CHAT}<div><dt>Mobile and WhatsApp</dt><dd><a href="#" data-site="mobile"></a></dd></div></div>
-            <div class="row">{I_PIN}<div><dt>Address</dt><dd data-site="address"></dd></div></div>
-          </dl>
-          <div class="desk-actions">
-            <a class="button" href="./contact" data-site="bookingUrl">Book online</a>
-            <a class="button outline" href="#" data-site="mapUrl">Directions</a>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <section class="trust" aria-label="About the clinic">
-      <div class="wrap">
-        <ul>
-          <li><strong>Since 1985</strong><span>Four decades of eye care in West Bengaluru</span></li>
-          <li><strong>4.9<span class="stars">{STAR * 5}</span></strong><span>Google rating from more than 2,700 reviews</span></li>
-          <li><strong>6 specialists</strong><span>Cataract, retina, cornea, glaucoma and refractive surgeons</span></li>
-          <li><strong>Cashless</strong><span>Mediclaim with 16 insurers and TPAs</span></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="spec-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><span class="rule"></span><h2 id="spec-title">Specialities</h2></div>
-          <p>Every patient is examined by a senior specialist after a complete work-up of vision and eye pressure.</p>
-        </div>
-        <div class="specialities">
-{specialities_grid()}
-        </div>
-      </div>
-    </section>
-
-    <section class="section dark" aria-labelledby="tech-title">
-      <div class="wrap tech">
-        <div class="intro">
-          <span class="rule"></span>
-          <h2 id="tech-title">Diagnostics and surgery under one roof</h2>
-          <p>Accurate diagnosis comes first. Our imaging and testing equipment lets the doctor stage a condition precisely and plan surgery with confidence.</p>
-          <p class="note"><strong>Operation theatres</strong> are run to NABH guidelines, with HEPA filtration and autoclave sterilisation.</p>
-        </div>
-        <ul>
-{tech_list()}
-        </ul>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="doc-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><span class="rule"></span><h2 id="doc-title">Our doctors</h2></div>
-          <a class="more" href="./doctors">All doctors and their areas of care</a>
-        </div>
-        <div class="doctors">
-{doctors_grid()}
-        </div>
-      </div>
-    </section>
-
-    <section class="section tint" aria-labelledby="visit-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><span class="rule"></span><h2 id="visit-title">Your visit</h2></div>
-          <p>Personal attention from senior consultants, explained clearly, without hurried referrals.</p>
-        </div>
-        {VISIT_STEPS}
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="ins-title">
-      <div class="wrap insurance">
-        <div>
-          <span class="rule"></span>
-          <h2 id="ins-title">Cashless Mediclaim</h2>
-          <p class="lead">Our Mediclaim desk prepares the documents and the pre-authorisation with your insurer or TPA, so that you can focus on your treatment. Bring:</p>
-          {CHECKLIST}
-        </div>
-        <div>
-          <ul class="insurers">
-{insurers()}
-          </ul>
-          <p class="insurers-note">Coverage depends on your policy. Cash, UPI and cards are also accepted.</p>
-        </div>
-      </div>
-    </section>
-
-{BAND}
-
-    <section class="section" aria-labelledby="visit-us-title">
-      <div class="wrap contact-grid">
-        <div>
-          <span class="rule"></span>
-          <h2 id="visit-us-title">Visit us</h2>
-          {CONTACT_FACTS}
-        </div>
-        {URGENT}
-      </div>
-    </section>''')
+# The landing page (index.html) is generated by build_landing.py from the lists above.
+build_landing(DOCTORS, SPECIALITIES, FAQ)
 
 # ------------------------------------------------------------------ specialities
 topics = []
@@ -439,6 +322,7 @@ for slug, name, _ in SPECIALITIES:
           </div>
         </article>''')
 toc = ''.join(f'<a href="#{slug}">{name}</a>' for slug, name, _ in SPECIALITIES)
+
 page('specialities.html', 'Specialities | Vijaya Eye Clinic, Bengaluru',
      'Cataract surgery, LASIK, retina and diabetic eye care, glaucoma, children\'s eye care and squint, cornea and dry eye at Vijaya Eye Clinic, Bengaluru.',
      'specialities', f'''    <div class="page-head">
