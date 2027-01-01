@@ -191,7 +191,7 @@ public class StaffAccessService {
                 throw new RuleViolationException("iam.staff-access.twice", "The same role is listed twice for one branch");
             }
         }
-        boolean demo = jdbc.sql("select is_demo from org.tenant where id = :t").param("t", actor.tenantId()).query(Boolean.class).single();
+        boolean demo = Boolean.TRUE.equals(cmd.testLogin()) || jdbc.sql("select is_demo from org.tenant where id = :t").param("t", actor.tenantId()).query(Boolean.class).single();
         UUID person = workforce.addStaffRecord(actor, new WorkforceModels.CreatePerson(cmd.givenName(), cmd.familyName(), cmd.email()),
                 cmd.title(), cmd.mobile(), cmd.registrationNo(), demo);
         IamModels.UserCreated created = users.createAccount(actor, person, null);

@@ -29,7 +29,7 @@ Always search before registering, so a patient does not get two UHIDs.
 
 1. Choose **Register patient**.
 2. Enter **Given name** and **Sex** (required), **Family name**, **Date of birth** *or* **age in years** (the system then records an estimated date of birth), **Mobile**, address, **PIN code** (6 digits), **ABHA number** if the patient has one (format `12-3456-7890-1234`), **Guardian** for a child, and an emergency contact.
-3. Choose **Register**. The patient gets a **UHID** such as `NH00000023`, valid at every centre.
+3. Choose **Register**. The patient gets a **UHID** such as `VEC000023`, valid at every centre.
 4. Ask for consent: on the patient record choose **Print form**, and after the patient signs, **Record…**.
 
 If the system finds a possible match (same mobile and name, or same name and date of birth) it shows **"This may be an existing patient: …"**. Open the existing record instead. Only if you are sure it is a different person, tick **"I have checked: this is a different person"** and choose **Register as a new patient**.

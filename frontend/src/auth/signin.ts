@@ -1,12 +1,15 @@
 import { API_BASE, readCookie } from '../api/http';
+import { forgetTestPatients } from './testPatients';
 
 /** Starts the OIDC login handled by the backend (the browser never sees tokens). */
 export function signIn(): void {
+  forgetTestPatients();
   window.location.assign(`${API_BASE}/oauth2/authorization/keycloak`);
 }
 
 /** Ends the application and identity-provider sessions with a form POST (full navigation). */
 export function signOut(): void {
+  forgetTestPatients();
   const form = document.createElement('form');
   form.method = 'POST';
   form.action = `${API_BASE}/logout`;

@@ -3,6 +3,8 @@
  * the session cookie; mutating requests carry the CSRF token from the
  * XSRF-TOKEN cookie. Errors become ApiError with the server's problem details.
  */
+import { testPatientsOn } from '../auth/testPatients';
+
 export const API_BASE = `${__BASE_PATH__}/api`;
 
 export class ApiError extends Error {
@@ -29,6 +31,9 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   const method = (options.method ?? 'GET').toUpperCase();
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
+  if (testPatientsOn()) {
+    headers.set('X-Test-Patients', 'on');
+  }
   if (!SAFE_METHODS.has(method)) {
     const token = readCookie('XSRF-TOKEN');
     if (token) {

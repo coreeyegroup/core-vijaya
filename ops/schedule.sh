@@ -8,7 +8,7 @@ set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/lib.sh"
 cn_load_env
 tag="# core-vijaya:$CN_INSTANCE"
-# Times are Indian time; cron uses the server's time zone. Live and test never run together.
+# Times are Indian time; cron uses the server's time zone.
 at() { date -d "TZ=\"Asia/Kolkata\" 2027-01-03 $1" '+%-M %-H'; }
 weekday() { date -d "TZ=\"Asia/Kolkata\" 2027-01-03 $1" '+%w'; }
 if cn_live; then night=02:15 sunday=04:00 every='*/5'; else night=03:15 sunday=05:00 every='2-59/5'; fi

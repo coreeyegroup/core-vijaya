@@ -123,6 +123,11 @@ export function VisitStepper({ stage, surgeryAdvised }: { stage?: string; surger
   );
 }
 
+/** Tokens of test patients are counted separately: T1, T2, T3. */
+export function tokenLabel(v: { tokenNo?: number; patientUhid?: string }): string {
+  return `${v.patientUhid?.startsWith('TEST') ? 'T' : ''}${v.tokenNo ?? ''}`;
+}
+
 export function PatientName({ name, uhid, age, sex }: { name?: string; uhid?: string; age?: number | null; sex?: string }) {
   return (
     <Box>

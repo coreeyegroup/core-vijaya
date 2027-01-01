@@ -423,16 +423,18 @@ public class BillingService implements BillingDirectory {
     /**
      * The next number of a series: VJN/26-27/000001 for bills, VJN/C26-27/00001 for credit notes. GST allows at most
      * 16 characters, letters, digits, dash and slash, in order within a financial year (CGST rules 46, 49 and 53).
+     * Test patients have a series of their own, TEST/VJN/26-27/000001, so the real one has no gaps.
      */
     String nextNumber(Actor actor, UUID centreId, String series, LocalDate date) {
         String year = financialYear(date);
-        int seq = jdbc.sql("""
+        var next = jdbc.sql("""
                 insert into billing.counter (tenant_id, centre_id, period, last_value) values (:t, :c, :p, 1)
-                on conflict (centre_id, period) do update set last_value = billing.counter.last_value + 1 returning last_value
-                """).param("t", actor.tenantId()).param("c", centreId).param("p", series + year).query(Integer.class).single();
+                on conflict (centre_id, is_demo, period) do update set last_value = billing.counter.last_value + 1 returning last_value, is_demo
+                """).param("t", actor.tenantId()).param("c", centreId).param("p", series + year)
+                .query((rs, i) -> java.util.Map.entry(rs.getInt("last_value"), rs.getBoolean("is_demo"))).single();
         String prefix = org.centre(centreId).orElseThrow().code() + "/" + series + year.substring(2) + "/";
         int digits = Math.max(4, Math.min(6, 16 - prefix.length()));
-        return prefix + String.format("%0" + digits + "d", seq);
+        return (next.getValue() ? "TEST/" : "") + prefix + String.format("%0" + digits + "d", next.getKey());
     }
 
     private UUID newBill(Actor actor, UUID centreId, UUID patientId, UUID visitRef, UUID surgeryRef) {

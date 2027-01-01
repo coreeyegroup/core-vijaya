@@ -2,8 +2,8 @@
 # Creates the Vijaya Eye Clinic organisation (ADR-0017): branches Vijayanagar and Nagadevanahalli, departments,
 # positions and roles. Safe to run again: it adds only what is missing, for example after an update, and never
 # gives back access that was switched off.
-#   test system: also sample logins and a sample price list
-#   live system: the first three real logins from config/organisation.env, no sample data (ADR-0022)
+# The first three logins come from config/organisation.env (ops/first-people.sh). For test logins: ops/test-data.sh.
+# An installation that still holds only sample data (CORE_VIJAYA_ENVIRONMENT=demo) gets its sample logins and prices.
 # One-time passwords go to secrets/onboarding/ (owner-only); nothing is printed.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/lib.sh"

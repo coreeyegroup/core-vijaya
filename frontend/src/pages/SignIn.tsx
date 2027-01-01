@@ -15,9 +15,6 @@ export function SignIn({ reason }: { reason?: string }) {
           <Button variant="contained" size="large" onClick={signIn} autoFocus>
             Sign in
           </Button>
-          {import.meta.env.VITE_ENVIRONMENT !== 'production' && (
-            <Alert severity="warning">Test system: made-up data only. Do not enter real patients here.</Alert>
-          )}
         </Stack>
       </Paper>
     </Box>

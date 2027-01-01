@@ -37,13 +37,14 @@ class OperationsRunner implements ApplicationRunner {
     private final DemoInspector demoInspector;
     private final VijayaSetup vijayaSetup;
     private final VijayaDay vijayaDay;
+    private final TestDataCleaner testData;
     private final UserService users;
     private final TenantLicensing licensing;
     private final ConfigurableApplicationContext context;
 
     OperationsRunner(CoreVijayaProperties props, Environment env, BootstrapService bootstrap, DemoSeed demoSeed,
                      ClinicSeed clinicSeed, ClinicStaff clinicStaff, ClinicSupply clinicSupply,
-                     ClinicDiagnostics clinicDiagnostics, DemoInspector demoInspector, VijayaSetup vijayaSetup, VijayaDay vijayaDay, UserService users, TenantLicensing licensing,
+                     ClinicDiagnostics clinicDiagnostics, DemoInspector demoInspector, VijayaSetup vijayaSetup, VijayaDay vijayaDay, TestDataCleaner testData, UserService users, TenantLicensing licensing,
                      ConfigurableApplicationContext context) {
         this.props = props;
         this.env = env;
@@ -56,6 +57,7 @@ class OperationsRunner implements ApplicationRunner {
         this.demoInspector = demoInspector;
         this.vijayaSetup = vijayaSetup;
         this.vijayaDay = vijayaDay;
+        this.testData = testData;
         this.users = users;
         this.licensing = licensing;
         this.context = context;
@@ -78,7 +80,8 @@ class OperationsRunner implements ApplicationRunner {
                 case "clinic-diagnostics" -> runClinicDiagnostics();
                 case "demo-inspector" -> runDemoInspector();
                 case "vijaya-setup" -> runVijayaSetup();
-                case "vijaya-day" -> runVijayaDay();
+                case "test-data" -> runTestData();
+                case "test-data-clear" -> log.warn("Test patients deleted: {}", testData.clear(VijayaSetup.TENANT_CODE));
                 case "login-reset" -> runLoginReset();
                 case "tenant-list" -> runTenantList();
                 case "tenant-licence" -> runTenantLicence();
@@ -208,11 +211,20 @@ class OperationsRunner implements ApplicationRunner {
     }
 
     /** One working day of synthetic patients at both Vijaya branches, for trying the screens. */
-    private void runVijayaDay() {
+    /** Test logins where they are missing, and one working day of test patients. Real patients are never touched. */
+    private void runTestData() throws Exception {
         if (!props.demo()) {
-            throw new IllegalStateException("Sample patients are created only when CORE_VIJAYA_ENVIRONMENT=demo");
+            List<CredentialsFile.Entry> logins = new java.util.ArrayList<>();
+            try {
+                vijayaSetup.addTestStaff(VijayaSetup.TENANT_CODE, logins);
+            } finally {
+                if (!logins.isEmpty()) {
+                    CredentialsFile.write(props.operations().outputDir(), "test-logins",
+                            "Vijaya Eye Clinic TEST logins: they see only test patients. VJN = Vijayanagar, NDH = Nagadevanahalli", logins);
+                }
+            }
         }
-        log.warn("Sample day ready: {} synthetic patients at both branches", vijayaDay.load(VijayaSetup.TENANT_CODE));
+        log.warn("Test day ready: {} test patients at both branches", vijayaDay.load(VijayaSetup.TENANT_CODE));
     }
 
     /** The Vijaya Eye Clinic organisation with its two branches and sample logins; safe to run again. */
@@ -231,7 +243,7 @@ class OperationsRunner implements ApplicationRunner {
             if (!logins.isEmpty()) {
                 CredentialsFile.write(props.operations().outputDir(), "vijaya-logins",
                         live == null ? "Vijaya Eye Clinic SAMPLE logins (no real people). VJN = Vijayanagar, NDH = Nagadevanahalli"
-                                : "Vijaya Eye Clinic LIVE SYSTEM: first logins. Delete this file after everybody has signed in", logins);
+                                : "Vijaya Eye Clinic: first logins. Delete this file after everybody has signed in", logins);
             }
         }
     }

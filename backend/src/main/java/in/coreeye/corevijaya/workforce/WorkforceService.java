@@ -105,6 +105,7 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
                 left join org.centre_department cd on cd.id = e.centre_department_id
                 left join org.department_definition d on d.id = cd.department_id
                 where e.centre_id = :c and p.valid_from <= current_date and (p.valid_to is null or p.valid_to >= current_date)
+                  and (not pe.is_demo or org.test_mode())
                   and (cast(:dept as text) is null or d.code = :dept)
                 order by name
                 """).param("c", centreId).param("dept", departmentCode).query(StaffRef.class).list();
@@ -271,7 +272,9 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
         try {
             // A permanent employee number: the person's login id, unchanged when positions change.
             // Unique across tenants: the identity provider's realm is shared (V7).
-            String employeeNo = jdbc.sql("select 'E' || nextval('workforce.employee_no_seq')").query(String.class).single();
+            // E = real, T = test login (ADR-0023); the mark is set here and never changes.
+            String employeeNo = jdbc.sql(demo ? "select 'T' || nextval('workforce.test_employee_no_seq')"
+                    : "select 'E' || nextval('workforce.employee_no_seq')").query(String.class).single();
             id = jdbc.sql("""
                     insert into workforce.person (tenant_id, employee_no, given_name, family_name, email, is_demo, created_by)
                     values (:t, :no, :g, :f, :e, :demo, :by) returning id
@@ -404,6 +407,10 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
 
     // ---------------------------------------------------------------- used by the access module, which checks who may do this
 
+    /** Test staff do not fill the places of real staff (ADR-0023). Posting p, person :p. */
+    private static final String SAME_KIND = "(select x.is_demo from workforce.person x where x.id = p.person_id)"
+            + " = (select y.is_demo from workforce.person y where y.id = :p)";
+
     /** A new staff record with the details known on the first day. */
     public UUID addStaffRecord(Actor actor, WorkforceModels.CreatePerson cmd, String title, String mobile, String registrationNo, boolean demo) {
         UUID id = insertPerson(actor.tenantId(), cmd, demo, actor).id();
@@ -434,8 +441,8 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
         jdbc.sql("""
                 update workforce.establishment e set approved_headcount = approved_headcount + 1, version = version + 1
                 where e.id = :e and approved_headcount <= (select count(*) from workforce.posting p where p.establishment_id = e.id
-                                                           and (p.valid_to is null or p.valid_to >= current_date))""")
-                .param("e", establishment).update();
+                                                           and (p.valid_to is null or p.valid_to >= current_date) and %s)""".formatted(SAME_KIND))
+                .param("e", establishment).param("p", personId).update();
         UUID id = jdbc.sql("""
                 insert into workforce.posting (tenant_id, person_id, establishment_id, fte, valid_from, valid_to)
                 values (:t, :p, :e, 1.00, current_date, :to) returning id""").param("t", actor.tenantId()).param("p", personId)
@@ -502,8 +509,8 @@ public class WorkforceService implements WorkforceDirectory, DepartmentRetiremen
             throw new RuleViolationException("workforce.establishment-closed", "The establishment is closed");
         }
         int filled = jdbc.sql("""
-                select count(*) from workforce.posting where establishment_id = :e and (valid_to is null or valid_to >= current_date)
-                """).param("e", cmd.establishmentId()).query(Integer.class).single();
+                select count(*) from workforce.posting p where p.establishment_id = :e and (p.valid_to is null or p.valid_to >= current_date)
+                  and %s""".formatted(SAME_KIND)).param("p", personId).param("e", cmd.establishmentId()).query(Integer.class).single();
         if (filled >= (int) est[1]) {
             throw new RuleViolationException("workforce.headcount-full", "The approved headcount for this establishment is filled");
         }

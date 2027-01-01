@@ -67,4 +67,18 @@ class MigrationPrivilegesTest extends PostgresTestBase {
             assertThat(rs.getInt(1)).isNotNegative();
         }
     }
+
+    /** ADR-0023: a table with patient data that misses the policy would show test data among real data. */
+    @Test
+    void everyTableWithPatientDataSeparatesTestFromReal() throws SQLException {
+        try (Connection c = asApp(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery("""
+                select string_agg(distinct k.table_schema || '.' || k.table_name, ', ') from information_schema.columns k
+                join pg_class t on t.oid = (k.table_schema || '.' || k.table_name)::regclass and t.relkind in ('r', 'p')
+                where k.column_name in ('patient_id', 'visit_id', 'visit_ref', 'bill_id')
+                  and not exists (select 1 from pg_policies p where p.schemaname = k.table_schema and p.tablename = k.table_name
+                                  and p.policyname = 'test_data' and p.permissive = 'RESTRICTIVE')""")) {
+            rs.next();
+            assertThat(rs.getString(1)).as("tables without the test_data policy").isNull();
+        }
+    }
 }

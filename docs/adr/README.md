@@ -19,3 +19,4 @@ One file per decision. A new library, infrastructure component or pattern needs 
 - [ADR-0020](0020-daily-workflow-options.md): Daily workflow options per branch, patient papers and shared history
 - [ADR-0021](0021-corrections-refunds-and-recovery.md): Corrections, refunds, GST papers, duplicate patients and recovery
 - [ADR-0022](0022-live-system-beside-the-test-system.md): Live system beside the test system
+- [ADR-0023](0023-one-system-with-test-patients.md): One system, with test patients inside it

@@ -47,10 +47,10 @@ if systemctl is-enabled -q unattended-upgrades 2>/dev/null; then good "Ubuntu se
 if systemctl is-active -q fail2ban 2>/dev/null; then good "password guessing on the server is blocked"; else todo "password guessing on the server is not blocked" "$CN_INSTANCE security fix"; fi
 [ ! -f /var/run/reboot-required ] || todo "Ubuntu wants a restart" "sudo reboot   (outside clinic hours; the systems start again by themselves)"
 
-echo "== $(cn_kind) ($CORE_VIJAYA_PUBLIC_BASE_URL)"
+echo "== The system ($CORE_VIJAYA_PUBLIC_BASE_URL)"
 if cn_is_ipv4 "$(cn_public_host)"; then note "the address is an IP number. It works and is encrypted; a domain is easier to trust: $CN_INSTANCE address https://your-domain/name"; else good "own domain"; fi
 if cn_live; then
-  n="$(cn_sql core_vijaya 'select count(*) from org.tenant where is_demo')"; if [ "$n" = 0 ]; then good "no sample data"; else todo "there is sample data in the live system" "ask the developer"; fi
+  n="$(cn_sql core_vijaya 'select count(*) from org.tenant where is_demo')"; if [ "$n" = 0 ]; then good "no sample organisation"; else todo "there is a sample organisation beside the real one" "ask the developer"; fi
 fi
 n="$(cn_sql core_vijaya "select count(*) from iam.user_account where status = 'ACTIVE' and not mfa_required")"
 if [ "$n" = 0 ]; then good "every login needs the phone code"; else todo "$n login(s) work without the phone code" "in the system: More set-up screens -> Users and access -> the person -> one-time code"; fi

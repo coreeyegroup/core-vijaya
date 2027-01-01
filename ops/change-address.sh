@@ -40,7 +40,7 @@ if ! cn_is_ipv4 "$host" && [ "${CORE_VIJAYA_SKIP_DNS_CHECK:-}" != 1 ]; then
   found=0; for a in $seen; do case " $mine " in *" $a "*) found=1;; esac; done
   [ "$found" = 1 ] || { echo "$host points to '${seen:-nothing}', not to this server ($mine)."; echo "At your domain seller add an A record for $host with this server's address, wait up to an hour, and try again. Nothing changed." >&2; exit 1; }
 fi
-[ -n "${CORE_VIJAYA_DEFAULTS:-}" ] || { read -r -p "Move the $(cn_kind) from $old to $url? About 2 minutes without service. [y/N] " a; [[ "$a" =~ ^[Yy]$ ]] || { echo "Nothing changed."; exit 0; }; }
+[ -n "${CORE_VIJAYA_DEFAULTS:-}" ] || { read -r -p "Move $CN_INSTANCE from $old to $url? About 2 minutes without service. [y/N] " a; [[ "$a" =~ ^[Yy]$ ]] || { echo "Nothing changed."; exit 0; }; }
 
 mkdir -p "$CN_STATE"; touch "$CN_STATE/maintenance"
 CORE_VIJAYA_LOCAL_ONLY=1 "$CN_REPO/ops/backup.sh" | tail -1

@@ -15,7 +15,7 @@ echo "Backup:  $(basename "$dir") (UTC)"; sed 's/^/  /' "$dir/about.txt" 2>/dev/
 echo "Into:    $(cn_kind), $CORE_VIJAYA_PUBLIC_BASE_URL"
 echo "Now:     $(cn_sql core_vijaya 'select count(*) from patient.patient' 2>/dev/null || echo '?') patients, $(cn_sql core_vijaya 'select count(*) from billing.bill' 2>/dev/null || echo '?') bills"
 if [ -n "$from" ] && [ "$from" != "$CORE_VIJAYA_ENVIRONMENT" ]; then
-  echo "STOPPED: this backup is from a '$from' system and this one is '$CORE_VIJAYA_ENVIRONMENT'. Test and live data are never mixed." >&2; exit 1
+  echo "STOPPED: this backup holds only sample data ('$from') and this system has real patients ('$CORE_VIJAYA_ENVIRONMENT'), or the other way round. They are never mixed." >&2; exit 1
 fi
 echo "Everything entered after this backup will be gone from the screens (a safety backup of it is made now)."
 printf 'Type RESTORE to continue: '; read -r answer

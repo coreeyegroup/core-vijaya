@@ -30,7 +30,7 @@ import { ProblemAlert } from '../../components/ProblemAlert';
 import { KeyValue, Section } from '../../components/Section';
 import { StatusChip } from '../../components/StatusChip';
 import { BillActions } from './BillActions';
-import { ageSex, clock, dateLabel, eyeLabel, money, StageChip, VisitStepper } from './common';
+import { ageSex, clock, dateLabel, eyeLabel, money, StageChip, VisitStepper, tokenLabel } from './common';
 import { Corrections } from './Corrections';
 import { ReasonDialog } from './dialogs';
 import { formatMedicines, MedicineEditor, medicineWithoutName, parseMedicines } from './MedicineEditor';
@@ -76,7 +76,7 @@ export function VisitChartPage() {
   return (
     <>
       <PageHeader
-        title={`Token ${v.tokenNo} · ${v.patientName}`}
+        title={`Token ${tokenLabel(v)} · ${v.patientName}`}
         subtitle={<>{v.patientUhid} · {ageSex(v.patientAge, v.patientSex)} · {v.patientMobile ?? 'no mobile'} · {(v.visitType ?? '').replace('_', '-').toLowerCase()} visit on {dateLabel(v.visitDate)} · {v.centreName}{v.enteredLate && ' · typed in from paper'}</>}
         actions={
           <>

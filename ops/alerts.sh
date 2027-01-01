@@ -40,11 +40,11 @@ setup() {
   echo "there with a period of 15 minutes and paste its address, or press Enter to skip."
   read -r -p "  Address: " hb; [ -z "$hb" ] || printf 'HEARTBEAT_URL=%q\n' "$hb" >> "$new"
   mv "$new" "$CONF"; mkdir -p "$CN_STATE"
-  if send "test message" "Alerts of the $(cn_kind) work." default; then echo "Test message sent. If it did not arrive, run: $CN_INSTANCE alerts"; else echo "The test message could NOT be sent. Check what you entered and run it again: $CN_INSTANCE alerts" >&2; exit 1; fi
+  if send "test message" "Alerts of $CN_INSTANCE work." default; then echo "Test message sent. If it did not arrive, run: $CN_INSTANCE alerts"; else echo "The test message could NOT be sent. Check what you entered and run it again: $CN_INSTANCE alerts" >&2; exit 1; fi
 }
 case "${1:-setup}" in
   setup) setup ;;
-  test) send "test message" "Alerts of the $(cn_kind) work." default && echo "Sent." || { echo "Not sent. Set it up with: $CN_INSTANCE alerts" >&2; exit 1; } ;;
+  test) send "test message" "Alerts of $CN_INSTANCE work." default && echo "Sent." || { echo "Not sent. Set it up with: $CN_INSTANCE alerts" >&2; exit 1; } ;;
   send) mkdir -p "$CN_STATE"; send "$2" "$3" "${4:-high}" ;;
   off) rm -f "$CONF"; echo "No more messages." ;;
   *) sed -n '3,4p' "$0" | sed 's/^# //'; exit 2 ;;

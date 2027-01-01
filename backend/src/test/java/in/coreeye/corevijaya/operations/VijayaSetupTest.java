@@ -62,6 +62,7 @@ class VijayaSetupTest extends PostgresTestBase {
     @Autowired StaffAccessService staffAccess;
     @Autowired SurgeryService surgeries;
     @Autowired VijayaDay day;
+    @Autowired TestDataCleaner testData;
     @Autowired BillingService billing;
     @Autowired CreditNoteService creditNotes;
     @Autowired AccountsService accounts;
@@ -193,7 +194,7 @@ class VijayaSetupTest extends PostgresTestBase {
             // Everybody sees and updates their own contact details, nothing else.
             WorkforceModels.PersonProfile mine = workforce.myProfile(reception);
             assertThat(mine.editable()).isFalse();
-            assertThat(mine.employeeNo()).startsWith("E");
+            assertThat(mine.employeeNo()).startsWith("T");
             mine = workforce.updateMyProfile(reception, new WorkforceModels.UpdateMyProfile("98450 00001", " ", "12 Sample Street", "Sample Contact", "98450 00002", mine.version()));
             assertThat(mine.mobile()).isEqualTo("98450 00001");
             assertThat(mine.alternatePhone()).isNull();
@@ -301,14 +302,14 @@ class VijayaSetupTest extends PostgresTestBase {
 
             // A new employee in one step, by the manager.
             IamModels.UserCreated added = staffAccess.addStaff(manager, new StaffAccessModels.AddStaff("Ms.", "Asha", "New", "asha.new@" + code + ".invalid",
-                    "98450 00009", null, List.of(new StaffAccessModels.StaffGrantRequest(role("VIJAYA_RECEPTION"), vjn, null))));
+                    "98450 00009", null, List.of(new StaffAccessModels.StaffGrantRequest(role("VIJAYA_RECEPTION"), vjn, null)), null));
             assertThat(added.temporaryPassword()).isNotBlank();
             StaffAccessModels.StaffMember row = staffAccess.overview(manager).staff().stream().filter(x -> x.userId().equals(added.user().id())).findFirst().orElseThrow();
             assertThat(row.name()).isEqualTo("Ms. Asha New");
             assertThat(row.grants()).hasSize(1);
             long people = count("select count(*) from workforce.person");
             assertThatThrownBy(() -> staffAccess.addStaff(manager, new StaffAccessModels.AddStaff(null, "No", "Doctor", "no@" + code + ".invalid", null, null,
-                    List.of(new StaffAccessModels.StaffGrantRequest(role("VIJAYA_DOCTOR"), vjn, null))))).isInstanceOf(DomainException.class);
+                    List.of(new StaffAccessModels.StaffGrantRequest(role("VIJAYA_DOCTOR"), vjn, null)), null))).isInstanceOf(DomainException.class);
             assertThat(count("select count(*) from workforce.person")).as("nothing is left behind").isEqualTo(people);
 
             // A leaver: every branch off and the login closed; not by somebody who cannot give all of it.
@@ -445,7 +446,111 @@ class VijayaSetupTest extends PostgresTestBase {
         assertThat(setup.loadLive(code, live, logins).newLogins()).isZero();
         assertThat(logins).hasSize(3);
         assertThatThrownBy(() -> setup.load(code, new ArrayList<>())).as("no samples into the live system").isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> day.load(code)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> day.load(code)).as("needs the test logins first").isInstanceOf(DomainException.class);
+    }
+
+    /** ADR-0023: real and test patients in one system, apart in the database and in every number. */
+    @Test
+    void testPatientsNeverMixWithRealOnes() {
+        when(provisioner.create(any(), any(), any(), any(), anyBoolean()))
+                .thenAnswer(inv -> new IdentityProvisioner.ProvisionedIdentity("kc-" + UUID.randomUUID(), "Temporary1234Ab"));
+        code = "one-" + UUID.randomUUID().toString().substring(0, 6);
+        setup.loadLive(code, new VijayaSetup.Live("Vijaya Eye Clinic", new VijayaSetup.Person("Asha", "Owner", "owner@" + code + ".invalid"),
+                new VijayaSetup.Person("Ravi", "Approver", "standby@" + code + ".invalid"), new VijayaSetup.Person("Dev", "Eloper", "dev@" + code + ".invalid"), true),
+                new ArrayList<>());
+        newRequest();
+        UUID tenant = directory.tenantIdByCode(code).orElseThrow();
+
+        // One real receptionist, one real patient with a paid bill.
+        UUID[] real = new UUID[2];
+        Actor[] desk = new Actor[1];
+        TenantContext.callAs(tenant, () -> {
+            UUID vjn = centre("VJN");
+            IamModels.UserCreated added = staffAccess.addStaff(actor("owner"), new StaffAccessModels.AddStaff(null, "Real", "Reception", "desk@" + code + ".invalid",
+                    null, null, List.of(new StaffAccessModels.StaffGrantRequest(role("VIJAYA_RECEPTION"), vjn, null)), null));
+            assertThat(added.user().username()).startsWith("e");
+            newRequest();
+            desk[0] = actor("desk");
+            real[0] = patients.register(desk[0], patient("Real", vjn)).id();
+            assertThat(patients.view(desk[0], real[0]).uhid()).isEqualTo("VEC000001");
+            EyeModels.VisitView visit = visits.startWalkIn(desk[0], vjn, new EyeModels.StartVisit(real[0], "NEW", "Blurred vision", null, null));
+            assertThat(visit.tokenNo()).isEqualTo(1);
+            var fee = billing.tariff(desk[0], vjn, false).stream().filter(t -> t.code().equals("CONSULT_NEW")).findFirst().orElseThrow();
+            var bill = billing.createBill(desk[0], vjn, new BillingModels.CreateBill(real[0], visit.id(), null, List.of(new BillingModels.LineInput(fee.id(), 1)))).bill();
+            assertThat(bill.billNo()).matches("VJN/\\d\\d-\\d\\d/000001").hasSizeLessThanOrEqualTo(16);
+            billing.collect(desk[0], bill.id(), new BillingModels.CollectPayment("CASH", bill.netAmount(), null, bill.version()));
+            real[1] = bill.id();
+            return null;
+        });
+        BigDecimal before = TenantContext.callAs(tenant, () -> accounts.branches(actor("owner"), null, null).branches().stream()
+                .map(BillingModels.BranchMoney::collected).reduce(BigDecimal.ZERO, BigDecimal::add));
+
+        // Test staff and a full test day in the same organisation.
+        List<CredentialsFile.Entry> logins = new ArrayList<>();
+        setup.addTestStaff(code, logins);
+        assertThat(logins).hasSize(VijayaSetup.SAMPLES.size()).allMatch(l -> l.username().matches("t\\d{5}"));
+        newRequest();
+        assertThat(day.load(code)).isEqualTo(15);
+        setup.addTestStaff(code, logins);
+        assertThat(logins).as("a second run adds nobody").hasSize(VijayaSetup.SAMPLES.size());
+        newRequest();
+
+        // With real patients: nothing of the test day is visible, and no number or amount has moved.
+        TenantContext.callAs(tenant, () -> {
+            UUID vjn = centre("VJN");
+            assertThat(count("select count(*) from patient.patient")).isEqualTo(1);
+            assertThat(count("select count(*) from billing.payment")).isEqualTo(1);
+            assertThat(visits.visits(desk[0], vjn, null, null)).hasSize(1);
+            assertThat(visits.clinicians(desk[0], vjn, null)).as("no test doctor for a real patient").noneMatch(c -> c.name().startsWith("Sample"));
+            assertThat(accounts.branches(actor("owner"), null, null).branches().stream().map(BillingModels.BranchMoney::collected)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo(before);
+            assertThat(patients.view(desk[0], patients.register(desk[0], patient("Second", vjn)).id()).uhid()).isEqualTo("VEC000002");
+            // A test login keeps only what works with test patients, whatever its role allows.
+            assertThat(can("admin", Permission.BILLING_DISCOUNT_APPROVE, vjn)).isTrue();
+            assertThat(can("admin", Permission.BILLING_TARIFF_MANAGE, vjn)).isFalse();
+            assertThat(can("admin", Permission.AUDIT_READ, vjn)).isFalse();
+            assertThat(can("admin", Permission.ORG_CENTRE_CONFIGURE, vjn)).isFalse();
+            assertThat(can("owner", Permission.ORG_CENTRE_CONFIGURE, vjn)).isTrue();
+            return null;
+        });
+
+        // With test patients: real ones do not exist, and real settings cannot be changed by anybody.
+        TenantContext.callWithTestPatients(tenant, () -> {
+            UUID vjn = centre("VJN");
+            assertThat(patients.search(desk[0], "Real", 10)).isEmpty();
+            assertThatThrownBy(() -> patients.view(desk[0], real[0])).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> billing.bill(desk[0], real[1])).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> visits.startWalkIn(desk[0], vjn, new EyeModels.StartVisit(real[0], "NEW", "x", null, null))).isInstanceOf(DomainException.class);
+            var practice = patients.register(desk[0], patient("Practice", vjn));
+            assertThat(practice.uhid()).startsWith("TEST");
+            assertThat(practice.demo()).isTrue();
+            assertThat(visits.clinicians(desk[0], vjn, null)).anyMatch(c -> c.name().startsWith("Sample"));
+            assertThat(can("owner", Permission.ORG_CENTRE_CONFIGURE, vjn)).isFalse();
+            assertThat(can("owner", Permission.IAM_ASSIGNMENT_APPROVE, vjn)).isFalse();
+            assertThat(count("select count(*) from billing.bill where bill_no not like 'TEST/%'")).isZero();
+            assertThatThrownBy(() -> jdbc.sql("update patient.patient set is_demo = false").update()).as("the kind never changes").isInstanceOf(RuntimeException.class);
+            return null;
+        });
+
+        assertThat(testData.clear(code)).isEqualTo(16);
+        TenantContext.callWithTestPatients(tenant, () -> {
+            assertThat(count("select count(*) from patient.patient")).isZero();
+            assertThat(count("select count(*) from eyecare.visit")).isZero();
+            assertThat(count("select count(*) from billing.bill")).isZero();
+            return null;
+        });
+        TenantContext.callAs(tenant, () -> {
+            assertThat(count("select count(*) from patient.patient")).isEqualTo(2);
+            assertThat(billing.bill(desk[0], real[1]).payments()).hasSize(1);
+            return null;
+        });
+        newRequest();
+        assertThat(day.load(code)).as("and the next test day starts again").isEqualTo(15);
+    }
+
+    private static PatientModels.RegisterPatient patient(String given, UUID centre) {
+        return new PatientModels.RegisterPatient(centre, given, "Person", "FEMALE", null, 40, "90000 00001", null, null, null, null, null, null, null,
+                null, null, true);
     }
 
     private UUID freshClinic() {
@@ -467,7 +572,7 @@ class VijayaSetupTest extends PostgresTestBase {
             UUID visit = visits.visits(desk, vjn, null, "COMPLETED").get(0).id();
             BillingModels.BillDetail bill = billing.bill(desk, billing.billsForVisit(visit).get(0).id());
             BigDecimal paid = bill.bill().netAmount();
-            assertThat(bill.bill().billNo()).matches("VJN/\\d\\d-\\d\\d/\\d{6}").hasSizeLessThanOrEqualTo(16);
+            assertThat(bill.bill().billNo()).matches("TEST/VJN/\\d\\d-\\d\\d/\\d{6}");
             assertThat(bill.documentTitle()).as("no GSTIN yet").isEqualTo("Bill");
             assertThat(bill.lines()).allMatch(l -> "9993".equals(l.hsnSac()));
             assertThat(bill.creditNotes()).isEmpty();
@@ -486,7 +591,7 @@ class VijayaSetupTest extends PostgresTestBase {
             assertThatThrownBy(() -> creditNotes.decide(desk, note, new BillingModels.DecideCreditNote(true, null))).isInstanceOf(DomainException.class);
             assertThatThrownBy(() -> creditNotes.decide(actor("manager.ndh"), note, new BillingModels.DecideCreditNote(true, null))).isInstanceOf(DomainException.class);
             BillingModels.CreditNoteView approved = creditNotes.decide(manager, note, new BillingModels.DecideCreditNote(true, "OK"));
-            assertThat(approved.creditNoteNo()).matches("VJN/C\\d\\d-\\d\\d/\\d{5}").hasSizeLessThanOrEqualTo(16);
+            assertThat(approved.creditNoteNo()).matches("TEST/VJN/C\\d\\d-\\d\\d/\\d{5}");
 
             // The bill keeps what was issued; 200 is to be returned, no more.
             BillingModels.BillDetail owed = billing.bill(desk, bill.bill().id());

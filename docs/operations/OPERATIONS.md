@@ -11,7 +11,7 @@ core-vijaya check     # is there an update, and what does it change
 core-vijaya update    # backup, download, build, restart, check
 ```
 
-A failed build changes nothing. If a service does not start after the build, read `core-vijaya logs backend`.
+A failed build changes nothing. If the new version does not start, the old version and the data come back by themselves; the reason is in `~/core-vijaya/state/failed-update.log`.
 
 ## 1. Services and addresses
 
@@ -33,6 +33,9 @@ ops/cn up -d --build
 ops/status.sh
 sudo -v && ops/caddy-init.sh           # new server only: first Caddyfile with HTTPS
 sudo -v && ops/caddy-route.sh add      # sudo: publishes the route
+ops/first-people.sh                    # owner, second approver, developer
+ops/vijaya-setup.sh                    # organisation and first logins
+ops/schedule.sh on                     # nightly backup, restore test, health check
 ```
 
 ## 3. Administration access (SSH tunnel)
@@ -57,22 +60,20 @@ Docker keeps at most 5 × 20 MB per container (local log driver).
 
 ## 5. Backup and restore
 
-`core-vijaya-live` below is the live system; `core-vijaya` is the test system.
-
 ```bash
-core-vijaya-live backup          # now; also every night
-core-vijaya-live restore-test    # restores the newest backup into a throwaway container; also every Sunday
-core-vijaya-live offsite         # encrypted copies outside this server
-core-vijaya-live offsite key     # recovery key: keep it on paper, away from the server
-core-vijaya-live restore         # REPLACES the data; asks first and makes a safety backup
-core-vijaya-live schedule show   # the automatic jobs
+core-vijaya backup          # now; also every night
+core-vijaya restore-test    # restores the newest backup into a throwaway container; also every Sunday
+core-vijaya offsite         # encrypted copies outside this server
+core-vijaya offsite key     # recovery key: keep it on paper, away from the server
+core-vijaya restore         # REPLACES the data; asks first and makes a safety backup
+core-vijaya schedule show   # the automatic jobs
 ```
 
 **The server is lost.** You need the recovery key and the place of the copies.
 
-1. New Ubuntu server with Docker and Caddy, same user name (uid 1000). Install the test system (section 2), then `core-vijaya live-install`.
-2. Write the same place into `core-vijaya-live offsite`, but first put the recovery key from paper into `~/core-vijaya-live/secrets/offsite_recovery_key`.
-3. `core-vijaya-live offsite fetch`, then `core-vijaya-live restore <folder shown>`. Keys and address of the new server are written into the restored data.
+1. New Ubuntu server with Docker and Caddy, same user name (uid 1000). Install the system (section 2).
+2. Write the same place into `core-vijaya offsite`, but first put the recovery key from paper into `~/core-vijaya/secrets/offsite_recovery_key`.
+3. `core-vijaya offsite fetch`, then `core-vijaya restore <folder shown>`. Keys and address of the new server are written into the restored data.
 
 With a downloaded file instead: `gpg -d file.tar.gpg | tar -x -C <empty folder>`, then `restore` with the folder in `backups/`.
 
@@ -93,7 +94,7 @@ Rollback: `git checkout <previous commit>` then `ops/cn up -d --build`. If a dat
 Another address on this server: add an A record for the domain with this server's address, then
 
 ```bash
-core-vijaya-live address https://your-domain/vijaya
+core-vijaya address https://your-domain/vijaya
 ```
 
 Data and logins stay. If anything fails, it goes back to the old address by itself. Another server: see "The server is lost" in section 5.
@@ -119,13 +120,11 @@ The server downloads updates from GitHub without a login, which works only for a
 
 1. On the server: `ssh-keygen -t ed25519 -N '' -f ~/.ssh/github_core_vijaya && cat ~/.ssh/github_core_vijaya.pub`
 2. GitHub, repository, Settings, Deploy keys, Add: paste that line, read-only.
-3. On the server, for both systems:
+3. On the server:
 
 ```bash
-for i in core-vijaya core-vijaya-live; do
-  git -C ~/$i/repo config core.sshCommand "ssh -i ~/.ssh/github_core_vijaya -o IdentitiesOnly=yes"
-  git -C ~/$i/repo remote set-url origin git@github.com:coreeyegroup/core-vijaya.git
-done
+git -C ~/core-vijaya/repo config core.sshCommand "ssh -i ~/.ssh/github_core_vijaya -o IdentitiesOnly=yes"
+git -C ~/core-vijaya/repo remote set-url origin git@github.com:coreeyegroup/core-vijaya.git
 core-vijaya check
 ```
 

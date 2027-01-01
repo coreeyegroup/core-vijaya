@@ -8,11 +8,11 @@
 #   core-vijaya backup      back up the databases now
 #   core-vijaya logins      show the one-time first logins created by the setup
 #   core-vijaya reset-login <id>  new password and authenticator, for a developer or owner who is locked out
-#   core-vijaya sample-day  add one day of made-up patients at both branches (test server only)
+#   core-vijaya test-data   test logins (T10001 ...) and one day of test patients (TEST000001 ...) for practice
+#   core-vijaya test-data clear  delete all test patients; real ones stay
 #   core-vijaya logs [name] last log lines of a service (backend, gateway, keycloak, postgres, orthanc)
 #
-# Live system (the same commands work for it as: core-vijaya-live <command>):
-#   core-vijaya live-install   install the live system beside the test system; no sample data
+#   core-vijaya one-system     join the earlier test and live systems into this one (once)
 #   core-vijaya address <url>  move to another web address, for example your own domain
 #   core-vijaya security [fix] security check; "fix" goes through the open points and asks first
 #   core-vijaya offsite        encrypted backups outside this server (also: run, list, fetch, key, file, off)
@@ -55,11 +55,8 @@ cmd_update() {
   if [ "$old" = "$(g rev-parse origin/main)" ] && [ "$(cat "$CN_CONFIG_DIR/installed-version" 2>/dev/null || true)" = "$old" ]; then
     echo "You already have the latest version: $(version_of HEAD)"; return 0; fi
   echo "$(cn_load_env; cn_kind)"; echo "Installed: $(version_of HEAD)"; echo "New:       $(version_of origin/main)"; pending
-  local test_root="${CN_ROOT%-live}"
-  if [ "$test_root" != "$CN_ROOT" ] && [ -f "$test_root/config/installed-version" ] && [ "$(cat "$test_root/config/installed-version")" != "$(g rev-parse origin/main)" ]; then
-    echo "ADVICE: the test system does not have this version yet. Better first: $(basename "$test_root") update, try it, then update the live system."; fi
   if [ "$yes" != -y ]; then
-    read -r -p "Update now? Users are signed out of their work for about a minute. [y/N] " a; [[ "$a" =~ ^[Yy]$ ]] || { echo "Nothing changed."; return 0; }
+    read -r -p "Update now? Best outside clinic hours: 2 to 3 minutes without service. [y/N] " a; [[ "$a" =~ ^[Yy]$ ]] || { echo "Nothing changed."; return 0; }
   fi
   say "1/5 Backup"; CORE_VIJAYA_LOCAL_ONLY=1 "$CN_REPO/ops/backup.sh"
   say "2/5 Download"; g merge -q --ff-only origin/main; echo "  $(version_of HEAD)"
@@ -67,24 +64,44 @@ cmd_update() {
   exec "$CN_REPO/ops/core-vijaya" _install "$old"
 }
 
+# The old programs with the data from just before the change.
+go_back() {
+  local old="$1" backup="$2" s
+  say "Going back to the old version"
+  for s in backend gateway; do docker tag "$CN_INSTANCE/$s:previous" "$CN_INSTANCE/$s:local" || true; done
+  g reset -q --keep "$old"
+  printf 'RESTORE\n' | CORE_VIJAYA_SKIP_SAFETY_BACKUP=1 "$CN_REPO/ops/restore.sh" "$backup" \
+    || die "going back did not work either. Call the developer. Your data is safe in $backup"
+}
+
 cmd_install() {
-  local old="$1" report
+  local old="$1" report s before=""
   say "3/5 Build (the running system is not touched yet)"
+  # The programs that run now, for the way back.
+  for s in backend gateway; do docker tag "$CN_INSTANCE/$s:local" "$CN_INSTANCE/$s:previous" 2>/dev/null || true; done
   if ! { "$CN_REPO/ops/preflight.sh" && "$CN_REPO/ops/cn" build; }; then
+    for s in backend gateway; do docker tag "$CN_INSTANCE/$s:previous" "$CN_INSTANCE/$s:local" 2>/dev/null || true; done
     g reset -q --keep "$old"; die "the new version did not build; the old version is still running and nothing changed"
   fi
   say "4/5 Start and set up"
   mkdir -p "$CN_STATE"; touch "$CN_STATE/maintenance"; trap 'rm -f "$CN_STATE/maintenance"' EXIT
-  "$CN_REPO/ops/cn" up -d --wait --wait-timeout 300 || die "a service did not start. Run: core-vijaya logs backend. The backup from step 1 is in $CN_BACKUPS"
   cn_load_env
-  # Adds only what is missing. The live system gets no sample data here.
-  "$CN_REPO/ops/vijaya-setup.sh" || die "the organisation setup did not finish (message above). Run it again: $CN_REPO/ops/vijaya-setup.sh"
+  # Nobody can enter anything between this backup and the end of the step, so going back loses nothing.
+  "$CN_REPO/ops/cn" stop gateway </dev/null
+  CORE_VIJAYA_LOCAL_ONLY=1 "$CN_REPO/ops/backup.sh" | tail -1; before="$(cn_latest_backup)"
+  if ! { "$CN_REPO/ops/cn" up -d --wait --wait-timeout 300 postgres keycloak orthanc backend </dev/null && "$CN_REPO/ops/vijaya-setup.sh" \
+         && "$CN_REPO/ops/cn" up -d --wait --wait-timeout 120 </dev/null; }; then
+    "$CN_REPO/ops/cn" logs --no-color --tail 30 backend 2>&1 | cut -c1-400 > "$CN_STATE/failed-update.log" || true
+    go_back "$old" "$before"
+    die "the new version did not start, so the old version and all data are back. For the developer: $CN_STATE/failed-update.log"
+  fi
   "$CN_REPO/ops/schedule.sh" on
   say "5/5 Check"
   report="$("$CN_REPO/ops/status.sh")"; printf '%s\n' "$report" | grep -E '^ +(ok|FAIL)|^[a-z]+ +Up' || true
   if grep -q 'FAIL' <<<"$report"; then die "the update is installed but a check failed (see FAIL above)"; fi
   g rev-parse HEAD > "$CN_CONFIG_DIR/installed-version"
   say "Update complete: $(version_of HEAD)"
+  cn_live || echo "NEXT, once: $CN_INSTANCE one-system   (one system for real work and practice; asks first)"
 }
 
 case "${1:-help}" in
@@ -96,13 +113,14 @@ case "${1:-help}" in
   backup) exec "$CN_REPO/ops/backup.sh" ;;
   logins)
     echo "One-time passwords: do not copy them into chats or email."
-    shopt -s nullglob; files=("$CN_SECRETS"/onboarding/vijaya-logins-*.txt)
+    shopt -s nullglob; files=("$CN_SECRETS"/onboarding/{vijaya,test}-logins-*.txt)
     [ ${#files[@]} -gt 0 ] || die "no login files (deleted, or not created yet)"
     cat "${files[@]}" ;;
   reset-login) exec "$CN_REPO/ops/reset-login.sh" "${2:-}" ;;
-  sample-day) exec "$CN_REPO/ops/vijaya-day.sh" ;;
+  test-data|sample-day) exec "$CN_REPO/ops/test-data.sh" ${2:+"$2"} ${3:+"$3"} ;;
   logs) exec "$CN_REPO/ops/cn" logs --tail 80 "${2:-backend}" ;;
-  live-install) exec "$CN_REPO/ops/live-install.sh" ;;
+  one-system) exec "$CN_REPO/ops/one-system.sh" ;;
+  live-install) echo "There is only one system now. See: core-vijaya one-system" >&2; exit 2 ;;
   address) exec "$CN_REPO/ops/change-address.sh" "${2:-}" ;;
   security) exec "$CN_REPO/ops/security.sh" "${2:-}" ;;
   offsite) exec "$CN_REPO/ops/offsite.sh" "${2:-setup}" ;;

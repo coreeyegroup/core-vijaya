@@ -23,7 +23,7 @@ import * as api from '../../api/generated/core-vijaya';
 import { ApiError } from '../../api/http';
 import { useAction } from '../../api/useAction';
 import { FormDialog } from '../../components/FormDialog';
-import { ageSex, dateLabel, money, todayIst } from './common';
+import { ageSex, dateLabel, money, todayIst, tokenLabel } from './common';
 
 // ---------------------------------------------------------------- patient search
 
@@ -223,7 +223,7 @@ export function WalkInDialog({ centreId, onClose, patient: initial }: { centreId
   const [paperDate, setPaperDate] = useState(todayIst());
   const action = useAction(
     () => api.startWalkInVisit(centreId, { patientId: patient?.id ?? '', visitType, consultantPersonId: doctor || undefined, chiefComplaint: complaint || undefined, paperDate: fromPaper ? paperDate : undefined }),
-    { invalidate: [['visits'], ['clinic-board']], success: (v) => `Token ${v.tokenNo}: ${v.patientName} sent to optometry`, onDone: onClose },
+    { invalidate: [['visits'], ['clinic-board']], success: (v) => `Token ${tokenLabel(v)}: ${v.patientName} sent to optometry`, onDone: onClose },
   );
   return (
     <FormDialog open title="Check in a walk-in patient" submitLabel="Check in" onClose={onClose} onSubmit={() => action.mutate(undefined)} busy={action.isPending} error={action.error}
@@ -247,7 +247,7 @@ export function CheckInDialog({ appointment, centreId, onClose }: { appointment:
   const [complaint, setComplaint] = useState(appointment.reason ?? '');
   const action = useAction(
     () => api.checkInAppointment(appointment.id!, { consultantPersonId: doctor || undefined, chiefComplaint: complaint || undefined, expectedVersion: appointment.version ?? 0 }),
-    { invalidate: [['appointments'], ['visits'], ['clinic-board']], success: (v) => `Token ${v.tokenNo}: ${v.patientName} checked in`, onDone: onClose },
+    { invalidate: [['appointments'], ['visits'], ['clinic-board']], success: (v) => `Token ${tokenLabel(v)}: ${v.patientName} checked in`, onDone: onClose },
   );
   return (
     <FormDialog open title={`Check in ${appointment.patientName}`} submitLabel="Check in" onClose={onClose} onSubmit={() => action.mutate(undefined)} busy={action.isPending} error={action.error}>

@@ -28,7 +28,8 @@ import org.springframework.web.context.request.RequestContextHolder;
  * next request. Restrictions win: a permission is either held at a covering
  * scope or refused; nothing else grants access. A suspended tenant has no
  * access, and a permission of a module the tenant is not licensed for (V8) is
- * never granted, whatever the roles say.
+ * never granted, whatever the roles say. With test patients, only permissions that work on
+ * patients count: real settings, staff and stock stay untouched (ADR-0023).
  */
 @Service
 class AccessEvaluator implements AccessControl {
@@ -45,9 +46,12 @@ class AccessEvaluator implements AccessControl {
             join iam.role r on r.id = ra.role_id and r.status = 'ACTIVE'
             join iam.role_version rv on rv.role_id = r.id and rv.status = 'PUBLISHED'
             join iam.role_version_grant g on g.role_version_id = rv.id
+            join iam.permission pm on pm.code = g.permission_code
+            join workforce.person pe on pe.id = u.person_id
             where ra.user_id = :u and ra.kind = 'ACCESS' and ra.status = 'ACTIVE'
               and ra.valid_from <= current_date and (ra.valid_to is null or ra.valid_to >= current_date)
               and org.permission_licensed(u.tenant_id, g.permission_code)
+              and (pm.with_test_patients or not ((select org.practising()) or (pe.is_demo and not t.is_demo)))
             """;
 
     private final JdbcClient jdbc;

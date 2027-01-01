@@ -12,7 +12,7 @@ Status: built; the owner checks everything together after Phase 8. Date: 2027-01
 
 **Options of each branch** (Centres -> branch -> Edit details): fee before or after the doctor (now: after), reception may print prescriptions (now: no), note at the foot of papers (now: empty).
 
-**Sample day** (test server only): `core-vijaya sample-day` adds 15 made-up patients, 7 at each branch and one who visits both. It works once a day, on a day without visits, with the sample logins.
+**Test day**: `core-vijaya test-data` adds 15 test patients, 7 at each branch and one who visits both. It works once a day, on a day without test visits.
 
 ## Still open
 

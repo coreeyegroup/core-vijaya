@@ -35,6 +35,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 class ActorContext extends OncePerRequestFilter implements CurrentActor {
 
+    /** Sent by a browser tab in which a member of staff practises with test patients (ADR-0023). */
+    static final String TEST_HEADER = "X-Test-Patients";
     static final String ACTOR_ATTRIBUTE = "corevijaya.actor";
 
     private final JdbcClient jdbc;
@@ -71,6 +73,7 @@ class ActorContext extends OncePerRequestFilter implements CurrentActor {
                     return;
                 }
                 TenantContext.set(actor.get().tenantId());
+                TenantContext.setTest("on".equals(request.getHeader(TEST_HEADER)) || isTestLogin(actor.get()));
                 request.setAttribute(ACTOR_ATTRIBUTE, actor.get());
                 MDC.put("user_id", actor.get().userId().toString());
             }
@@ -109,6 +112,11 @@ class ActorContext extends OncePerRequestFilter implements CurrentActor {
                         from iam.user_account u join org.tenant t on t.id = u.tenant_id
                         where u.id = :id and u.status = 'ACTIVE' and t.status = 'ACTIVE'
                         """).param("id", userId).query(Actor.class).optional());
+    }
+
+    /** A test login never sees real patients, whatever the browser sends. */
+    private boolean isTestLogin(Actor actor) {
+        return jdbc.sql("select is_demo from workforce.person where id = :p").param("p", actor.personId()).query(Boolean.class).single();
     }
 
     private void refuse(HttpServletRequest request, HttpServletResponse response, String subject) throws IOException {
