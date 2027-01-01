@@ -20,6 +20,7 @@ export function MergeDialog({ keep, onClose }: { keep: api.PatientView; onClose:
   const [chosen, setChosen] = useState<api.PatientView | undefined>();
   const [reason, setReason] = useState('');
   const [sure, setSure] = useState(false);
+  const [tried, setTried] = useState(false);
   const other = chosen ?? (found.data?.length === 1 ? found.data[0] : undefined);
   const action = useAction(() => api.mergePatient(keep.id!, {
     duplicateId: other!.id!, reason, confirmDifferences: sure, expectedVersion: keep.version ?? 0, duplicateVersion: other!.version ?? 0,
@@ -27,7 +28,7 @@ export function MergeDialog({ keep, onClose }: { keep: api.PatientView; onClose:
   const same = other?.id === keep.id;
   return (
     <FormDialog open title={`Join a duplicate into ${keep.uhid}`} submitLabel="Join records" maxWidth="md" onClose={onClose} busy={action.isPending} error={action.error}
-      onSubmit={() => { if (other && !same && sure) { action.mutate(undefined); } }}
+      onSubmit={() => { setTried(true); if (other && !same && sure) { action.mutate(undefined); } }}
       intro={<Typography variant="body2" color="text.secondary">All visits, bills and appointments of the other record move here. Its number then leads to this record.</Typography>}>
       <PatientPicker value={other} onChange={(p) => { setChosen(p); setSure(false); }} label="The other record of this patient" />
       {same && <Alert severity="warning">This is the same record. Choose the other one.</Alert>}
@@ -45,6 +46,7 @@ export function MergeDialog({ keep, onClose }: { keep: api.PatientView; onClose:
       <TextField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required placeholder="Registered at both branches" />
       <Box>
         <FormControlLabel control={<Checkbox checked={sure} onChange={(e) => setSure(e.target.checked)} />} label="I have checked with the patient: both records are the same person" />
+        {tried && !sure && <Alert severity="warning">Choose the other record, check with the patient, and tick this box first.</Alert>}
         <Typography variant="body2" color="text.secondary">This cannot be undone on the screen. Medical notes of two people must never be mixed.</Typography>
       </Box>
     </FormDialog>

@@ -62,6 +62,7 @@ test('two records of one patient are compared before they are joined', async ({ 
   let asked = false;
   page.on('request', (r) => { asked ||= r.url().endsWith('/merge'); });
   await dialog.getByRole('button', { name: 'Join records' }).click();
+  await expect(dialog.getByText(/tick this box first/)).toBeVisible();
   expect(asked).toBe(false);
   await dialog.getByRole('checkbox').check();
   await dialog.getByRole('button', { name: 'Join records' }).click();
