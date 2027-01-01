@@ -217,21 +217,30 @@ class OperationsRunner implements ApplicationRunner {
 
     /** The Vijaya Eye Clinic organisation with its two branches and sample logins; safe to run again. */
     private void runVijayaSetup() throws Exception {
-        if (!props.demo()) {
-            throw new IllegalStateException("Sample logins are created only when CORE_VIJAYA_ENVIRONMENT=demo");
-        }
+        VijayaSetup.Live live = props.demo() ? null : new VijayaSetup.Live(orElse(optional("CORE_VIJAYA_LIVE_COMPANY"), VijayaSetup.TENANT_NAME),
+                person("OWNER", "Vijaya", "Owner"), person("STANDBY", "Second", "Approver"), person("DEVELOPER", "System", "Developer"),
+                "yes".equalsIgnoreCase(optional("CORE_VIJAYA_LIVE_SAMPLE_PRICES")));
         List<CredentialsFile.Entry> logins = new java.util.ArrayList<>();
         try {
-            VijayaSetup.Summary s = vijayaSetup.load(VijayaSetup.TENANT_CODE, logins);
+            VijayaSetup.Summary s = live == null ? vijayaSetup.load(VijayaSetup.TENANT_CODE, logins)
+                    : vijayaSetup.loadLive(VijayaSetup.TENANT_CODE, live, logins);
             log.warn("{}: {} branches, {} departments, {} positions, {} roles ready; {} new logins", VijayaSetup.TENANT_NAME, s.branches(),
                     s.departments(), s.positions(), s.roles(), logins.size());
         } finally {
             // Written even after a failure: the accounts already created exist in the identity provider.
             if (!logins.isEmpty()) {
                 CredentialsFile.write(props.operations().outputDir(), "vijaya-logins",
-                        "Vijaya Eye Clinic SAMPLE logins (no real people). VJN = Vijayanagar, NDH = Nagadevanahalli", logins);
+                        live == null ? "Vijaya Eye Clinic SAMPLE logins (no real people). VJN = Vijayanagar, NDH = Nagadevanahalli"
+                                : "Vijaya Eye Clinic LIVE SYSTEM: first logins. Delete this file after everybody has signed in", logins);
             }
         }
+    }
+
+    /** CORE_VIJAYA_LIVE_OWNER_GIVEN, _FAMILY and _EMAIL; without them a name that can be changed later on the screen. */
+    private VijayaSetup.Person person(String who, String given, String family) {
+        String p = "CORE_VIJAYA_LIVE_" + who + "_";
+        return new VijayaSetup.Person(orElse(optional(p + "GIVEN"), given), orElse(optional(p + "FAMILY"), family),
+                orElse(optional(p + "EMAIL"), who.toLowerCase(java.util.Locale.ROOT) + "@vijaya.invalid"));
     }
 
     private String required(String name) {

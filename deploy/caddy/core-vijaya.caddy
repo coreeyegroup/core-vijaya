@@ -1,6 +1,7 @@
-    # CORE VIJAYA BEGIN (managed by ~/core-vijaya/repo/ops/caddy-route.sh; do not edit by hand)
+    # __MARK__ BEGIN (managed by ops/caddy-route.sh; do not edit by hand)
     redir __BASE_PATH__ __BASE_PATH__/ 308
     handle __BASE_PATH__/* {
+        header Strict-Transport-Security "max-age=31536000"
         reverse_proxy 127.0.0.1:__HTTP_PORT__
     }
-    # CORE VIJAYA END
+    # __MARK__ END

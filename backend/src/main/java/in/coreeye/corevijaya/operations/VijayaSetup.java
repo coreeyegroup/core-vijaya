@@ -178,6 +178,17 @@ class VijayaSetup {
         SAMPLES.add(new Sample(key, family, List.of(jobs)));
     }
 
+    /** A real person of the live system; details can be changed later on the screens. */
+    record Person(String givenName, String familyName, String email) {
+    }
+
+    /**
+     * First people of the live system (ADR-0022). {@code standby} gives the second approval and is the way back in if the
+     * owner is away. {@code samplePrices}: start from the sample price list instead of an empty one.
+     */
+    record Live(String companyName, Person owner, Person standby, Person developer, boolean samplePrices) {
+    }
+
     record Summary(int branches, int departments, int positions, int roles, int newLogins) {
     }
 
@@ -227,13 +238,44 @@ class VijayaSetup {
                     "CLINIC", LocalDate.now(), null, null, List.of("EYE_CARE", "BILLING"), "Phase 1: eye care and billing only"));
         }
         UUID id = tenant;
-        return TenantContext.callAs(id, () -> build(id, tenantCode, logins));
+        return TenantContext.callAs(id, () -> {
+            requireDemo(id, true, "Sample logins are created only in an organisation marked as sample data");
+            return build(id, tenantCode, logins, null);
+        });
     }
 
-    private Summary build(UUID tenant, String tenantCode, List<CredentialsFile.Entry> logins) {
-        if (!jdbc.sql("select is_demo from org.tenant where id = :t").param("t", tenant).query(Boolean.class).single()) {
-            throw new IllegalStateException("Sample logins are created only in an organisation marked as sample data");
+    /**
+     * The same clinic for real work: no sample people, patients or prices. Run again after every update, it only adds what a
+     * new version brings (roles, permissions, departments) and never touches people or what somebody edited.
+     */
+    Summary loadLive(String tenantCode, Live live, List<CredentialsFile.Entry> logins) {
+        UUID tenant = directory.tenantIdByCode(tenantCode).orElse(null);
+        if (tenant == null) {
+            BootstrapService.Result created = bootstrap.bootstrap(tenantCode, TENANT_NAME, false, List.of(
+                    new BootstrapService.Administrator(live.owner().givenName(), live.owner().familyName(), live.owner().email(), null, null),
+                    new BootstrapService.Administrator(live.standby().givenName(), live.standby().familyName(), live.standby().email(), null, null)));
+            tenant = created.tenantId();
+            String[] who = {"Owner", "Second approver: keep this login safe for emergencies"};
+            for (int i = 0; i < created.credentials().size(); i++) {
+                logins.add(new CredentialsFile.Entry(created.credentials().get(i).username(), created.credentials().get(i).temporaryPassword(), who[i]));
+            }
+            licensing.setLicence(tenantCode, new TenantLicensing.LicenceChange("LIC-" + tenantCode.toUpperCase(Locale.ROOT), live.companyName(),
+                    "CLINIC", LocalDate.now(), null, null, List.of("EYE_CARE", "BILLING"), "Live system: eye care and billing"));
         }
+        UUID id = tenant;
+        return TenantContext.callAs(id, () -> {
+            requireDemo(id, false, "This installation holds sample data; the live system needs its own installation (core-vijaya live-install)");
+            return build(id, tenantCode, logins, live);
+        });
+    }
+
+    private void requireDemo(UUID tenant, boolean demo, String message) {
+        if (jdbc.sql("select is_demo from org.tenant where id = :t").param("t", tenant).query(Boolean.class).single() != demo) {
+            throw new IllegalStateException(message);
+        }
+    }
+
+    private Summary build(UUID tenant, String tenantCode, List<CredentialsFile.Entry> logins, Live live) {
         List<UUID> first = jdbc.sql("select user_id from iam.role_assignment where via_bootstrap and kind = 'ACCESS' order by requested_at, id")
                 .query(UUID.class).list();
         if (first.size() != 2) {
@@ -245,7 +287,8 @@ class VijayaSetup {
         // ---- places, company, departments
         UUID city = city(a);
         UUID company = org.legalEntities(a).stream().filter(l -> l.code().equals("VEC")).map(OrgModels.LegalEntityView::id).findFirst()
-                .orElseGet(() -> org.createLegalEntity(a, new OrgModels.CreateLegalEntity("VEC", "Vijaya Eye Clinic (registered name to confirm)")).id());
+                .orElseGet(() -> org.createLegalEntity(a, new OrgModels.CreateLegalEntity("VEC",
+                        live == null ? "Vijaya Eye Clinic (registered name to confirm)" : live.companyName())).id());
         Map<String, UUID> library = new HashMap<>();
         org.departments(a).forEach(d -> library.put(d.code(), d.id()));
         for (String[] d : DEPARTMENTS) {
@@ -315,11 +358,23 @@ class VijayaSetup {
 
         // ---- top-level access: the developer for the whole organisation, and the owner's view of the branches
         int before = logins.size();
-        UUID developer = login(a, "developer", "Developer", "Developer: full access to the whole organisation", tenantCode, logins);
+        if (live != null && jdbc.sql("select exists(select 1 from iam.role_assignment where role_id = :r and status <> 'PENDING_APPROVAL')")
+                .param("r", roleIds.get(DEVELOPER)).query(Boolean.class).single()) {
+            return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), 0); // the people were set up before
+        }
+        UUID developer = live == null ? login(a, "developer", "Developer", "Developer: full access to the whole organisation", tenantCode, logins)
+                : login(a, live.developer(), false, "Developer: full access to the whole organisation", logins);
         give(a, b, developer, "ACCESS", roleIds.get(DEVELOPER), "TENANT", tenant, null, "Developer, full access (owner's decision, 1 January 2027)");
         give(a, b, developer, "AUTHORITY", null, "TENANT", tenant, null, "May give every role at every branch");
         Actor dev = actor(developer);
         give(b, dev, first.get(0), "ACCESS", roleIds.get(ADMIN), "TENANT", tenant, null, "Owner's view of every branch");
+
+        if (live != null) {
+            if (live.samplePrices()) {
+                samplePrices(dev, centres);
+            }
+            return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size());
+        }
 
         // ---- sample staff
         Map<String, UUID> people = new HashMap<>();
@@ -338,7 +393,12 @@ class VijayaSetup {
             }
         }
 
-        // ---- sample price list per branch; each branch then changes its own prices
+        samplePrices(dev, centres);
+        return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size() - before);
+    }
+
+    /** Sample price list per branch; each branch then changes its own prices. */
+    private void samplePrices(Actor dev, Map<String, UUID> centres) {
         for (Branch branch : BRANCHES) {
             UUID centre = centres.get(branch.code());
             Set<String> existing = billing.tariff(dev, centre, true).stream().map(BillingModels.TariffItemView::code).collect(Collectors.toSet());
@@ -350,7 +410,6 @@ class VijayaSetup {
                 }
             }
         }
-        return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size() - before);
     }
 
     static String email(String key, String tenantCode) {
@@ -424,9 +483,13 @@ class VijayaSetup {
     }
 
     private UUID login(Actor a, String key, String family, String description, String tenantCode, List<CredentialsFile.Entry> logins) {
-        String email = email(key, tenantCode);
+        return login(a, new Person("Sample", family, email(key, tenantCode)), true, description, logins);
+    }
+
+    private UUID login(Actor a, Person who, boolean sample, String description, List<CredentialsFile.Entry> logins) {
+        String email = who.email();
         UUID person = workforce.people(a).stream().filter(p -> email.equalsIgnoreCase(p.email())).map(WorkforceModels.PersonView::id).findFirst()
-                .orElseGet(() -> workforce.createPerson(a, new WorkforceModels.CreatePerson("Sample", family, email), true).id());
+                .orElseGet(() -> workforce.createPerson(a, new WorkforceModels.CreatePerson(who.givenName(), who.familyName(), email), sample).id());
         return jdbc.sql("select id from iam.user_account where person_id = :p").param("p", person).query(UUID.class).optional().orElseGet(() -> {
             IamModels.UserCreated created = users.create(a, new IamModels.CreateUser(person, null));
             logins.add(new CredentialsFile.Entry(created.user().username(), created.temporaryPassword(), description));

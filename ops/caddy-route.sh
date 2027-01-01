@@ -8,18 +8,20 @@ set -euo pipefail
 cn_load_env
 CF=/etc/caddy/Caddyfile
 action="${1:-show}"
+# Each installation has its own block. The first one keeps the original marker.
+mark="$(tr 'a-z-' 'A-Z ' <<<"$CN_INSTANCE")"
 host="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname)' "$CORE_VIJAYA_PUBLIC_BASE_URL")"
 pub() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$1"; }
 
-if [ "$action" = show ]; then grep -n -A6 '# CORE VIJAYA BEGIN' "$CF" || echo "no core-vijaya route in $CF"; exit 0; fi
+if [ "$action" = show ]; then grep -n -A6 "# $mark BEGIN" "$CF" || echo "no $CN_INSTANCE route in $CF"; exit 0; fi
 
 tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
-python3 - "$CF" "$tmp" "$action" "$host" "$CORE_VIJAYA_BASE_PATH" "$CORE_VIJAYA_HTTP_PORT" "$CN_REPO/deploy/caddy/core-vijaya.caddy" <<'PY'
+python3 - "$CF" "$tmp" "$action" "$host" "$CORE_VIJAYA_BASE_PATH" "$CORE_VIJAYA_HTTP_PORT" "$CN_REPO/deploy/caddy/core-vijaya.caddy" "$mark" <<'PY'
 import re, sys
-src, dst, action, host, base, port, snippet_file = sys.argv[1:]
+src, dst, action, host, base, port, snippet_file, mark = sys.argv[1:]
 lines = open(src).read().splitlines(keepends=True)
-begin = [i for i, l in enumerate(lines) if "# CORE VIJAYA BEGIN" in l]
-end = [i for i, l in enumerate(lines) if "# CORE VIJAYA END" in l]
+begin = [i for i, l in enumerate(lines) if "# %s BEGIN" % mark in l]
+end = [i for i, l in enumerate(lines) if "# %s END" % mark in l]
 if action == "remove":
     if not begin: sys.exit("no core-vijaya route present; nothing to remove")
     out = lines[:begin[0]] + lines[end[0] + 1:]
@@ -35,7 +37,7 @@ elif action == "add":
         depth += s.count("{") - s.count("}")
         if depth == 0: close = i; break
     insert_at = catch_all if catch_all is not None else close
-    snippet = open(snippet_file).read().replace("__BASE_PATH__", base).replace("__HTTP_PORT__", port)
+    snippet = open(snippet_file).read().replace("__BASE_PATH__", base).replace("__HTTP_PORT__", port).replace("__MARK__", mark)
     if not snippet.endswith("\n"): snippet += "\n"
     out = lines[:insert_at] + [snippet] + lines[insert_at:]
 else:

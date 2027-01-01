@@ -94,10 +94,27 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Shell scripts (errors only)
-        run: shellcheck -S error ops/*.sh ops/cn ops/core-vijaya deploy/postgres/*.sh deploy/postgres/initdb/*.sh deploy/keycloak/core-vijaya/*.sh backend/docker/*.sh
+        run: shellcheck -S error .github/scripts/*.sh ops/*.sh ops/cn ops/core-vijaya deploy/postgres/*.sh deploy/postgres/initdb/*.sh deploy/keycloak/core-vijaya/*.sh backend/docker/*.sh
       - name: Compose file renders
         run: |
           mkdir -p /tmp/secrets
           CORE_VIJAYA_SECRETS_DIR=/tmp/secrets docker compose -f deploy/compose.yaml --env-file deploy/config/core-vijaya.env.example config -q
       - name: Realm file is valid JSON
         run: python3 -m json.tool deploy/keycloak/realm/core-vijaya-realm.json > /dev/null
+
+  installation:
+    name: Installation test (test and live system on a real machine)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: User like on the server (uid 1000, sudo, docker)
+        run: |
+          getent passwd 1000 && sudo userdel -f "$(id -nu 1000)" || true
+          sudo useradd -m -u 1000 -s /bin/bash -G docker,sudo clinic
+          echo 'clinic ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/clinic > /dev/null
+          sudo cp -r . /home/clinic/checkout && sudo chown -R clinic /home/clinic/checkout
+      - name: Install and check
+        run: sudo -iu clinic /home/clinic/checkout/.github/scripts/install-test.sh /home/clinic/checkout

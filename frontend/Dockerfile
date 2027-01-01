@@ -6,6 +6,9 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 ARG BASE_PATH=/core-vijaya
 ENV CORE_VIJAYA_BASE_PATH=${BASE_PATH}
+# "production" hides the test-system notice on the sign-in page.
+ARG ENVIRONMENT=demo
+ENV VITE_ENVIRONMENT=${ENVIRONMENT}
 RUN npm run build
 
 FROM nginx:1.30.6-alpine3.24

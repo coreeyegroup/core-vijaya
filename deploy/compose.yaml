@@ -1,6 +1,8 @@
 # core-vijaya deployment stack. Run through ops/cn, never directly, so the
 # config file and secrets folder are always the right ones.
-name: core-vijaya
+# A second installation on the same server (the live system beside the test system) has its own name,
+# networks, volumes, images and ports, all from its config file (ADR-0022).
+name: ${CORE_VIJAYA_INSTANCE:-core-vijaya}
 
 x-logging: &logging
   driver: local
@@ -74,7 +76,7 @@ services:
       args:
         KC_VERSION: "26.8.1"
         BASE_PATH: ${CORE_VIJAYA_BASE_PATH:?set in config}
-    image: core-vijaya/keycloak:26.8.1
+    image: ${CORE_VIJAYA_INSTANCE:-core-vijaya}/keycloak:26.8.1
     environment:
       CORE_VIJAYA_PUBLIC_BASE_URL: ${CORE_VIJAYA_PUBLIC_BASE_URL:?set in config}
       CORE_VIJAYA_BASE_PATH: ${CORE_VIJAYA_BASE_PATH}
@@ -86,7 +88,7 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
-      KC_PROXY_TRUSTED_ADDRESSES: 172.29.84.10/32   # the gateway only
+      KC_PROXY_TRUSTED_ADDRESSES: ${CORE_VIJAYA_NET_INTERNAL:-172.29.84}.10/32   # the gateway only
       KC_LOG: console
       KC_LOG_CONSOLE_OUTPUT: json
       KC_BOOTSTRAP_ADMIN_USERNAME: core-vijaya-bootstrap-admin
@@ -101,7 +103,7 @@ services:
       - "127.0.0.1:${CORE_VIJAYA_KC_ADMIN_PORT}:8080"
     networks:
       backplane:
-        ipv4_address: 172.29.84.20
+        ipv4_address: ${CORE_VIJAYA_NET_INTERNAL:-172.29.84}.20
       edge: {}
     depends_on:
       postgres:
@@ -123,7 +125,7 @@ services:
     <<: *hardening
     build:
       context: ../backend
-    image: core-vijaya/backend:local
+    image: ${CORE_VIJAYA_INSTANCE:-core-vijaya}/backend:local
     environment:
       CORE_VIJAYA_ENVIRONMENT: ${CORE_VIJAYA_ENVIRONMENT:?set in config}
       CORE_VIJAYA_PUBLIC_BASE_URL: ${CORE_VIJAYA_PUBLIC_BASE_URL}
@@ -196,7 +198,8 @@ services:
       context: ../frontend
       args:
         BASE_PATH: ${CORE_VIJAYA_BASE_PATH}
-    image: core-vijaya/gateway:local
+        ENVIRONMENT: ${CORE_VIJAYA_ENVIRONMENT}
+    image: ${CORE_VIJAYA_INSTANCE:-core-vijaya}/gateway:local
     environment:
       CORE_VIJAYA_BASE_PATH: ${CORE_VIJAYA_BASE_PATH}
     volumes:
@@ -212,7 +215,7 @@ services:
       - "127.0.0.1:${CORE_VIJAYA_HTTP_PORT:?set in config}:8080"
     networks:
       backplane:
-        ipv4_address: 172.29.84.10
+        ipv4_address: ${CORE_VIJAYA_NET_INTERNAL:-172.29.84}.10
       edge: {}
     depends_on:
       keycloak:
@@ -237,18 +240,18 @@ networks:
     internal: true
     ipam:
       config:
-        - subnet: 172.29.84.0/24
+        - subnet: ${CORE_VIJAYA_NET_INTERNAL:-172.29.84}.0/24
   # Only for publishing the two localhost ports.
   edge:
     ipam:
       config:
-        - subnet: 172.29.85.0/24
+        - subnet: ${CORE_VIJAYA_NET_EDGE:-172.29.85}.0/24
 
 volumes:
   pgdata:
-    name: core-vijaya_pgdata
+    name: ${CORE_VIJAYA_INSTANCE:-core-vijaya}_pgdata
   pacsdata:
-    name: core-vijaya_pacsdata
+    name: ${CORE_VIJAYA_INSTANCE:-core-vijaya}_pacsdata
 
 secrets:
   pg_superuser_password:

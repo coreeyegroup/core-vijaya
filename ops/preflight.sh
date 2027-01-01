@@ -13,6 +13,7 @@ check "secrets dir mode 700"               "[ \"\$(stat -c %a '$CN_SECRETS')\" =
 for n in $CN_SECRET_NAMES; do check "secret $n present, mode 600" "[ -s '$CN_SECRETS/$n' ] && [ \"\$(stat -c %a '$CN_SECRETS/$n')\" = 600 ]"; done
 check "port $CORE_VIJAYA_HTTP_PORT free or ours"     "! ss -tln | grep -q ':$CORE_VIJAYA_HTTP_PORT ' || docker ps --format '{{.Ports}}' | grep -q ':$CORE_VIJAYA_HTTP_PORT->'"
 check "port $CORE_VIJAYA_KC_ADMIN_PORT free or ours" "! ss -tln | grep -q ':$CORE_VIJAYA_KC_ADMIN_PORT ' || docker ps --format '{{.Ports}}' | grep -q ':$CORE_VIJAYA_KC_ADMIN_PORT->'"
-check "subnets 172.29.84-85.0/24 unused by host" "! ip -4 route | grep -Eq '172\.29\.8[45]\.' || docker network ls --format '{{.Name}}' | grep -q '^core-vijaya_'"
+neti="${CORE_VIJAYA_NET_INTERNAL:-172.29.84}"; nete="${CORE_VIJAYA_NET_EDGE:-172.29.85}"
+check "subnets $neti.0 and $nete.0 unused by host" "! ip -4 route | grep -Eq '(${neti//./\\.}|${nete//./\\.})\.' || docker network ls --format '{{.Name}}' | grep -q '^${CN_INSTANCE}_'"
 check "compose file renders"               "$CN_REPO/ops/cn config -q"
 [ "$ok" = 1 ] && echo "== preflight passed" || { echo "== preflight FAILED"; exit 1; }

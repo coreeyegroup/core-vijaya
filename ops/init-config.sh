@@ -21,8 +21,6 @@ case "$CORE_VIJAYA_PUBLIC_BASE_URL" in https://*) ;; *) echo "CORE_VIJAYA_PUBLIC
 case "$CORE_VIJAYA_PUBLIC_BASE_URL" in *"$CORE_VIJAYA_BASE_PATH") ;; *) echo "CORE_VIJAYA_PUBLIC_BASE_URL must end with CORE_VIJAYA_BASE_PATH"; fail=1;; esac
 case "$CORE_VIJAYA_BASE_PATH" in /*[!/]) ;; *) echo "CORE_VIJAYA_BASE_PATH must start with / and not end with /"; fail=1;; esac
 case "$host" in ""|address-not-set) echo "set the public address: ops/init-config.sh https://<address>/core-vijaya"; fail=1;; esac
-if cn_is_ipv4 "$host" && [ "$CORE_VIJAYA_ENVIRONMENT" != demo ]; then
-  echo "an IP address is allowed only when CORE_VIJAYA_ENVIRONMENT=demo; use a domain name (ADR-0016)"; fail=1
-fi
+case "$CORE_VIJAYA_ENVIRONMENT" in demo|production) ;; *) echo "CORE_VIJAYA_ENVIRONMENT must be demo or production"; fail=1;; esac
 [ "$fail" = 0 ] && cn_log "config OK: $CORE_VIJAYA_PUBLIC_BASE_URL (ports 127.0.0.1:$CORE_VIJAYA_HTTP_PORT, admin 127.0.0.1:$CORE_VIJAYA_KC_ADMIN_PORT)"
 exit "$fail"

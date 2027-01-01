@@ -418,6 +418,36 @@ class VijayaSetupTest extends PostgresTestBase {
         });
     }
 
+    @Test
+    void theLiveSystemStartsWithRealPeopleAndNothingElse() {
+        when(provisioner.create(any(), any(), any(), any(), anyBoolean()))
+                .thenAnswer(inv -> new IdentityProvisioner.ProvisionedIdentity("kc-" + UUID.randomUUID(), "Temporary1234Ab"));
+        code = "live-" + UUID.randomUUID().toString().substring(0, 6);
+        var live = new VijayaSetup.Live("Vijaya Eye Clinic LLP", new VijayaSetup.Person("Asha", "Owner", "owner@" + code + ".invalid"),
+                new VijayaSetup.Person("Ravi", "Approver", "standby@" + code + ".invalid"), new VijayaSetup.Person("Dev", "Eloper", "dev@" + code + ".invalid"), false);
+        List<CredentialsFile.Entry> logins = new ArrayList<>();
+        assertThat(setup.loadLive(code, live, logins).newLogins()).isEqualTo(3);
+        newRequest();
+        UUID tenant = directory.tenantIdByCode(code).orElseThrow();
+        TenantContext.callAs(tenant, () -> {
+            assertThat(count("select count(*) from org.tenant where is_demo and id = '" + tenant + "'")).isZero();
+            assertThat(count("select count(*) from workforce.person where tenant_id = '" + tenant + "' and is_demo")).isZero();
+            assertThat(count("select count(*) from iam.user_account where tenant_id = '" + tenant + "'")).isEqualTo(3);
+            assertThat(count("select count(*) from iam.user_account where tenant_id = '" + tenant + "' and not mfa_required")).isZero();
+            assertThat(count("select count(*) from patient.patient where tenant_id = '" + tenant + "'")).isZero();
+            assertThat(count("select count(*) from billing.tariff_item where tenant_id = '" + tenant + "'")).as("prices are entered by the clinic").isZero();
+            assertThat(count("select count(*) from org.centre where tenant_id = '" + tenant + "'")).isEqualTo(2);
+            assertThat(count("select count(*) from org.legal_entity where tenant_id = '" + tenant + "' and name = 'Vijaya Eye Clinic LLP'")).isEqualTo(1);
+            return null;
+        });
+        // After an update: nothing is added twice, even if the developer's e-mail was changed meanwhile.
+        TenantContext.callAs(tenant, () -> jdbc.sql("update workforce.person set email = 'new@" + code + ".invalid' where given_name = 'Dev'").update());
+        assertThat(setup.loadLive(code, live, logins).newLogins()).isZero();
+        assertThat(logins).hasSize(3);
+        assertThatThrownBy(() -> setup.load(code, new ArrayList<>())).as("no samples into the live system").isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> day.load(code)).isInstanceOf(IllegalStateException.class);
+    }
+
     private UUID freshClinic() {
         when(provisioner.create(any(), any(), any(), any(), anyBoolean()))
                 .thenAnswer(inv -> new IdentityProvisioner.ProvisionedIdentity("kc-" + UUID.randomUUID(), "Temporary1234Ab"));
