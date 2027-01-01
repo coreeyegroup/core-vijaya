@@ -52,6 +52,7 @@ def call(url, data=None, headers=None):
 
 
 status, url, page = call(base + "/api/oauth2/authorization/keycloak")
+tried = False
 for _ in range(6):
     if "/auth/" not in url:
         break
@@ -73,8 +74,9 @@ for _ in range(6):
             time.sleep(1)
         fields["otp"] = me["last"] = code(me["secret"])
     else:
-        if fields.get("username") and "tried" in me:
+        if tried:  # refused; once more would only lock the login
             break
+        tried = True
         fields.update(username=login, password=me["password"])
     before = url
     status, url, page = call(urllib.parse.urljoin(url, form["action"]), urllib.parse.urlencode(fields).encode())

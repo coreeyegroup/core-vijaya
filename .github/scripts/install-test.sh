@@ -79,6 +79,9 @@ status="$("$L/status.sh")"; ! grep FAIL <<<"$status" || fail "status after the m
 if CORE_VIJAYA_DEFAULTS=1 "$L/change-address.sh" https://nowhere.invalid/eye; then fail "a name without DNS must be refused"; fi
 
 step "Login reset with the real identity server"
+cp "$state" /tmp/state-wrong.json; sed -i "s/Changed-/Wrong-/g" /tmp/state-wrong.json
+for _ in 1 2 3 4 5 6; do python3 "$here/staff.py" /tmp/state-wrong.json $live "$owner" me >/dev/null 2>&1 && fail "a wrong password was accepted"; done
+if staff $live "$owner" me >/dev/null 2>&1; then fail "no lock after many wrong passwords"; fi
 "$L/reset-login.sh" "$owner"; r=(~/core-vijaya-live/secrets/onboarding/login-reset-*.txt)
 if staff $live "$owner" me; then fail "the old password still works"; fi
 read -r _ opw < <(first "${r[0]}" "reset from the server console")
