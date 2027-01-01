@@ -8,7 +8,7 @@ window.SITE = {
   phone: '080-2336 0953',          // landline
   mobile: '+91 97393 02523',       // mobile
   whatsapp: '+91 97393 02523',
-  email: '',
+  email: 'info@vijayaeyeclinic.com', // from the previous website; confirm it is monitored
   address: ['#2, PV Plaza, 5th Main Road', 'MC Layout, Vijayanagar', 'Bengaluru, Karnataka 560040'],
   landmark: 'Opposite Sarvajna Bus Stop, near Govindarajanagar Signal',
   hoursShort: 'Mon to Sat, 9:00 am to 9:30 pm',
