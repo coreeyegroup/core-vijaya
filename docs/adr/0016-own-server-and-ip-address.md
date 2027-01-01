@@ -1,6 +1,6 @@
 # ADR-0016: Own repository and server; IP address until a domain exists
 
-- Status: Proposed
+- Status: Accepted; decision 2 and the first condition are replaced by ADR-0022
 - Date: 2027-01-01
 
 **Context.** The platform moved from the `core-neha` repository to `core-vijaya` (full history, from commit `215cc6b`). `core-neha` is reserved for a separate project, Neha Opticals, on the same server. Neither project has a domain yet, and `coreeye.in` is not used.

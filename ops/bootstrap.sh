@@ -6,8 +6,9 @@ set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/lib.sh"
 cfg="$CN_CONFIG_DIR/bootstrap.env"
 [ -f "$cfg" ] || { echo "missing $cfg (copy deploy/config/bootstrap.env.example and fill it in)" >&2; exit 1; }
+cn_env_options "$cfg"
 out="$CN_SECRETS/onboarding"; mkdir -p "$out"; chmod 700 "$out"
-"$CN_REPO/ops/cn" run --rm --no-deps --env-file "$cfg" \
+"$CN_REPO/ops/cn" run --rm --no-deps "${CN_ENV_OPTIONS[@]}" \
   -e CORE_VIJAYA_COMMAND=bootstrap -e SPRING_MAIN_WEB_APPLICATION_TYPE=none -e CORE_VIJAYA_OUTPUT_DIR=/out \
   -v "$out:/out" backend
 echo "credentials file(s):"; ls -1 "$out" | sed 's/^/  /'

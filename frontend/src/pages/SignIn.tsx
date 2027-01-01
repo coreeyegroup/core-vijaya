@@ -15,9 +15,9 @@ export function SignIn({ reason }: { reason?: string }) {
           <Button variant="contained" size="large" onClick={signIn} autoFocus>
             Sign in
           </Button>
-          <Typography variant="caption" color="text.secondary">
-            Demonstration environment: synthetic data only.
-          </Typography>
+          {import.meta.env.VITE_ENVIRONMENT !== 'production' && (
+            <Alert severity="warning">Test system: made-up data only. Do not enter real patients here.</Alert>
+          )}
         </Stack>
       </Paper>
     </Box>

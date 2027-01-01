@@ -57,29 +57,24 @@ Docker keeps at most 5 × 20 MB per container (local log driver).
 
 ## 5. Backup and restore
 
-```bash
-ops/backup.sh            # ~/core-vijaya/backups/<UTC timestamp>/ ; keeps 14 days
-ops/restore-test.sh      # restores the latest backup into an isolated throwaway container
-```
-
-Nightly backup (user crontab, no sudo):
+`core-vijaya-live` below is the live system; `core-vijaya` is the test system.
 
 ```bash
-( crontab -l 2>/dev/null; echo '15 21 * * * $HOME/core-vijaya/repo/ops/backup.sh >> $HOME/core-vijaya/backups/backup.log 2>&1' ) | crontab -
+core-vijaya-live backup          # now; also every night
+core-vijaya-live restore-test    # restores the newest backup into a throwaway container; also every Sunday
+core-vijaya-live offsite         # encrypted copies outside this server
+core-vijaya-live offsite key     # recovery key: keep it on paper, away from the server
+core-vijaya-live restore         # REPLACES the data; asks first and makes a safety backup
+core-vijaya-live schedule show   # the automatic jobs
 ```
 
-21:15 UTC is 02:45 IST. Copy backups off this server regularly; a backup on the same disk does not protect against losing the server.
+**The server is lost.** You need the recovery key and the place of the copies.
 
-**Real restore (replaces live data — only after an incident decision):**
+1. New Ubuntu server with Docker and Caddy, same user name (uid 1000). Install the test system (section 2), then `core-vijaya live-install`.
+2. Write the same place into `core-vijaya-live offsite`, but first put the recovery key from paper into `~/core-vijaya-live/secrets/offsite_recovery_key`.
+3. `core-vijaya-live offsite fetch`, then `core-vijaya-live restore <folder shown>`. Keys and address of the new server are written into the restored data.
 
-```bash
-ops/cn stop keycloak gateway
-ops/cn exec -T postgres dropdb -U postgres --force core_vijaya
-ops/cn exec -T postgres createdb -U postgres -O core_vijaya_owner core_vijaya
-ops/cn exec -T postgres pg_restore -U postgres --exit-on-error -d core_vijaya < ~/core-vijaya/backups/<ts>/core_vijaya.dump
-# repeat for keycloak (owner keycloak), then:
-ops/cn up -d && ops/status.sh
-```
+With a downloaded file instead: `gpg -d file.tar.gpg | tar -x -C <empty folder>`, then `restore` with the folder in `backups/`.
 
 ## 6. Update and rollback
 
@@ -95,10 +90,13 @@ Rollback: `git checkout <previous commit>` then `ops/cn up -d --build`. If a dat
 
 ## 7. Moving to another server or domain
 
-1. On the new server: install Docker, copy `~/core-vijaya/repo`, `~/core-vijaya/config`, `~/core-vijaya/secrets` (keep modes 700/600) and the latest backup.
-2. If the address changes, run `ops/init-config.sh https://<new address>/core-vijaya` (ADR-0016).
-3. `ops/cn up -d --build`, restore the backup (section 5), update the Keycloak client redirect URIs if the address changed, `ops/status.sh`.
-4. Point DNS to the new server and add the proxy route there.
+Another address on this server: add an A record for the domain with this server's address, then
+
+```bash
+core-vijaya-live address https://your-domain/vijaya
+```
+
+Data and logins stay. If anything fails, it goes back to the old address by itself. Another server: see "The server is lost" in section 5.
 
 ## 8. Removing the public route
 
@@ -114,3 +112,21 @@ ops/cn up -d
 ```
 
 `ops/cn down -v` would delete the database volume. Never run it on a server with data you need.
+
+## 10. Making the GitHub repository private
+
+The server downloads updates from GitHub without a login, which works only for a public repository. Order:
+
+1. On the server: `ssh-keygen -t ed25519 -N '' -f ~/.ssh/github_core_vijaya && cat ~/.ssh/github_core_vijaya.pub`
+2. GitHub, repository, Settings, Deploy keys, Add: paste that line, read-only.
+3. On the server, for both systems:
+
+```bash
+for i in core-vijaya core-vijaya-live; do
+  git -C ~/$i/repo config core.sshCommand "ssh -i ~/.ssh/github_core_vijaya -o IdentitiesOnly=yes"
+  git -C ~/$i/repo remote set-url origin git@github.com:coreeyegroup/core-vijaya.git
+done
+core-vijaya check
+```
+
+4. If the check works: GitHub, Settings, Danger zone, Change visibility, Private.
