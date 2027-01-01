@@ -5,6 +5,16 @@
  * OpenAPI spec version: v0
  */
 import { apiFetch } from '../http';
+export interface AccessChange {
+  at?: string;
+  byName?: string;
+  on?: boolean;
+  personName?: string;
+  roleName?: string;
+  scopeName?: string;
+  senior?: boolean;
+}
+
 export interface LicenceInfo {
   licenceNo?: string;
   maxCentres?: number;
@@ -106,6 +116,44 @@ export interface AddPosting {
   fte?: number;
   validFrom?: string;
   validTo?: string;
+}
+
+export interface StaffGrantRequest {
+  centreId: string;
+  roleId: string;
+  validTo?: string;
+}
+
+export interface AddStaff {
+  /** @minItems 1 */
+  access: StaffGrantRequest[];
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  email: string;
+  /**
+     * @minLength 0
+     * @maxLength 100
+     */
+  familyName: string;
+  /**
+     * @minLength 0
+     * @maxLength 100
+     */
+  givenName: string;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  mobile?: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  registrationNo?: string;
+  /**
+     * @minLength 0
+     * @maxLength 20
+     */
+  title?: string;
 }
 
 export interface AdjustmentView {
@@ -322,6 +370,12 @@ export interface BookAppointment {
      * @pattern NEW|REVIEW|POST_OP
      */
   visitType: string;
+}
+
+export interface Branch {
+  centreId?: string;
+  code?: string;
+  name?: string;
 }
 
 export interface CancelAppointment {
@@ -1376,6 +1430,13 @@ export interface Explanation {
   reasons?: string[];
   scopeId?: string;
   scopeType?: string;
+}
+
+export interface GivableRole {
+  centreIds?: string[];
+  code?: string;
+  name?: string;
+  roleId?: string;
 }
 
 export interface HelpChapter {
@@ -2482,6 +2543,43 @@ export interface ScheduleSurgery {
   surgeryDate: string;
 }
 
+export interface SetStaffLogin {
+  active: boolean;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface StaffGrant {
+  centreId?: string;
+  editable?: boolean;
+  roleId?: string;
+  roleName?: string;
+  scopeName?: string;
+  validFrom?: string;
+  validTo?: string;
+}
+
+export interface StaffMember {
+  editable?: boolean;
+  grants?: StaffGrant[];
+  lockedReason?: string;
+  loginActive?: boolean;
+  name?: string;
+  personId?: string;
+  userId?: string;
+  username?: string;
+}
+
+export interface StaffAccess {
+  branches?: Branch[];
+  recent?: AccessChange[];
+  roles?: GivableRole[];
+  staff?: StaffMember[];
+}
+
 export interface StartVisit {
   /**
      * @minLength 0
@@ -2540,6 +2638,18 @@ export interface SubmitDayClose {
      * @maxLength 1000
      */
   notes?: string;
+}
+
+export interface SwitchAccess {
+  centreId: string;
+  on: boolean;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  reason?: string;
+  roleId: string;
+  validTo?: string;
 }
 
 export interface TariffItemView {
@@ -7110,6 +7220,134 @@ return apiFetch<RoleDetail>(getDraftVersionUrl(roleId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(draftVersionBody)
+  }
+);}
+
+
+
+export const getStaffAccessUrl = () => {
+
+
+
+
+  return `/v1/staff-access`
+}
+
+export const staffAccess = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StaffAccess> => {
+
+  return apiFetch<StaffAccess>(getStaffAccessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getAddStaffUrl = () => {
+
+
+
+
+  return `/v1/staff-access/staff`
+}
+
+export const addStaff = async (addStaffBody: AddStaff, options?: Parameters<typeof apiFetch>[1]): Promise<UserCreated> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<UserCreated>(getAddStaffUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(addStaffBody)
+  }
+);}
+
+
+
+export const getSetStaffLoginUrl = (userId: string,) => {
+
+
+
+
+  return `/v1/staff-access/${userId}/login`
+}
+
+export const setStaffLogin = async (userId: string,
+    setStaffLoginBody: SetStaffLogin, options?: Parameters<typeof apiFetch>[1]): Promise<StaffMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<StaffMember>(getSetStaffLoginUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setStaffLoginBody)
+  }
+);}
+
+
+
+export const getSwitchStaffAccessUrl = (userId: string,) => {
+
+
+
+
+  return `/v1/staff-access/${userId}/switch`
+}
+
+export const switchStaffAccess = async (userId: string,
+    switchAccess: SwitchAccess, options?: Parameters<typeof apiFetch>[1]): Promise<StaffMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<StaffMember>(getSwitchStaffAccessUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(switchAccess)
   }
 );}
 

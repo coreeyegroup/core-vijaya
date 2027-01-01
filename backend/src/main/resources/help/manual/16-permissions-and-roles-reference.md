@@ -56,6 +56,7 @@ A permission works only if its module is in your organisation's licence (see [Li
 | `eye.surgery.schedule` | Schedule and cancel surgeries |
 | `eye.surgery.prepare` | Complete the pre-operative checklist |
 | `eye.surgery.operate` | Record the operation and complete the surgery |
+| `eye.surgery.list` | See surgery bookings without diagnosis and medical notes |
 
 ## Billing and accounts
 

@@ -98,7 +98,7 @@ function PersonRow({ s, branches, onRole, onLogin }: { s: api.StaffMember; branc
                 <Typography variant="body2">{g.roleName}{g.validTo && <Typography component="span" variant="caption" color="text.secondary"> until {g.validTo}</Typography>}</Typography>
               </Box>
             ))}
-            {here.length + gone.length === 0 && <Typography variant="body2" color="text.secondary">Off</Typography>}
+            {here.length + gone.length === 0 && <Typography variant="body2" color="text.secondary">{wide.length > 0 ? 'Included' : 'Off'}</Typography>}
           </TableCell>
         );
       })}

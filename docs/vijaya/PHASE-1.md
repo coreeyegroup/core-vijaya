@@ -32,7 +32,7 @@ access, discount or day close.
 3. The registered company name, Nagadevanahalli's address and timings, staff numbers and real prices are not known yet; sample values are used.
 4. Real data is never entered here: `ops/demo-reset.sh` erases every organisation on a demonstration server.
 
-## Not in this phase
+## Not in this phase (the first three were built in Phase 3, see PHASE-3.md)
 
 - One-step ON/OFF branch switch, and access given without a second approval within the levels above (Phase 3).
 - A manager creating or disabling logins: withheld, because today that right would also cover an administrator posted at the branch (Phase 3).
