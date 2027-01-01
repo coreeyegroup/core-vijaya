@@ -27,6 +27,10 @@ ICONS = {
     'glaucoma': icon('<path d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0"/><path d="m12 13.5 4-5"/><circle cx="12" cy="13.5" r="1.4"/><path d="M6.5 12h1M16.5 12h1M12 6.5v1"/>'),
     'children': icon('<circle cx="7" cy="14" r="3.6"/><circle cx="17" cy="14" r="3.6"/><path d="M10.6 13.4c.8-.6 2-.6 2.8 0M3.4 13 2 9.5M20.6 13 22 9.5"/>'),
     'cornea': icon('<path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.5"/>'),
+    'oculoplasty': icon('<path d="M3 13c2.5-4 5.5-6 9-6s6.5 2 9 6"/><path d="M5 15c2 2 4.4 3 7 3s5-1 7-3"/><circle cx="12" cy="13" r="2.4"/>'),
+    'myopia': icon('<circle cx="7.5" cy="13" r="4"/><circle cx="16.5" cy="13" r="4"/><path d="M11.5 13h1M3.5 12 2 9.5M20.5 12 22 9.5"/>'),
+    'vitrectomy': icon('<circle cx="12" cy="12" r="9"/><path d="m7 4.5 3.5 6M17 4.5l-3.5 6"/><circle cx="12" cy="14.5" r="2"/>'),
+    'optometry': icon('<path d="M4 5h16v3H4zM6 11h12M8 14.5h8M10 18h4"/>'),
 }
 I_CLOCK = icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
 I_PHONE = icon('<path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 7 7L16 14l5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>')
@@ -36,7 +40,7 @@ I_LOCK = icon('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 1
 I_CAL = icon('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')
 STAR = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="m10 1.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg>'
 
-NAV = [('specialities', 'Specialities'), ('doctors', 'Doctors'), ('patients', 'Patients and visitors'), ('contact', 'Contact')]
+NAV = [('about', 'About'), ('specialities', 'Specialities'), ('doctors', 'Doctors'), ('patients', 'Patients and visitors'), ('contact', 'Contact')]
 
 DOCTORS = [
     ('vasant-patil', 'VP', 'Dr. Vasant N Patil', 'Founder and Chief Ophthalmologist', 'MBBS, DO, MS (Ophthalmology), FVR', '40+ years',
@@ -59,7 +63,11 @@ SPECIALITIES = [
     ('retina', 'Retina and diabetic eye care', 'Diabetic retinopathy, macular degeneration and retinal detachment, with OCT, angiography and retinal laser.'),
     ('glaucoma', 'Glaucoma', 'Early detection with pressure, optic nerve and visual field tests, and careful lifelong management.'),
     ('children', 'Children\'s eye care and squint', 'Refractive errors, lazy eye (amblyopia), squint and digital eye strain, assessed in a child-friendly way.'),
-    ('cornea', 'Cornea, dry eye and eye examinations', 'Complete eye examinations, dry eye care, pterygium and corneal infections, and in-house spectacles.'),
+    ('cornea', 'Cornea, dry eye and eye examinations', 'Complete eye examinations, dry eye care, keratoconus, pterygium and corneal infections.'),
+    ('oculoplasty', 'Oculoplasty: eyelids and tear ducts', 'Drooping eyelids, watering eyes from a blocked tear duct, eyelid lumps and eyelid surgery.'),
+    ('myopia', 'Myopia control', 'Slowing the increase of short sight in children and teenagers, and comfortable glasses for screen work.'),
+    ('vitrectomy', 'Vitrectomy surgery', 'Micro-incision surgery inside the eye for retinal detachment, bleeding into the eye and macular holes.'),
+    ('optometry', 'Optometry and contact lenses', 'Eyesight testing, glasses prescriptions and contact lens fitting by qualified optometrists.'),
 ]
 
 INSURERS = ['Star Health Insurance', 'Aditya Birla Health Insurance', 'HDFC ERGO', 'ICICI Lombard', 'Bajaj Allianz', 'Niva Bupa', 'Care Health Insurance',
@@ -95,18 +103,21 @@ DETAIL = {
     'lasik': ('Laser vision correction reshapes the cornea to correct short sight, long sight and astigmatism, for adults whose glasses power has been stable.',
               ['<strong>Suitability tests:</strong> corneal topography, corneal thickness (pachymetry) and a dilated retina examination.',
                '<strong>Contact lens wearers:</strong> stop wearing them for the period advised before the tests.',
-               '<strong>Procedure:</strong> a few minutes for each eye under numbing drops; vision usually improves within a day or two.'],
+               '<strong>Procedure:</strong> a few minutes for each eye under numbing drops; vision usually improves within a day or two.',
+                 '<strong>If LASIK is not suitable:</strong> surface laser (PRK) or an implantable lens (ICL) may be advised instead.'],
               ['Corneal topography', 'Pachymetry', 'Dilated retina check', 'Same-day procedure']),
     'retina': ('The retina is the light-sensitive layer at the back of the eye. Many of its diseases need prompt, specialist care.',
                ['<strong>Diabetic retinopathy:</strong> diabetes can damage the retina\'s blood vessels without symptoms. Everyone with diabetes should have a dilated retina examination every year.',
                 '<strong>Macular degeneration:</strong> a blurred or distorted patch in the centre of vision, usually after 50.',
                 '<strong>Retinal tears and detachment:</strong> new floaters, flashes of light or a curtain over vision need to be examined the same day.',
-                '<strong>Diagnostics and treatment:</strong> OCT scans, fundus fluorescein angiography, retinal laser and vitreo-retinal surgery.'],
+                '<strong>Diagnostics and treatment:</strong> OCT scans, fundus fluorescein angiography, retinal laser and vitreo-retinal surgery.',
+                 '<strong>Treatment:</strong> retinal laser, injections into the eye (anti-VEGF) for swelling at the macula, and vitrectomy surgery when needed.'],
                ['HD OCT', 'Fundus fluorescein angiography', 'Retinal laser', 'Vitreo-retinal surgery']),
     'glaucoma': ('Glaucoma damages the optic nerve, usually because the pressure inside the eye is too high. Side vision is lost first, slowly and painlessly. Lost vision cannot be restored, but further loss can usually be prevented.',
                  ['<strong>Who should be checked:</strong> everyone over 40, and earlier with a family history of glaucoma, diabetes, high myopia or long-term steroid use.',
                   '<strong>Tests:</strong> eye pressure, examination of the optic nerve, automated visual fields and OCT.',
-                  '<strong>Treatment:</strong> daily eye drops for most people, laser or surgery when needed, and regular reviews for life.'],
+                  '<strong>Treatment:</strong> daily eye drops for most people, laser or surgery when needed, and regular reviews for life.',
+                 '<strong>Laser and surgery:</strong> laser treatment (SLT) or glaucoma surgery (trabeculectomy) when drops alone do not control the pressure.'],
                  ['Non-contact tonometry', 'Humphrey visual fields', 'Optic nerve OCT', 'Lifelong follow-up']),
     'children': ('Children rarely complain about their eyesight. Early examination protects their vision for life.',
                  ['<strong>Bring your child if they</strong> hold books close, squint or tilt their head, have a turning eye, rub their eyes often, or have headaches after school or screen time.',
@@ -116,12 +127,38 @@ DETAIL = {
     'cornea': ('A complete eye examination checks your vision, glasses power, eye pressure, and the health of the front and back of the eye.',
                ['<strong>Dry eye:</strong> tear-film assessment and treatment for gritty, burning or watering eyes.',
                 '<strong>Cornea:</strong> pterygium management and treatment of corneal infections.',
-                '<strong>Spectacles:</strong> your prescription after the doctor\'s examination, with in-house optical dispensing.'],
-               ['Comprehensive examination', 'Dry eye assessment', 'Pterygium care', 'In-house optical']),
+                '<strong>Spectacles:</strong> your prescription after the doctor\'s examination, with in-house optical dispensing.',
+                 '<strong>Keratoconus:</strong> corneal topography to detect it early, corneal cross-linking (C3R) to stop it progressing, and corneal transplant surgery when needed.'],
+               ['Comprehensive examination', 'Dry eye assessment', 'Keratoconus and cross-linking', 'In-house optical']),
+    'oculoplasty': ('Oculoplasty is the care of the eyelids, the tear drainage system and the tissues around the eye, for both function and appearance.',
+                    ['<strong>Drooping eyelid (ptosis):</strong> surgery to lift a lid that covers part of the pupil.',
+                     '<strong>Watering eyes:</strong> tests of the tear duct, and tear-duct surgery (DCR) when the duct is blocked, for adults and children.',
+                     '<strong>Eyelid lumps and styes:</strong> minor procedures in the clinic for a chalazion or a recurrent stye.',
+                     '<strong>Eyelid surgery:</strong> removal of excess or loose eyelid skin (blepharoplasty), and repair after injury.'],
+                    ['Ptosis surgery', 'Tear-duct (DCR) surgery', 'Chalazion and stye care', 'Eyelid surgery']),
+    'myopia': ('Myopia, or short sight, happens when the eye grows too long, so distant objects blur. In children it often increases year by year.',
+               ['<strong>Assessment:</strong> refraction with drops, and measurement of the length of the eye to track how fast it is changing.',
+                '<strong>Slowing the increase:</strong> low-dose atropine eye drops, special spectacle lenses, and overnight reshaping contact lenses (orthokeratology) where suitable.',
+                '<strong>Who should come:</strong> children whose glasses power changes often or who cannot read the board, and young adults whose short sight is still increasing.',
+                '<strong>Screen work:</strong> advice on habits, and glasses made for the working distance of a computer.'],
+               ['Eye-length measurement', 'Low-dose atropine', 'Myopia-control lenses', 'Orthokeratology']),
+    'vitrectomy': ('Vitrectomy is microsurgery to remove the vitreous gel from inside the eye when it is cloudy, filled with blood, or pulling on the retina.',
+                   ['<strong>When it is needed:</strong> retinal detachment, bleeding into the eye from diabetic retinopathy, a macular hole or membrane, lens fragments left after cataract surgery, and serious eye injury.',
+                    '<strong>Before surgery:</strong> OCT scans, B-scan ultrasound and wide-field pictures of the retina.',
+                    '<strong>Surgery:</strong> micro-incision vitrectomy through 23G or 25G openings that seal without stitches, with laser and a gas or oil fill when required, as day-care surgery under local anaesthesia.',
+                    '<strong>Afterwards:</strong> the surgeon explains head positioning, drops and review visits, which vary with the condition treated.'],
+                   ['Micro-incision vitrectomy', 'OCT and B-scan', 'Retinal laser', 'Day-care surgery']),
+    'optometry': ('Optometry is the first step of eye care: measuring how well you see, prescribing glasses or contact lenses, and finding problems that need a doctor.',
+                  ['<strong>Eyesight test:</strong> computerised refraction, eye pressure measured without contact, and a slit-lamp check of the front of the eye.',
+                   '<strong>Contact lenses:</strong> fitting of soft, toric, rigid gas-permeable and scleral lenses, with training in wear and care.',
+                   '<strong>Screen users:</strong> tear-film tests for dry eye and lenses made for your working distance.',
+                   '<strong>Who should come:</strong> anyone with blurred vision, frequent headaches, glare when driving at night, or discomfort with contact lenses.'],
+                  ['Computerised eye testing', 'Contact lens fitting', 'Dry eye screening', 'Spectacles at Neha Opticals']),
 }
 
 LINKS = {'cataract': 'About cataract surgery', 'lasik': 'About LASIK', 'retina': 'About retina care', 'glaucoma': 'About glaucoma',
-         'children': 'About children\'s eye care', 'cornea': 'About eye examinations'}
+         'children': 'About children\'s eye care', 'cornea': 'About eye examinations', 'oculoplasty': 'About oculoplasty', 'myopia': 'About myopia control',
+         'vitrectomy': 'About vitrectomy', 'optometry': 'About optometry'}
 
 URGENT = '''<aside class="urgent" aria-labelledby="urgent-title">
           <h3 id="urgent-title">When to seek help immediately</h3>
@@ -190,7 +227,7 @@ def page(file, title, description, current, body):
   </div>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="./">{MARK}<span><span class="name">Vijaya Eye Clinic</span><span class="tag">Super-speciality eye hospital, Vijayanagar, Bengaluru. Since 1985.</span></span></a>
+      <a class="brand" href="./"><img class="logo" src="./assets/logo-mark.png" alt="" width="44" height="44"><span><span class="name">Vijaya Eye Clinic</span><span class="tag">Super-speciality eye hospital, Vijayanagar, Bengaluru. Since 1985.</span></span></a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="nav" id="site-nav" aria-label="Main">
 {links}
@@ -204,7 +241,7 @@ def page(file, title, description, current, body):
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <p class="fbrand">{MARK}Vijaya Eye Clinic</p>
+        <p class="fbrand"><img class="logo" src="./assets/logo-mark.png" alt="" width="44" height="44">Vijaya Eye Clinic</p>
         <p>Super-speciality eye care in Vijayanagar, Bengaluru, since 1985.</p>
         <p data-site="address"></p>
       </div>
@@ -214,6 +251,8 @@ def page(file, title, description, current, body):
           <li><a href="./specialities">Specialities</a></li>
           <li><a href="./doctors">Doctors</a></li>
           <li><a href="./specialities#technology">Technology</a></li>
+          <li><a href="./opticals">Neha Opticals</a></li>
+          <li><a href="./international">International patients</a></li>
         </ul>
       </div>
       <div>
@@ -223,6 +262,8 @@ def page(file, title, description, current, body):
           <li><a href="./patients#insurance">Cashless Mediclaim</a></li>
           <li><a href="./patients#faq">Questions</a></li>
           <li><a href="./contact">Contact and directions</a></li>
+          <li><a href="./about">About the clinic</a></li>
+          <li><a href="./about#careers">Careers</a></li>
         </ul>
       </div>
       <div>
@@ -230,10 +271,12 @@ def page(file, title, description, current, body):
         <ul>
           <li data-site-optional><a href="#" data-site="phone"></a></li>
           <li data-site-optional><a href="#" data-site="whatsapp" data-keep-text>WhatsApp</a></li>
+          <li data-site-optional><a href="#" data-site="email"></a></li>
+          <li><a href="https://www.facebook.com/vijayaeyeclinic" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/vijayaeyeclinic" rel="noopener">Instagram</a> · <a href="https://www.youtube.com/@vijayaeyeclinic" rel="noopener">YouTube</a></li>
           <li><a href="./staff/">Staff login</a></li>
         </ul>
       </div>
-      <p class="legal">© <span id="year">2026</span> Vijaya Eye Clinic, Bengaluru. The information on this website is general and does not replace an examination by an eye doctor.</p>
+      <p class="legal"><a href="./privacy">Privacy</a> · <a href="./terms">Terms</a> · <a href="./refund">Refunds</a><br>© <span id="year">2026</span> Vijaya Eye Clinic, Bengaluru. The information on this website is general and does not replace an examination by an eye doctor.</p>
     </div>
   </footer>
 </body>
@@ -435,6 +478,31 @@ page('patients.html', 'Patients and visitors | Vijaya Eye Clinic, Bengaluru',
         </div>
       </div>
     </section>
+    <section class="section tint" id="cashless" aria-labelledby="cl-title">
+      <div class="wrap two-col">
+        <div>
+          <span class="rule"></span>
+          <h2 id="cl-title">How cashless treatment works</h2>
+          <ol class="steps stack">
+            <li><strong>Book your appointment</strong><span>Online, by phone, or at the clinic.</span></li>
+            <li><strong>Show your policy</strong><span>Give your insurance card to the Mediclaim desk. They request approval from your insurer or TPA.</span></li>
+            <li><strong>Consultation and treatment</strong><span>You have your procedure once the approval arrives.</span></li>
+            <li><strong>Settlement</strong><span>The desk settles the bill with the insurer. You pay only what your policy does not cover.</span></li>
+          </ol>
+        </div>
+        <div>
+          <span class="rule"></span>
+          <h2>Karnataka Arogya Sanjeevini Scheme (KASS)</h2>
+          <p class="lead">Vijaya Eye Clinic treats Karnataka state government employees and their dependent family members under KASS, the state scheme run through the Suvarna Arogya Suraksha Trust (SAST).</p>
+          <ul class="checklist">
+            <li>Cashless eye care and surgery for eligible employees</li>
+            <li>Cover for dependent family members</li>
+            <li>Bring your employee ID and scheme card</li>
+            <li>Ask for the KASS helpdesk at reception</li>
+          </ul>
+        </div>
+      </div>
+    </section>
     <section class="section tint" id="faq" aria-labelledby="f-title">
       <div class="wrap insurance">
         <div>
@@ -467,7 +535,24 @@ page('contact.html', 'Contact and directions | Vijaya Eye Clinic, Bengaluru',
         {URGENT}
       </div>
     </section>
-    <section class="section tint">
+    <section class="section tint" id="nagadevanahalli" aria-labelledby="ng-title">
+      <div class="wrap two-col">
+        <div>
+          <span class="rule"></span>
+          <h2 id="ng-title">Nagadevanahalli branch</h2>
+          <p class="lead">Our second hospital, on the Outer Ring Road at Bhuvaneshwari Nagar, with parking at the door.</p>
+          <dl class="facts">
+            <div class="row"><dt>Address</dt><dd>No. 12/2/B, Outer Ring Road<br>Bhuvaneshwari Nagar, Nagadevanahalli<br>Bengaluru, Karnataka 560060</dd></div>
+            <div class="row"><dt>Phone</dt><dd><a href="tel:+917090001581">+91 70900 01581</a></dd></div>
+            <div class="row"><dt>Timings</dt><dd>Please call the branch to confirm today's timings.</dd></div>
+            <div class="row"><dt>Services</dt><dd>Cataract surgery, computerised eye testing, children's eye care, retina checks for diabetes, urgent eye care, and an optical store.</dd></div>
+          </dl>
+          <p class="contact-actions"><a class="button" href="tel:+917090001581">Call the branch</a> <a class="button outline" href="https://maps.google.com/?q=Vijaya+Eye+Clinic+Nagadevanahalli+Bangalore" rel="noopener">Get directions</a></p>
+        </div>
+        <figure class="photo"><img src="./images/hospital/nagadevanahalli-consulting.webp" alt="Consulting room at the Nagadevanahalli branch" width="1200" height="800" loading="lazy"></figure>
+      </div>
+    </section>
+    <section class="section">
       <div class="wrap">
         <div class="staff-box">
           <div>
@@ -478,6 +563,14 @@ page('contact.html', 'Contact and directions | Vijaya Eye Clinic, Bengaluru',
         </div>
       </div>
     </section>''')
+
+# Pages added from the clinic's previous website (January 2027): about, opticals, international patients and the three policies.
+page('about.html', 'About | Vijaya Eye Clinic, Bengaluru', 'Vijaya Eye Clinic: founded in Vijayanagar in 1985, its vision, mission and values, community work and careers.', 'about', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / About</p>\n        <h1>About Vijaya Eye Clinic</h1>\n        <p>A super-speciality eye hospital in Bengaluru, founded in Vijayanagar in 1985 by Dr. Vasant N Patil.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap two-col">\n        <div>\n          <span class="rule"></span>\n          <h2>Our story</h2>\n          <p class="lead">Vijaya Eye Clinic began in Vijayanagar in 1985. It has grown into a super-speciality eye hospital with two branches and a team of six eye specialists.</p>\n          <p>The hospital covers routine eye examinations, cataract and refractive surgery, retina and vitreous surgery, glaucoma, cornea, children\'s eye care, oculoplasty and optometry, with an in-house optical store.</p>\n          <dl class="facts">\n            <div class="row"><dt>Founded</dt><dd>1985, by Dr. Vasant N Patil</dd></div>\n            <div class="row"><dt>Branches</dt><dd>Vijayanagar and Nagadevanahalli, Bengaluru</dd></div>\n            <div class="row"><dt>Certified</dt><dd>ISO 9001:2015 quality management, certificate JMIPL/2025/QMS/039, valid until March 2028. <a href="./images/hospital/iso-9001-2015-certificate.webp">View the certificate</a></dd></div>\n          </dl>\n        </div>\n        <figure class="photo"><img class="logo-full" src="./assets/logo-full.webp" alt="Vijaya Eye Clinic, superspeciality eye hospital, since 1985, established by Dr. Vasant N Patil" width="709" height="296"><img src="./images/hospital/reception.webp" alt="Reception at the Vijayanagar hospital" width="1200" height="800" loading="lazy"></figure>\n      </div>\n    </section>\n    <section class="section tint" aria-labelledby="vm-title">\n      <div class="wrap">\n        <div class="section-head"><div><span class="rule"></span><h2 id="vm-title">Vision, mission and values</h2></div><p>What guides the way we work.</p></div>\n        <div class="specialities">\n          <article class="speciality"><h3>Vision</h3><p>To stand for excellence and compassion in eye care.</p></article>\n          <article class="speciality"><h3>Mission</h3><p>Eye care built on precision, compassion and continuous innovation.</p></article>\n          <article class="speciality"><h3>Goal</h3><p>To keep raising the standard of eye care through innovation, accessibility and community engagement.</p></article>\n          <article class="speciality"><h3>Excellence</h3><p>The same high standard in every service, from an eye examination to complex surgery.</p></article>\n          <article class="speciality"><h3>Compassion</h3><p>Care given with empathy, in a setting where every patient feels heard.</p></article>\n          <article class="speciality"><h3>Transparency</h3><p>Open discussion of treatment options and of what treatment will cost.</p></article>\n        </div>\n      </div>\n    </section>\n    <section class="section" id="community" aria-labelledby="co-title">\n      <div class="wrap two-col">\n        <div>\n          <span class="rule"></span>\n          <h2 id="co-title">In the community</h2>\n          <p class="lead">Our work goes beyond the hospital, with free and subsidised eye care for people who would otherwise go without.</p>\n          <ul class="checklist">\n            <li>Free eye check-up camps with local organisations</li>\n            <li>School eye health programmes to find vision problems early</li>\n            <li>Community workshops on prevention and regular eye checks</li>\n          </ul>\n        </div>\n        <div id="careers">\n          <span class="rule"></span>\n          <h2>Careers</h2>\n          <p class="lead">We welcome applications from ophthalmologists, optometrists, nurses, counsellors and front-office staff.</p>\n          <ul class="checklist">\n            <li>Work alongside experienced eye surgeons</li>\n            <li>Training, workshops and conference opportunities</li>\n            <li>Health cover, and eye care for you and your family</li>\n          </ul>\n          <p>To ask about current openings, <a href="./contact">contact the clinic</a> with your CV.</p>\n        </div>\n      </div>\n    </section>')
+page('opticals.html', 'Neha Opticals | Vijaya Eye Clinic, Bengaluru', 'Neha Opticals, the optical store inside Vijaya Eye Clinic, Vijayanagar: frames, lenses, contact lenses and eye testing.', '', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / Neha Opticals</p>\n        <h1>Neha Opticals</h1>\n        <p>The optical store inside Vijaya Eye Clinic, Vijayanagar. Have your eyes tested and choose your glasses in one visit.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap two-col">\n        <div>\n          <span class="rule"></span>\n          <h2>Glasses and lenses</h2>\n          <ul class="checklist">\n            <li>Spectacle frames and sunglasses for adults</li>\n            <li>Progressive and bifocal lenses</li>\n            <li>Anti-glare and blue-cut lenses for screen work</li>\n            <li>Prescription sunglasses, photochromic lenses and coatings</li>\n            <li>Sturdy, flexible frames for children</li>\n            <li>Contact lenses and lens care solutions</li>\n            <li>New lenses fitted to your own frame</li>\n          </ul>\n          <p>Lenses are made to the prescription from your eye test at the clinic, and the optician checks the fit with you.</p>\n          <p class="contact-actions"><a class="button" href="tel:+919611750592">Call 96117 50592</a> <a class="button outline" href="./contact">Find the clinic</a></p>\n        </div>\n        <figure class="photo"><img src="./images/hospital/neha-opticals.webp" alt="Neha Opticals at Vijaya Eye Clinic" width="1200" height="800" loading="lazy"><img src="./images/hospital/nagadevanahalli-optical-store.webp" alt="Optical store at the Nagadevanahalli branch" width="1200" height="800" loading="lazy"></figure>\n      </div>\n    </section>')
+page('international.html', 'International patients | Vijaya Eye Clinic, Bengaluru', 'Eye care in Bengaluru for patients travelling from abroad: case review, cost estimate, visa letter and follow-up by video.', '', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / International patients</p>\n        <h1>International patients</h1>\n        <p>Vijaya Eye Clinic treats patients who travel to Bengaluru for eye care. Write to us before you travel and we will plan your visit with you.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap two-col">\n        <div>\n          <span class="rule"></span>\n          <h2>How we help</h2>\n          <ul class="checklist">\n            <li>A coordinator as your single point of contact</li>\n            <li>Review of your reports and a cost estimate before you travel</li>\n            <li>Video consultation before arrival and after you return home</li>\n            <li>Help with the documents needed for a medical visa</li>\n            <li>Help arranging a stay near the hospital</li>\n            <li>Interpreters where needed</li>\n          </ul>\n        </div>\n        <div>\n          <span class="rule"></span>\n          <h2>Your visit, step by step</h2>\n          <ol class="steps stack">\n            <li><strong>Write to us</strong><span>Send your medical history and recent eye reports.</span></li>\n            <li><strong>Medical review</strong><span>A specialist reviews your case and sends a treatment plan with a cost estimate.</span></li>\n            <li><strong>Travel planning</strong><span>We help with the visa letter and with your stay.</span></li>\n            <li><strong>Treatment</strong><span>Examination and treatment at the hospital, with your coordinator.</span></li>\n            <li><strong>Follow-up</strong><span>Review before you leave, and by video once you are home.</span></li>\n          </ol>\n          <p class="contact-actions"><a class="button" href="./contact" data-site="whatsapp" data-keep-text>WhatsApp us</a> <a class="button outline" href="./contact">Contact the clinic</a></p>\n        </div>\n      </div>\n    </section>')
+page('privacy.html', 'Privacy policy | Vijaya Eye Clinic', 'How Vijaya Eye Clinic collects, uses and protects personal information.', '', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / Privacy policy</p>\n        <h1>Privacy policy</h1>\n        <p>How Vijaya Eye Clinic collects, uses and protects your personal information, in line with Section 43A of the Information Technology Act 2000 and the rules made under it.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap prose">\n        <h2>What we collect</h2>\n        <p>To care for you we need to know who you are. We collect:</p>\n        <ul>\n          <li>Contact details: mobile number, phone, email</li>\n          <li>Personal details: gender, nationality, date of birth, address</li>\n          <li>Health information: medical history, prescriptions and clinical records</li>\n          <li>Service history and payment records</li>\n          <li>Anything you choose to tell us by email or in person</li>\n        </ul>\n        <h2>How we use it</h2>\n        <p>We use your information to provide clinical care, to send appointment reminders and messages about your care, to ask for feedback, and to improve our services. We also use it, without your name, for statistics.</p>\n        <h2>Payments</h2>\n        <p>Payments made online are handled on secure, encrypted payment gateway pages. We do not store your card details.</p>\n        <h2>This website</h2>\n        <p>This website does not use cookies and does not load anything from other websites. Our server keeps standard technical logs, such as IP address and browser type, to keep the service secure and working.</p>\n        <h2>Who sees your records</h2>\n        <p>Your clinical records are shared with the doctors and staff involved in your care. We do not sell your information.</p>\n        <h2>Changes</h2>\n        <p>We may update this policy. Significant changes will be shown on this website.</p>\n        <h2>Questions</h2>\n        <p><a href="./contact">Contact the clinic</a> if you have a question about your information.</p>\n      </div>\n    </section>')
+page('terms.html', 'Terms and conditions | Vijaya Eye Clinic', 'Terms for using the Vijaya Eye Clinic website, booking and online payments.', '', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / Terms and conditions</p>\n        <h1>Terms and conditions</h1>\n        <p>These terms cover your use of this website, our appointment booking and our online payment services. By using them you agree to these terms.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap prose">\n        <h2>Using this website</h2>\n        <p>You confirm that you are at least 18 years old, or are using the site with a parent or guardian.</p>\n        <p>The content, logo and graphics on this website belong to Vijaya Eye Clinic and may not be reproduced without written consent.</p>\n        <p>The information on this website is general and does not replace an examination by an eye doctor.</p>\n        <h2>Appointments and medical services</h2>\n        <p>Please give true, accurate and current information when you book or register.</p>\n        <p>Booking online does not replace an examination in person.</p>\n        <p>In an emergency, come to the hospital or go to the nearest emergency department at once.</p>\n        <h2>Online payments</h2>\n        <p>Card and account details must be correct and lawfully yours, and you confirm you are authorised to use the payment method.</p>\n        <p>We take care to keep payments secure, but sending information over the internet always carries some risk.</p>\n        <p>We do not charge a fee for paying online. Payment gateway charges and taxes, where they apply, are borne by the user.</p>\n        <h2>Liability</h2>\n        <p>Online services are offered as a convenience. We may suspend them at any time.</p>\n        <h2>Law</h2>\n        <p>These terms are governed by the laws of India, and the courts of Bengaluru have jurisdiction.</p>\n      </div>\n    </section>')
+page('refund.html', 'Refund policy | Vijaya Eye Clinic', 'Refunds, cancellations and payment problems at Vijaya Eye Clinic.', '', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / Refund policy</p>\n        <h1>Refund policy</h1>\n        <p>How we handle refunds, cancellations and payment problems.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap prose">\n        <h2>Cancellations</h2>\n        <p>A completed payment cannot be cancelled automatically. If you cannot attend an appointment or service you have paid for, contact our administrative team to request a refund.</p>\n        <h2>Duplicate or fraudulent payments</h2>\n        <p>Contact us directly. Our billing team will review the payment and resolve it.</p>\n        <h2>If a payment fails part-way</h2>\n        <ul>\n          <li>If your account was debited, do not pay again. Contact us to confirm the status of the payment.</li>\n          <li>If your account was not debited, you may safely make the payment again.</li>\n        </ul>\n        <h2>Chargebacks</h2>\n        <p>If you dispute a payment, please contact the clinic first. Approved refunds are made through the payment gateway or by another method our management decides.</p>\n        <h2>How long a refund takes</h2>\n        <p>Once a refund is approved, the amount is credited to the original payment method within 7 to 10 working days.</p>\n        <h2>Contact</h2>\n        <p><a href="./contact">Contact the clinic</a> about any payment, refund or cancellation.</p>\n      </div>\n    </section>')
 
 page('404.html', 'Page not found | Vijaya Eye Clinic', 'This page does not exist.', '', '''    <div class="page-head">
       <div class="wrap">

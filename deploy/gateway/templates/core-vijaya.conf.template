@@ -96,6 +96,40 @@ server {
     add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
   }
 
+  # Addresses of the previous website, sent to the matching page of this one.
+  location = ${CORE_VIJAYA_BASE_PATH}/about-us { return 301 "${CORE_VIJAYA_BASE_PATH}/about"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/our-team { return 301 "${CORE_VIJAYA_BASE_PATH}/doctors"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/vision-mission { return 301 "${CORE_VIJAYA_BASE_PATH}/about"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/core-values { return 301 "${CORE_VIJAYA_BASE_PATH}/about"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/community-outreach { return 301 "${CORE_VIJAYA_BASE_PATH}/about#community"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/careers { return 301 "${CORE_VIJAYA_BASE_PATH}/about#careers"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/contact-us { return 301 "${CORE_VIJAYA_BASE_PATH}/contact"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/appointment-booking { return 301 "${CORE_VIJAYA_BASE_PATH}/contact"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/blog { return 301 "${CORE_VIJAYA_BASE_PATH}/"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/international-patient-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/international"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/privacy-policy { return 301 "${CORE_VIJAYA_BASE_PATH}/privacy"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/terms-and-conditions { return 301 "${CORE_VIJAYA_BASE_PATH}/terms"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/refund-and-returns { return 301 "${CORE_VIJAYA_BASE_PATH}/refund"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/facilities/insurance-cashless { return 301 "${CORE_VIJAYA_BASE_PATH}/patients#insurance"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/facilities/opticals-by-neha { return 301 "${CORE_VIJAYA_BASE_PATH}/opticals"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/facilities/nagadevanahalli { return 301 "${CORE_VIJAYA_BASE_PATH}/contact#nagadevanahalli"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/comprehensive-ophthalmology { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#cornea"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/cataract-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#cataract"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/lasik-refractive-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#lasik"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/glaucoma-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#glaucoma"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/diabetic-eye-care { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#retina"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/squint-eye-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#children"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/pediatric-ophthal-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#children"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/oculoplasty-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#oculoplasty"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/cornea-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#cornea"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/retina-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#retina"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/myopia-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#myopia"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/vitrectomy-surgery { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#vitrectomy"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/optometry { return 301 "${CORE_VIJAYA_BASE_PATH}/specialities#optometry"; }
+  location = ${CORE_VIJAYA_BASE_PATH}/specialities/international-patient-treatment { return 301 "${CORE_VIJAYA_BASE_PATH}/international"; }
+  location ^~ ${CORE_VIJAYA_BASE_PATH}/international/ { return 301 "${CORE_VIJAYA_BASE_PATH}/international"; }
+  location ^~ ${CORE_VIJAYA_BASE_PATH}/blog/ { return 301 "${CORE_VIJAYA_BASE_PATH}/"; }
+
   # Public website (static pages). No cookies, no scripts from other sites.
   location ^~ ${CORE_VIJAYA_BASE_PATH}/ {
     root /usr/share/nginx/html;
