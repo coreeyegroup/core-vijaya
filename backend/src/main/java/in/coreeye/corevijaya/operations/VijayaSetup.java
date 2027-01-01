@@ -1,0 +1,391 @@
+package in.coreeye.corevijaya.operations;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import in.coreeye.corevijaya.billing.BillingModels;
+import in.coreeye.corevijaya.billing.BillingService;
+import in.coreeye.corevijaya.iam.AssignmentService;
+import in.coreeye.corevijaya.iam.BootstrapService;
+import in.coreeye.corevijaya.iam.IamModels;
+import in.coreeye.corevijaya.iam.RoleService;
+import in.coreeye.corevijaya.iam.UserService;
+import in.coreeye.corevijaya.kernel.Actor;
+import in.coreeye.corevijaya.kernel.Permission;
+import in.coreeye.corevijaya.kernel.TenantContext;
+import in.coreeye.corevijaya.org.OrgDirectory;
+import in.coreeye.corevijaya.org.OrgModels;
+import in.coreeye.corevijaya.org.OrgService;
+import in.coreeye.corevijaya.org.TenantLicensing;
+import in.coreeye.corevijaya.workforce.WorkforceModels;
+import in.coreeye.corevijaya.workforce.WorkforceService;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/**
+ * The Vijaya Eye Clinic organisation (ADR-0017, docs/vijaya/PHASE-1.md): two Bengaluru branches,
+ * their departments, positions, roles, price lists and SAMPLE logins. It is a separate tenant, so
+ * the demonstration group is not touched. Everything goes through the normal services: one person
+ * requests, another approves, all audited.
+ *
+ * <p>Safe to run again: it adds what is missing (for example a new branch in {@link #BRANCHES}) and
+ * never restores a posting or access that somebody ended or revoked.
+ */
+@Component
+class VijayaSetup {
+
+    static final String TENANT_CODE = "vijaya";
+    static final String TENANT_NAME = "Vijaya Eye Clinic";
+    static final String CITY = "BLR";
+
+    record Branch(String code, String name, boolean surgery) {
+    }
+
+    /** A department enabled at a branch later (on the screen) is kept; surgery here is only the starting point. */
+    static final List<Branch> BRANCHES = List.of(
+            new Branch("VJN", "Vijaya Eye Clinic, Vijayanagar", true),
+            new Branch("NDH", "Vijaya Eye Clinic, Nagadevanahalli", false));
+
+    /** Department code, library name, category, name used at the branches. */
+    static final String[][] DEPARTMENTS = {
+            {"MANAGEMENT", "Management", "ADMINISTRATIVE", "Management"},
+            {"RECEPTION", "Reception and front office", "ADMINISTRATIVE", "Reception"},
+            {"OPTOMETRY", "Optometry", "CLINICAL", "Optometry"},
+            {"OPHTHALMOLOGY", "Ophthalmology", "CLINICAL", "Doctor consultation"},
+            {"COUNSELLING", "Counselling", "CLINICAL", "Counselling"},
+            {"SURGERY_DAYCARE", "Surgery and day-care", "CLINICAL", "Operation theatre (OT)"},
+            {"BILLING", "Billing and accounts", "ADMINISTRATIVE", "Accounts"},
+    };
+
+    /** Position code, title, category, department. */
+    static final String[][] POSITIONS = {
+            {"CLINIC_ADMIN", "Administrator", "MANAGEMENT", "MANAGEMENT"},
+            {"BRANCH_MANAGER", "Branch manager", "MANAGEMENT", "MANAGEMENT"},
+            {"RECEPTIONIST", "Receptionist", "ADMINISTRATIVE", "RECEPTION"},
+            {"OPTOMETRIST", "Optometrist", "ALLIED_HEALTH", "OPTOMETRY"},
+            {"DOCTOR", "Doctor (ophthalmologist)", "CLINICAL", "OPHTHALMOLOGY"},
+            {"COUNSELLOR", "Counsellor", "ALLIED_HEALTH", "COUNSELLING"},
+            {"OT_NURSE", "OT nurse", "NURSING", "SURGERY_DAYCARE"},
+            {"ACCOUNTANT", "Accountant", "ADMINISTRATIVE", "BILLING"},
+    };
+
+    static final String DEVELOPER = "VIJAYA_DEVELOPER";
+    static final String ADMIN = "VIJAYA_ADMIN";
+    static final String MANAGER = "VIJAYA_MANAGER";
+
+    record RoleSpec(String name, Set<String> permissions) {
+    }
+
+    static final Map<String, RoleSpec> ROLES = new LinkedHashMap<>();
+
+    static {
+        role(DEVELOPER, "Developer (full access)", Arrays.stream(Permission.values()).map(Permission::code).toArray(String[]::new));
+        // Runs the branches and approves money. No clinical notes (decision pending, docs/vijaya/PHASE-1.md).
+        role(ADMIN, "Administrator",
+                "org.structure.read", "org.centre.read", "org.centre.configure",
+                "workforce.read", "workforce.establish", "workforce.person.manage",
+                "iam.user.manage", "iam.assignment.read", "iam.assignment.request", "iam.assignment.approve", "iam.assignment.revoke",
+                "audit.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
+                "billing.read", "billing.discount.approve", "billing.tariff.manage", "billing.report.read", "billing.dayclose.approve");
+        // No iam.user.manage: at branch scope it would let a manager disable an administrator posted there.
+        role(MANAGER, "Branch manager",
+                "org.centre.read", "workforce.read", "iam.assignment.read", "iam.assignment.request",
+                "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
+                "billing.read", "billing.discount.approve", "billing.report.read");
+        role("VIJAYA_RECEPTION", "Reception",
+                "org.centre.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
+                "billing.read", "billing.charge", "billing.collect");
+        role("VIJAYA_OPTOMETRIST", "Optometrist",
+                "org.centre.read", "patient.read", "opd.queue.read", "eye.clinical.read", "eye.optometry.record");
+        role("VIJAYA_DOCTOR", "Doctor",
+                "org.centre.read", "patient.read", "opd.queue.read", "eye.clinical.read", "eye.optometry.record",
+                "eye.consultation.record", "eye.surgery.prepare", "eye.surgery.operate");
+        role("VIJAYA_COUNSELLOR", "Counselling",
+                "org.centre.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "eye.clinical.read",
+                "eye.counselling.record", "eye.surgery.schedule", "billing.read");
+        role("VIJAYA_OT_NURSE", "OT nurse",
+                "org.centre.read", "patient.read", "opd.queue.read", "eye.clinical.read", "eye.surgery.prepare");
+        role("VIJAYA_ACCOUNTS", "Accounts",
+                "org.centre.read", "billing.read", "billing.charge", "billing.collect", "billing.report.read", "billing.dayclose.submit");
+    }
+
+    private static void role(String code, String name, String... permissions) {
+        ROLES.put(code, new RoleSpec(name, Set.of(permissions)));
+    }
+
+    /** Who may ask for which roles to be given to others. The developer may ask for every role. */
+    static final List<String> MANAGER_MAY_GIVE = List.of("VIJAYA_RECEPTION", "VIJAYA_OPTOMETRIST", "VIJAYA_COUNSELLOR");
+    static final List<String> ADMIN_MAY_GIVE = ROLES.keySet().stream().filter(r -> !r.equals(DEVELOPER) && !r.equals(ADMIN)).toList();
+
+    /** A job at one branch: position code and role code. */
+    record Job(String branch, String position, String role) {
+    }
+
+    /** Sample person. The family name says what the login is for; real names come at go-live. */
+    record Sample(String key, String family, List<Job> jobs) {
+    }
+
+    static final List<Sample> SAMPLES = new ArrayList<>();
+
+    static {
+        // The administrator's access is given for the whole city, so branches added later are included.
+        sample("admin", "Administrator", new Job("VJN", "CLINIC_ADMIN", ADMIN), new Job("NDH", "CLINIC_ADMIN", ADMIN));
+        for (Branch b : BRANCHES) {
+            String place = b.name().substring(b.name().indexOf(", ") + 2);
+            String k = "." + b.code().toLowerCase(Locale.ROOT);
+            sample("manager" + k, "Manager " + place, new Job(b.code(), "BRANCH_MANAGER", MANAGER));
+            sample("reception" + k, "Reception " + place, new Job(b.code(), "RECEPTIONIST", "VIJAYA_RECEPTION"));
+            sample("optometrist" + k, "Optometrist " + place, new Job(b.code(), "OPTOMETRIST", "VIJAYA_OPTOMETRIST"));
+            sample("doctor" + k, "Doctor " + place, new Job(b.code(), "DOCTOR", "VIJAYA_DOCTOR"));
+            sample("counsellor" + k, "Counsellor " + place, new Job(b.code(), "COUNSELLOR", "VIJAYA_COUNSELLOR"));
+            sample("accounts" + k, "Accounts " + place, new Job(b.code(), "ACCOUNTANT", "VIJAYA_ACCOUNTS"));
+            if (b.surgery()) {
+                sample("otnurse" + k, "OT nurse " + place, new Job(b.code(), "OT_NURSE", "VIJAYA_OT_NURSE"));
+            }
+        }
+        // One login, more than one branch: the same job at both, and a different job at each.
+        sample("doctor.both", "Doctor both branches", new Job("VJN", "DOCTOR", "VIJAYA_DOCTOR"), new Job("NDH", "DOCTOR", "VIJAYA_DOCTOR"));
+        sample("mixed", "Reception and Accounts", new Job("VJN", "RECEPTIONIST", "VIJAYA_RECEPTION"), new Job("NDH", "ACCOUNTANT", "VIJAYA_ACCOUNTS"));
+    }
+
+    private static void sample(String key, String family, Job... jobs) {
+        SAMPLES.add(new Sample(key, family, List.of(jobs)));
+    }
+
+    record Summary(int branches, int departments, int positions, int roles, int newLogins) {
+    }
+
+    private final JdbcClient jdbc;
+    private final OrgDirectory directory;
+    private final BootstrapService bootstrap;
+    private final TenantLicensing licensing;
+    private final OrgService org;
+    private final WorkforceService workforce;
+    private final RoleService roles;
+    private final AssignmentService assignments;
+    private final UserService users;
+    private final BillingService billing;
+
+    VijayaSetup(JdbcClient jdbc, OrgDirectory directory, BootstrapService bootstrap, TenantLicensing licensing, OrgService org,
+                WorkforceService workforce, RoleService roles, AssignmentService assignments, UserService users, BillingService billing) {
+        this.jdbc = jdbc;
+        this.directory = directory;
+        this.bootstrap = bootstrap;
+        this.licensing = licensing;
+        this.org = org;
+        this.workforce = workforce;
+        this.roles = roles;
+        this.assignments = assignments;
+        this.users = users;
+        this.billing = billing;
+    }
+
+    /** {@code logins} receives each new login as soon as it exists, so the caller can save it even if a later step fails. */
+    Summary load(String tenantCode, List<CredentialsFile.Entry> logins) {
+        UUID tenant = directory.tenantIdByCode(tenantCode).orElse(null);
+        if (tenant == null) {
+            // The two first administrators: the owner, and a standby who gives the second approval.
+            BootstrapService.Result created = bootstrap.bootstrap(tenantCode, TENANT_NAME, true, List.of(
+                    new BootstrapService.Administrator("Sample", "Owner", email("owner", tenantCode), null, null),
+                    new BootstrapService.Administrator("Sample", "Standby approver", email("standby", tenantCode), null, null)));
+            tenant = created.tenantId();
+            String[] who = {"Owner: organisation, people and access; approves access", "Standby approver: second approval and recovery"};
+            for (int i = 0; i < created.credentials().size(); i++) {
+                logins.add(new CredentialsFile.Entry(created.credentials().get(i).username(), created.credentials().get(i).temporaryPassword(), who[i]));
+            }
+            // Other modules stay installed and can be switched on later with ops/tenant.sh.
+            licensing.setLicence(tenantCode, new TenantLicensing.LicenceChange("LIC-" + tenantCode.toUpperCase(Locale.ROOT), TENANT_NAME,
+                    "CLINIC", LocalDate.now(), null, null, List.of("EYE_CARE", "BILLING"), "Phase 1: eye care and billing only"));
+        }
+        UUID id = tenant;
+        return TenantContext.callAs(id, () -> build(id, tenantCode, logins));
+    }
+
+    private Summary build(UUID tenant, String tenantCode, List<CredentialsFile.Entry> logins) {
+        if (!jdbc.sql("select is_demo from org.tenant where id = :t").param("t", tenant).query(Boolean.class).single()) {
+            throw new IllegalStateException("Sample logins are created only in an organisation marked as sample data");
+        }
+        List<UUID> first = jdbc.sql("select user_id from iam.role_assignment where via_bootstrap and kind = 'ACCESS' order by requested_at, id")
+                .query(UUID.class).list();
+        if (first.size() != 2) {
+            throw new IllegalStateException("The organisation does not have its two first administrators");
+        }
+        Actor a = new Actor(first.get(0), tenant, null, "vijaya-setup (as owner)", 0);
+        Actor b = new Actor(first.get(1), tenant, null, "vijaya-setup (as standby approver)", 0);
+
+        // ---- places, company, departments
+        UUID city = city(a);
+        UUID company = org.legalEntities(a).stream().filter(l -> l.code().equals("VEC")).map(OrgModels.LegalEntityView::id).findFirst()
+                .orElseGet(() -> org.createLegalEntity(a, new OrgModels.CreateLegalEntity("VEC", "Vijaya Eye Clinic (registered name to confirm)")).id());
+        Map<String, UUID> library = new HashMap<>();
+        org.departments(a).forEach(d -> library.put(d.code(), d.id()));
+        for (String[] d : DEPARTMENTS) {
+            library.computeIfAbsent(d[0], k -> org.createDepartment(a, new OrgModels.CreateDepartment(d[0], d[1], d[2])).id());
+        }
+        Map<String, UUID> positions = new HashMap<>();
+        workforce.positions(a).forEach(p -> positions.put(p.code(), p.id()));
+        for (String[] p : POSITIONS) {
+            positions.computeIfAbsent(p[0], k -> workforce.definePosition(a, new WorkforceModels.DefinePosition(p[0], p[1], p[2], null)).id());
+        }
+
+        // ---- branches, each with its departments and positions
+        Map<String, UUID> centres = new HashMap<>();
+        org.centres(a).forEach(c -> centres.put(c.code(), c.id()));
+        Map<String, UUID> establishments = new HashMap<>();
+        for (Branch branch : BRANCHES) {
+            UUID centre = centres.computeIfAbsent(branch.code(), k -> org.createCentre(a,
+                    new OrgModels.CreateCentre(city, company, branch.code(), branch.name(), "EYE_HOSPITAL", List.of())).id());
+            for (String[] d : DEPARTMENTS) {
+                if (!d[0].equals("SURGERY_DAYCARE") || branch.surgery()) {
+                    UUID centreDepartment = centreDepartment(a, centre, library.get(d[0]), d[3]);
+                    for (String[] p : POSITIONS) {
+                        if (p[3].equals(d[0])) {
+                            establishments.put(branch.code() + "/" + p[0], establishment(a, centre, centreDepartment, positions.get(p[0])));
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- roles: drafted by one, approved by the other. An existing role is never changed here.
+        Map<String, UUID> roleIds = new HashMap<>();
+        roles.roles(a).forEach(r -> roleIds.put(r.code(), r.id()));
+        ROLES.forEach((code, spec) -> roleIds.computeIfAbsent(code, k -> publish(a, b, code, spec)));
+
+        // ---- top-level access: the developer for the whole organisation, and the owner's view of the branches
+        int before = logins.size();
+        UUID developer = login(a, "developer", "Developer", "Developer: full access to the whole organisation", tenantCode, logins);
+        give(a, b, developer, "ACCESS", roleIds.get(DEVELOPER), "TENANT", tenant, null, "Developer, full access (owner's decision, 1 January 2027)");
+        give(a, b, developer, "AUTHORITY", null, "TENANT", tenant, null, "May give every role at every branch");
+        Actor dev = actor(developer);
+        give(b, dev, first.get(0), "ACCESS", roleIds.get(ADMIN), "TENANT", tenant, null, "Owner's view of every branch");
+
+        // ---- sample staff
+        Map<String, UUID> people = new HashMap<>();
+        for (Sample s : SAMPLES) {
+            String where = s.jobs().stream().map(j -> j.role().substring("VIJAYA_".length()).toLowerCase(Locale.ROOT).replace('_', ' ') + " at " + j.branch())
+                    .collect(Collectors.joining(", "));
+            UUID user = login(a, s.key(), s.family(), s.family() + ": " + where, tenantCode, logins);
+            people.put(s.key(), user);
+            for (Job j : s.jobs()) {
+                UUID posting = posting(a, user, establishments.get(j.branch() + "/" + j.position()));
+                UUID centre = centres.get(j.branch());
+                if (j.role().equals(ADMIN)) {
+                    give(a, b, user, "ACCESS", roleIds.get(ADMIN), "ORG_NODE", city, null, "Administrator of the Bengaluru branches");
+                    for (String r : ADMIN_MAY_GIVE) {
+                        give(a, b, user, "AUTHORITY", roleIds.get(r), "ORG_NODE", city, null, "Administrator may give this role");
+                    }
+                    continue;
+                }
+                give(a, b, user, "ACCESS", roleIds.get(j.role()), "CENTRE", centre, posting, s.family() + " (sample)");
+                if (j.role().equals(MANAGER)) {
+                    for (String r : MANAGER_MAY_GIVE) {
+                        give(a, b, user, "AUTHORITY", roleIds.get(r), "CENTRE", centre, null, "Branch manager may give this role at this branch");
+                    }
+                }
+            }
+        }
+
+        // ---- sample price list per branch; each branch then changes its own prices
+        for (Branch branch : BRANCHES) {
+            UUID centre = centres.get(branch.code());
+            Set<String> existing = billing.tariff(dev, centre, true).stream().map(BillingModels.TariffItemView::code).collect(Collectors.toSet());
+            for (String[] t : ClinicSeed.TARIFF) {
+                boolean wanted = !t[2].equals("OPTICAL") && (branch.surgery() || !t[2].equals("SURGERY_PACKAGE"));
+                if (wanted && !existing.contains(t[0])) {
+                    billing.createTariffItem(dev, centre, new BillingModels.CreateTariffItem(t[0], t[1], t[2], new BigDecimal(t[3]), BigDecimal.ZERO));
+                }
+            }
+        }
+        return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size() - before);
+    }
+
+    private static String email(String key, String tenantCode) {
+        return key + "@" + tenantCode + ".sample.core-vijaya.invalid";
+    }
+
+    private UUID city(Actor a) {
+        var levels = org.levels(a);
+        UUID state = levels.stream().filter(l -> l.code().equals("STATE")).map(OrgModels.LevelView::id).findFirst()
+                .orElseGet(() -> org.createLevel(a, new OrgModels.CreateLevel("STATE", "State", 1)).id());
+        UUID cityLevel = levels.stream().filter(l -> l.code().equals("CITY")).map(OrgModels.LevelView::id).findFirst()
+                .orElseGet(() -> org.createLevel(a, new OrgModels.CreateLevel("CITY", "City", 2)).id());
+        var nodes = org.nodes(a);
+        UUID karnataka = nodes.stream().filter(n -> n.code().equals("KA")).map(OrgModels.NodeView::id).findFirst()
+                .orElseGet(() -> org.createNode(a, new OrgModels.CreateNode(state, null, "KA", "Karnataka")).id());
+        return nodes.stream().filter(n -> n.code().equals(CITY)).map(OrgModels.NodeView::id).findFirst()
+                .orElseGet(() -> org.createNode(a, new OrgModels.CreateNode(cityLevel, karnataka, CITY, "Bengaluru")).id());
+    }
+
+    private UUID centreDepartment(Actor a, UUID centre, UUID department, String localName) {
+        return jdbc.sql("select id from org.centre_department where centre_id = :c and department_id = :d order by valid_to desc nulls first limit 1")
+                .param("c", centre).param("d", department).query(UUID.class).optional()
+                .orElseGet(() -> org.enableDepartment(a, centre, new OrgModels.EnableDepartment(department, localName, null)).id());
+    }
+
+    private UUID establishment(Actor a, UUID centre, UUID centreDepartment, UUID position) {
+        return jdbc.sql("""
+                select id from workforce.establishment where centre_id = :c and centre_department_id = :d and position_id = :p
+                order by valid_to desc nulls first limit 1""")
+                .param("c", centre).param("d", centreDepartment).param("p", position).query(UUID.class).optional()
+                .orElseGet(() -> workforce.establish(a, centre, new WorkforceModels.Establish(position, centreDepartment, 5, null)).id());
+    }
+
+    private UUID publish(Actor a, Actor b, String code, RoleSpec spec) {
+        IamModels.RoleDetail draft = roles.create(a, new IamModels.CreateRole(code, spec.name(), "Vijaya Eye Clinic role (docs/vijaya/PHASE-1.md)",
+                new TreeSet<>(spec.permissions()), "Initial version"));
+        IamModels.RoleVersionView v = draft.versions().getFirst();
+        IamModels.RoleDetail submitted = roles.submit(a, v.id(), new IamModels.Decision("Ready for review", v.version()));
+        roles.approve(b, v.id(), new IamModels.Decision("Reviewed", submitted.versions().getFirst().version()));
+        return draft.role().id();
+    }
+
+    private UUID login(Actor a, String key, String family, String description, String tenantCode, List<CredentialsFile.Entry> logins) {
+        String email = email(key, tenantCode);
+        UUID person = workforce.people(a).stream().filter(p -> email.equalsIgnoreCase(p.email())).map(WorkforceModels.PersonView::id).findFirst()
+                .orElseGet(() -> workforce.createPerson(a, new WorkforceModels.CreatePerson("Sample", family, email), true).id());
+        return jdbc.sql("select id from iam.user_account where person_id = :p").param("p", person).query(UUID.class).optional().orElseGet(() -> {
+            IamModels.UserCreated created = users.create(a, new IamModels.CreateUser(person, null));
+            logins.add(new CredentialsFile.Entry(created.user().username(), created.temporaryPassword(), description));
+            return created.user().id();
+        });
+    }
+
+    private UUID posting(Actor a, UUID user, UUID establishment) {
+        UUID person = jdbc.sql("select person_id from iam.user_account where id = :u").param("u", user).query(UUID.class).single();
+        return jdbc.sql("select id from workforce.posting where person_id = :p and establishment_id = :e order by valid_to desc nulls first limit 1")
+                .param("p", person).param("e", establishment).query(UUID.class).optional()
+                .orElseGet(() -> workforce.addPosting(a, person, new WorkforceModels.AddPosting(establishment, new BigDecimal("0.50"), null, null)).id());
+    }
+
+    /** Requests and approves, unless this was ever given before: a revoked or ended access stays off. */
+    private void give(Actor requester, Actor approver, UUID user, String kind, UUID role, String scopeType, UUID scope, UUID posting, String reason) {
+        boolean known = jdbc.sql("""
+                select exists(select 1 from iam.role_assignment where user_id = :u and kind = :k and role_id is not distinct from cast(:r as uuid)
+                    and scope_type = :st and scope_id = :s and not via_bootstrap and status <> 'PENDING_APPROVAL')""")
+                .param("u", user).param("k", kind).param("r", role).param("st", scopeType).param("s", scope).query(Boolean.class).single();
+        if (known) {
+            return;
+        }
+        IamModels.AssignmentView requested = assignments.request(requester, new IamModels.RequestAssignment(kind, user, role, scopeType, scope,
+                posting, null, null, reason));
+        assignments.approve(approver, requested.id(), new IamModels.Decision("Agreed access plan, Phase 1", requested.version()));
+    }
+
+    private Actor actor(UUID user) {
+        return jdbc.sql("select id, tenant_id, person_id, username, access_version from iam.user_account where id = :u").param("u", user)
+                .query((rs, i) -> new Actor(rs.getObject("id", UUID.class), rs.getObject("tenant_id", UUID.class),
+                        rs.getObject("person_id", UUID.class), rs.getString("username"), rs.getInt("access_version"))).single();
+    }
+}

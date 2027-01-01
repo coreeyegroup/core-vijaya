@@ -33,12 +33,13 @@ class OperationsRunner implements ApplicationRunner {
     private final ClinicSupply clinicSupply;
     private final ClinicDiagnostics clinicDiagnostics;
     private final DemoInspector demoInspector;
+    private final VijayaSetup vijayaSetup;
     private final TenantLicensing licensing;
     private final ConfigurableApplicationContext context;
 
     OperationsRunner(CoreVijayaProperties props, Environment env, BootstrapService bootstrap, DemoSeed demoSeed,
                      ClinicSeed clinicSeed, ClinicStaff clinicStaff, ClinicSupply clinicSupply,
-                     ClinicDiagnostics clinicDiagnostics, DemoInspector demoInspector, TenantLicensing licensing,
+                     ClinicDiagnostics clinicDiagnostics, DemoInspector demoInspector, VijayaSetup vijayaSetup, TenantLicensing licensing,
                      ConfigurableApplicationContext context) {
         this.props = props;
         this.env = env;
@@ -49,6 +50,7 @@ class OperationsRunner implements ApplicationRunner {
         this.clinicSupply = clinicSupply;
         this.clinicDiagnostics = clinicDiagnostics;
         this.demoInspector = demoInspector;
+        this.vijayaSetup = vijayaSetup;
         this.licensing = licensing;
         this.context = context;
     }
@@ -69,6 +71,7 @@ class OperationsRunner implements ApplicationRunner {
                 case "clinic-supply" -> runClinicSupply();
                 case "clinic-diagnostics" -> runClinicDiagnostics();
                 case "demo-inspector" -> runDemoInspector();
+                case "vijaya-setup" -> runVijayaSetup();
                 case "tenant-list" -> runTenantList();
                 case "tenant-licence" -> runTenantLicence();
                 case "tenant-suspend" -> licensing.setStatus(required("CORE_VIJAYA_TENANT_CODE"), false, required("CORE_VIJAYA_REASON"));
@@ -179,6 +182,25 @@ class OperationsRunner implements ApplicationRunner {
         ClinicDiagnostics.Summary s = clinicDiagnostics.load(env.getProperty("CORE_VIJAYA_SEED_TENANT", DemoSeed.TENANT_CODE));
         log.info("{} diagnostics: {} lab tests, {} imaging procedures, {} orders, {} validated, {} reports signed, images in archive: {}",
                 ClinicSeed.CENTRE_NAME, s.labTests(), s.procedures(), s.orders(), s.validated(), s.verified(), s.images());
+    }
+
+    /** The Vijaya Eye Clinic organisation with its two branches and sample logins; safe to run again. */
+    private void runVijayaSetup() throws Exception {
+        if (!props.demo()) {
+            throw new IllegalStateException("Sample logins are created only when CORE_VIJAYA_ENVIRONMENT=demo");
+        }
+        List<CredentialsFile.Entry> logins = new java.util.ArrayList<>();
+        try {
+            VijayaSetup.Summary s = vijayaSetup.load(VijayaSetup.TENANT_CODE, logins);
+            log.warn("{}: {} branches, {} departments, {} positions, {} roles ready; {} new logins", VijayaSetup.TENANT_NAME, s.branches(),
+                    s.departments(), s.positions(), s.roles(), logins.size());
+        } finally {
+            // Written even after a failure: the accounts already created exist in the identity provider.
+            if (!logins.isEmpty()) {
+                CredentialsFile.write(props.operations().outputDir(), "vijaya-logins",
+                        "Vijaya Eye Clinic SAMPLE logins (no real people). VJN = Vijayanagar, NDH = Nagadevanahalli", logins);
+            }
+        }
     }
 
     private String required(String name) {
