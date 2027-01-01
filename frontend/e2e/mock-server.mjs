@@ -94,6 +94,8 @@ const roles = [
 ];
 const pending = [{ id: id(501), kind: 'ACCESS', userId: id(2), username: 'kiran.frontdesk', roleId: id(403), roleName: 'Front office', scopeType: 'CENTRE', scopeId: id(102), scopeName: 'Jayanagar Eye Clinic', status: 'PENDING_APPROVAL', reason: 'New receptionist', requestedByName: 'meena.manager', requestedAt: '2026-11-04T05:00:00Z', version: 0, viaBootstrap: false }];
 const user = { id: id(2), personId: id(601), personName: 'Kiran Reddy', username: 'kiran.frontdesk', status: 'ACTIVE', accessVersion: 1, loginLinked: true, version: 0 };
+const profile = { personId: id(601), employeeNo: 'E10002', title: 'Dr.', givenName: 'Kiran', familyName: 'Reddy', email: 'kiran@demo.core-vijaya.invalid', mobile: '98450 00001', qualification: 'MBBS, MS', registrationNo: 'KMC 00000', registrationCouncil: 'Karnataka Medical Council', address: '12 Sample Street', privateVisible: true, editable: true, version: 0 };
+const centreProfile = (c) => ({ centreId: c.id, code: c.code, name: c.name, main: true, legalEntityName: 'Neha Hospitals Pvt Ltd (demo)', addressLine1: '1 Sample Road', city: 'Bengaluru', state: 'Karnataka', pincode: '560040', version: 0 });
 const routes = {
   'GET /v1/me': () => me,
   'GET /v1/centres': () => centres,
@@ -105,6 +107,8 @@ const routes = {
   'GET /v1/positions': () => [{ id: id(41), code: 'OPTOMETRIST', title: 'Optometrist', category: 'ALLIED_HEALTH', status: 'ACTIVE', version: 0 }],
   'GET /v1/people': () => [{ id: id(601), givenName: 'Kiran', familyName: 'Reddy', email: 'kiran@demo.core-vijaya.invalid', demo: true, status: 'ACTIVE', version: 0 }],
   'GET /v1/users': () => [user],
+  'GET /v1/me/profile': () => ({ ...profile, editable: true }),
+  'PUT /v1/me/profile': () => ({ ...profile, mobile: '98450 00009', version: 1 }),
   'GET /v1/roles': () => roles,
   'GET /v1/approvals': () => pending,
   'GET /v1/permissions': () => allPerms.map((code) => ({ code, module: code.split('.')[0], description: `Permission ${code}`, tenantOnly: ['org.structure.manage', 'workforce.position.define', 'iam.role.read', 'iam.role.draft', 'iam.role.approve'].includes(code) })),
@@ -117,6 +121,10 @@ function dynamic(method, path) {
   let m;
   if (method === 'GET' && (m = path.match(/^\/v1\/centres\/([^/]+)$/))) return centres.find((c) => c.id === m[1]) ?? { __status: 404 };
   if (method === 'GET' && /^\/v1\/centres\/[^/]+\/departments$/.test(path)) return centreDepts;
+  if ((method === 'GET' || method === 'PUT') && (m = path.match(/^\/v1\/centres\/([^/]+)\/profile$/))) return centreProfile(centres.find((c) => c.id === m[1]) ?? centres[0]);
+  if (method === 'GET' && /^\/v1\/people\/[^/]+$/.test(path)) return { person: routes['GET /v1/people']()[0], postings: [] };
+  if (method === 'GET' && /^\/v1\/people\/[^/]+\/profile$/.test(path)) return profile;
+  if (method === 'PUT' && /^\/v1\/people\/[^/]+\/profile$/.test(path)) return { ...profile, version: 1 };
   if (method === 'GET' && /^\/v1\/centres\/[^/]+\/establishments$/.test(path)) return [{ id: id(701), positionTitle: 'Optometrist', departmentName: 'Optometry', approvedHeadcount: 2, activePostings: 1, validFrom: '2026-11-04', version: 0 }];
   if (method === 'GET' && /^\/v1\/users\/[^/]+\/effective-access$/.test(path)) return {
     user, notes: ['Responsibilities are listed for information only; they never grant access.'],

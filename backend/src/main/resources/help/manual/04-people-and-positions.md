@@ -55,3 +55,9 @@ New responsibility types are defined by an administrator with `iam.responsibilit
 ## Creating the person's login
 
 From the person's page choose **Create user account**, then continue with [Users, roles and access](/help/manual/users-roles-and-access).
+
+## Staff profiles
+
+Open a person and choose **Edit profile** to change the name, title, mobile, email, joining date, qualification and professional registration (needed for doctors). The login id never changes. Changing the name or email also updates the login account.
+
+The address, alternate phone and emergency contact are private: only the person and administrators of their centre see them.

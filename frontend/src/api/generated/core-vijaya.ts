@@ -433,6 +433,27 @@ export interface CentreDepartmentView {
   version?: number;
 }
 
+export interface CentreProfile {
+  addressLine1?: string;
+  addressLine2?: string;
+  centreId?: string;
+  city?: string;
+  code?: string;
+  email?: string;
+  gstin?: string;
+  landmark?: string;
+  legalEntityName?: string;
+  main?: boolean;
+  mobile?: string;
+  name?: string;
+  phone?: string;
+  pincode?: string;
+  registrationNo?: string;
+  state?: string;
+  timings?: string;
+  version?: number;
+}
+
 export interface CentreView {
   centreType?: string;
   code?: string;
@@ -440,6 +461,7 @@ export interface CentreView {
   id?: string;
   legalEntityId?: string;
   legalEntityName?: string;
+  main?: boolean;
   name?: string;
   nodeId?: string;
   nodeName?: string;
@@ -1804,6 +1826,29 @@ export interface PersonDetail {
   postings?: PostingView[];
 }
 
+export interface PersonProfile {
+  address?: string;
+  alternatePhone?: string;
+  editable?: boolean;
+  email?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  employeeNo?: string;
+  familyName?: string;
+  givenName?: string;
+  joinedOn?: string;
+  mobile?: string;
+  personId?: string;
+  privateVisible?: boolean;
+  qualification?: string;
+  registrationCouncil?: string;
+  registrationNo?: string;
+  registrationValidTo?: string;
+  specialisation?: string;
+  title?: string;
+  version?: number;
+}
+
 export interface PositionView {
   category?: string;
   code?: string;
@@ -2522,6 +2567,64 @@ export interface TransferView {
   transferNo?: string;
 }
 
+export interface UpdateCentre {
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  addressLine1?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  addressLine2?: string;
+  /**
+     * @minLength 0
+     * @maxLength 100
+     */
+  city?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  email?: string;
+  expectedVersion: number;
+  /** @pattern ^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$ */
+  gstin?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  landmark?: string;
+  main: boolean;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  mobile?: string;
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  name: string;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  phone?: string;
+  /** @pattern ^$|^[1-9][0-9]{5}$ */
+  pincode?: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  registrationNo?: string;
+  /**
+     * @minLength 0
+     * @maxLength 100
+     */
+  state?: string;
+  /**
+     * @minLength 0
+     * @maxLength 300
+     */
+  timings?: string;
+}
+
 export interface UpdateDraft {
   /**
      * @minLength 0
@@ -2531,6 +2634,35 @@ export interface UpdateDraft {
   expectedVersion: number;
   /** @minItems 1 */
   permissions: string[];
+}
+
+export interface UpdateLegalEntity {
+  expectedVersion: number;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  name: string;
+}
+
+export interface UpdateMyProfile {
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  address?: string;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  alternatePhone?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  emergencyContactName?: string;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  emergencyContactPhone?: string;
+  expectedVersion: number;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  mobile?: string;
 }
 
 export interface UpdatePatient {
@@ -2597,6 +2729,68 @@ export interface UpdatePatient {
      * @maxLength 100
      */
   state?: string;
+}
+
+export interface UpdatePerson {
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  address?: string;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  alternatePhone?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  email: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  emergencyContactName?: string;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  emergencyContactPhone?: string;
+  expectedVersion: number;
+  /**
+     * @minLength 0
+     * @maxLength 100
+     */
+  familyName: string;
+  /**
+     * @minLength 0
+     * @maxLength 100
+     */
+  givenName: string;
+  joinedOn?: string;
+  /** @pattern ^$|^[0-9+() /-]{6,40}$ */
+  mobile?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  qualification?: string;
+  /**
+     * @minLength 0
+     * @maxLength 120
+     */
+  registrationCouncil?: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  registrationNo?: string;
+  registrationValidTo?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  specialisation?: string;
+  /**
+     * @minLength 0
+     * @maxLength 20
+     */
+  title?: string;
 }
 
 export interface UpdateTariffItem {
@@ -4130,6 +4324,63 @@ return apiFetch<PrescriptionView>(getPrescribeUrl(centreId),
 
 
 
+export const getCentreProfileUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/profile`
+}
+
+export const centreProfile = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<CentreProfile> => {
+
+  return apiFetch<CentreProfile>(getCentreProfileUrl(centreId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getUpdateCentreProfileUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/profile`
+}
+
+export const updateCentreProfile = async (centreId: string,
+    updateCentre: UpdateCentre, options?: Parameters<typeof apiFetch>[1]): Promise<CentreProfile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CentreProfile>(getUpdateCentreProfileUrl(centreId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateCentre)
+  }
+);}
+
+
+
 export const getReceiptsUrl = (centreId: string,) => {
 
 
@@ -5505,6 +5756,42 @@ return apiFetch<LegalEntityView>(getCreateLegalEntityUrl(),
 
 
 
+export const getUpdateLegalEntityUrl = (legalEntityId: string,) => {
+
+
+
+
+  return `/v1/legal-entities/${legalEntityId}`
+}
+
+export const updateLegalEntity = async (legalEntityId: string,
+    updateLegalEntityBody: UpdateLegalEntity, options?: Parameters<typeof apiFetch>[1]): Promise<LegalEntityView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<LegalEntityView>(getUpdateLegalEntityUrl(legalEntityId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateLegalEntityBody)
+  }
+);}
+
+
+
 export const getLicenceUrl = () => {
 
 
@@ -5542,6 +5829,62 @@ export const me = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Me>
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getMyProfileUrl = () => {
+
+
+
+
+  return `/v1/me/profile`
+}
+
+export const myProfile = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PersonProfile> => {
+
+  return apiFetch<PersonProfile>(getMyProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getUpdateMyProfileUrl = () => {
+
+
+
+
+  return `/v1/me/profile`
+}
+
+export const updateMyProfile = async (updateMyProfileBody: UpdateMyProfile, options?: Parameters<typeof apiFetch>[1]): Promise<PersonProfile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<PersonProfile>(getUpdateMyProfileUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateMyProfileBody)
   }
 );}
 
@@ -6044,6 +6387,63 @@ return apiFetch<PostingView>(getAddPostingUrl(personId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(addPostingBody)
+  }
+);}
+
+
+
+export const getPersonProfileUrl = (personId: string,) => {
+
+
+
+
+  return `/v1/people/${personId}/profile`
+}
+
+export const personProfile = async (personId: string, options?: Parameters<typeof apiFetch>[1]): Promise<PersonProfile> => {
+
+  return apiFetch<PersonProfile>(getPersonProfileUrl(personId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getUpdatePersonProfileUrl = (personId: string,) => {
+
+
+
+
+  return `/v1/people/${personId}/profile`
+}
+
+export const updatePersonProfile = async (personId: string,
+    updatePerson: UpdatePerson, options?: Parameters<typeof apiFetch>[1]): Promise<PersonProfile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<PersonProfile>(getUpdatePersonProfileUrl(personId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updatePerson)
   }
 );}
 

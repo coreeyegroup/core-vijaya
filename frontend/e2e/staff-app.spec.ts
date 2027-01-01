@@ -48,3 +48,35 @@ test('an administrator reads the organisation licence and its modules', async ({
   await expect(page.getByText('21 in use of 25 licensed')).toBeVisible();
   await expect(page.getByRole('row', { name: /Optical manufacturing/ }).getByText('Licensed')).toBeVisible();
 });
+
+test('my profile opens from the account menu and saves contact details', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'My profile' }).click();
+  await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible();
+  await expect(page.getByText('Dr. Kiran Reddy')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit my contact details' }).click();
+  await page.getByLabel('Mobile').fill('98450 00009');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Your details are saved')).toBeVisible();
+});
+
+test('an administrator edits a staff profile', async ({ page }) => {
+  await page.goto('./people/0195f000-0000-7000-8000-000000000601');
+  await expect(page.getByText('KMC 00000, Karnataka Medical Council')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  await page.getByLabel('Qualification').fill('MBBS, MS, FICO');
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByText('Profile saved')).toBeVisible();
+});
+
+test('branch details show the address and can be edited', async ({ page }) => {
+  await page.goto('./centres');
+  await page.getByRole('cell', { name: 'Indiranagar Eye Hospital' }).click();
+  await page.getByRole('tab', { name: 'Details' }).click();
+  await expect(page.getByText('1 Sample Road, Bengaluru 560040, Karnataka')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await expect(page.getByLabel('GSTIN')).toBeVisible();
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByText('Branch details saved')).toBeVisible();
+});

@@ -99,7 +99,7 @@ export function AppShell() {
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <AppBar position="fixed" color="default" elevation={0} sx={{ zIndex: (t) => t.zIndex.drawer + 1, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+      <AppBar position="fixed" color="default" elevation={0} sx={{ displayPrint: 'none', zIndex: (t) => t.zIndex.drawer + 1, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
         <Toolbar variant="dense" sx={{ gap: 1.5 }}>
           {!desktop && (
             <IconButton edge="start" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
@@ -124,6 +124,7 @@ export function AppShell() {
               <HelpIcon />
             </IconButton>
           </Tooltip>
+          <Typography variant="body2" sx={{ display: { xs: 'none', lg: 'block' } }}>{me.displayName}</Typography>
           <Tooltip title={me.displayName ?? me.username ?? ''}>
             <IconButton aria-label="Account menu" onClick={(e) => setMenuAnchor(e.currentTarget)}>
               <AccountCircle />
@@ -134,6 +135,7 @@ export function AppShell() {
               <ListItemText primary={me.displayName} secondary={me.username} />
             </MenuItem>
             <Divider />
+            <MenuItem component={NavLink} to="/profile" onClick={() => setMenuAnchor(null)}>My profile</MenuItem>
             <MenuItem onClick={signOut}>Sign out</MenuItem>
           </Menu>
         </Toolbar>
@@ -142,7 +144,7 @@ export function AppShell() {
         variant={desktop ? 'permanent' : 'temporary'}
         open={desktop || mobileOpen}
         onClose={() => setMobileOpen(false)}
-        sx={{ width: DRAWER_WIDTH, flexShrink: 0, '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' } }}
+        sx={{ displayPrint: 'none', width: DRAWER_WIDTH, flexShrink: 0, '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' } }}
       >
         <Toolbar variant="dense" />
         {nav}

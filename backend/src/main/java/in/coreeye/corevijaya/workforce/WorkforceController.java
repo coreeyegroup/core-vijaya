@@ -6,6 +6,7 @@ import java.util.UUID;
 import in.coreeye.corevijaya.kernel.CurrentActor;
 import in.coreeye.corevijaya.workforce.WorkforceModels.EstablishmentView;
 import in.coreeye.corevijaya.workforce.WorkforceModels.PersonDetail;
+import in.coreeye.corevijaya.workforce.WorkforceModels.PersonProfile;
 import in.coreeye.corevijaya.workforce.WorkforceModels.PersonView;
 import in.coreeye.corevijaya.workforce.WorkforceModels.PositionView;
 import in.coreeye.corevijaya.workforce.WorkforceModels.PostingView;
@@ -14,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -67,6 +69,26 @@ class WorkforceController {
     @GetMapping("/people/{personId}")
     PersonDetail person(@PathVariable UUID personId) {
         return workforce.personDetail(actor.require(), personId);
+    }
+
+    @GetMapping("/people/{personId}/profile")
+    PersonProfile personProfile(@PathVariable UUID personId) {
+        return workforce.profile(actor.require(), personId);
+    }
+
+    @PutMapping("/people/{personId}/profile")
+    PersonProfile updatePersonProfile(@PathVariable UUID personId, @Valid @RequestBody WorkforceModels.UpdatePerson body) {
+        return workforce.updateProfile(actor.require(), personId, body);
+    }
+
+    @GetMapping("/me/profile")
+    PersonProfile myProfile() {
+        return workforce.myProfile(actor.require());
+    }
+
+    @PutMapping("/me/profile")
+    PersonProfile updateMyProfile(@Valid @RequestBody WorkforceModels.UpdateMyProfile body) {
+        return workforce.updateMyProfile(actor.require(), body);
     }
 
     @PostMapping("/people/{personId}/postings")

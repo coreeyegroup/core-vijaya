@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -20,7 +22,11 @@ import in.coreeye.corevijaya.kernel.Permission;
 import in.coreeye.corevijaya.kernel.Scope;
 import in.coreeye.corevijaya.kernel.TenantContext;
 import in.coreeye.corevijaya.org.OrgDirectory;
+import in.coreeye.corevijaya.org.OrgModels;
+import in.coreeye.corevijaya.org.OrgService;
 import in.coreeye.corevijaya.support.PostgresTestBase;
+import in.coreeye.corevijaya.workforce.WorkforceModels;
+import in.coreeye.corevijaya.workforce.WorkforceService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +43,8 @@ class VijayaSetupTest extends PostgresTestBase {
     @Autowired AccessControl access;
     @Autowired AssignmentService assignments;
     @Autowired JdbcClient jdbc;
+    @Autowired WorkforceService workforce;
+    @Autowired OrgService org;
     @MockitoBean IdentityProvisioner provisioner;
 
     private String code;
@@ -109,10 +117,19 @@ class VijayaSetupTest extends PostgresTestBase {
             assertThatThrownBy(() -> assignments.request(manager, ask(target, "VIJAYA_DOCTOR", vjn))).isInstanceOf(DomainException.class);
             assertThatThrownBy(() -> assignments.request(actor("admin"), ask(target, "VIJAYA_ADMIN", vjn))).isInstanceOf(DomainException.class);
 
-            // Each branch has its own price list; surgery packages only where surgery is done.
+            // Each branch has its own price list; surgery is available at both.
+            assertOnly("otnurse.ndh", Permission.EYE_SURGERY_PREPARE, ndh, vjn);
             assertThat(count("select count(*) from billing.tariff_item where centre_id = '" + vjn + "' and category = 'SURGERY_PACKAGE'")).isPositive();
-            assertThat(count("select count(*) from billing.tariff_item where centre_id = '" + ndh + "'")).isPositive();
-            assertThat(count("select count(*) from billing.tariff_item where centre_id = '" + ndh + "' and category = 'SURGERY_PACKAGE'")).isZero();
+            assertThat(count("select count(*) from billing.tariff_item where centre_id = '" + ndh + "' and category = 'SURGERY_PACKAGE'")).isPositive();
+
+            // Medical notes for the administrator: an option only the developer or owner can give.
+            UUID admin = actor("admin").userId();
+            assertThatThrownBy(() -> assignments.request(actor("admin"), ask(target, VijayaSetup.CLINICAL_VIEW, vjn))).isInstanceOf(DomainException.class);
+            IamModels.AssignmentView notes = assignments.request(developer, ask(admin, VijayaSetup.CLINICAL_VIEW, vjn));
+            assignments.approve(actor("owner"), notes.id(), new IamModels.Decision("Administrator is a doctor", notes.version()));
+            newRequest();
+            assertOnly("admin", Permission.EYE_CLINICAL_READ, vjn, ndh);
+            assertThat(can("admin", Permission.EYE_CONSULTATION_RECORD, vjn)).as("view only").isFalse();
 
             // Switch a branch off.
             UUID off = jdbc.sql("select id from iam.role_assignment where user_id = :u and scope_id = :c and status = 'ACTIVE'")
@@ -136,6 +153,84 @@ class VijayaSetupTest extends PostgresTestBase {
             assertOnly("doctor.both", Permission.EYE_CONSULTATION_RECORD, centre("VJN"), centre("NDH"));
             return null;
         });
+    }
+
+    @Test
+    void staffProfilesAndBranchDetailsAreEditableByTheRightPeople() {
+        when(provisioner.create(any(), any(), any(), any(), anyBoolean()))
+                .thenAnswer(inv -> new IdentityProvisioner.ProvisionedIdentity("kc-" + UUID.randomUUID(), "Temporary1234Ab"));
+        code = "vijaya-" + UUID.randomUUID().toString().substring(0, 6);
+        setup.load(code, new ArrayList<>());
+        UUID tenant = directory.tenantIdByCode(code).orElseThrow();
+        TenantContext.callAs(tenant, () -> {
+            Actor admin = actor("admin");
+            Actor doctor = actor("doctor.vjn");
+            Actor reception = actor("reception.vjn");
+
+            // Everybody sees and updates their own contact details, nothing else.
+            WorkforceModels.PersonProfile mine = workforce.myProfile(reception);
+            assertThat(mine.editable()).isFalse();
+            assertThat(mine.employeeNo()).startsWith("E");
+            mine = workforce.updateMyProfile(reception, new WorkforceModels.UpdateMyProfile("98450 00001", " ", "12 Sample Street", "Sample Contact", "98450 00002", mine.version()));
+            assertThat(mine.mobile()).isEqualTo("98450 00001");
+            assertThat(mine.alternatePhone()).isNull();
+            assertThatThrownBy(() -> workforce.profile(reception, doctor.personId())).isInstanceOf(DomainException.class);
+
+            // The branch manager sees the work details of staff, not their home address.
+            WorkforceModels.PersonProfile seen = workforce.profile(actor("manager.vjn"), reception.personId());
+            assertThat(seen.mobile()).isEqualTo("98450 00001");
+            assertThat(seen.privateVisible()).isFalse();
+            assertThat(seen.address()).isNull();
+            assertThatThrownBy(() -> workforce.updateProfile(actor("manager.vjn"), reception.personId(), change(workforce.myProfile(reception), "X", "x@sample.invalid")))
+                    .isInstanceOf(DomainException.class);
+
+            // The administrator completes a doctor's record; the login account gets the new name and email.
+            WorkforceModels.PersonProfile before = workforce.profile(admin, doctor.personId());
+            WorkforceModels.PersonProfile after = workforce.updateProfile(admin, doctor.personId(), change(before, "Kavya", "kavya@" + code + ".invalid"));
+            assertThat(after.givenName()).isEqualTo("Kavya");
+            assertThat(after.registrationNo()).isEqualTo("KMC 00000");
+            verify(provisioner).updateDetails(any(), eq("kavya@" + code + ".invalid"), eq("Kavya"), eq(before.familyName()));
+            assertThatThrownBy(() -> workforce.updateProfile(admin, doctor.personId(), change(before, "Old", "old@sample.invalid")))
+                    .as("somebody else changed it meanwhile").isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> workforce.updateProfile(admin, actor("developer").personId(), change(before, "X", "y@sample.invalid")))
+                    .as("the developer's record").isInstanceOf(DomainException.class);
+
+            // A person the administrator adds can be completed before the first posting.
+            UUID added = workforce.createPerson(admin, new WorkforceModels.CreatePerson("New", "Joiner", "new@" + code + ".invalid"), true).id();
+            assertThat(workforce.profile(admin, added).editable()).isTrue();
+            assertThat(workforce.people(admin)).extracting(WorkforceModels.PersonView::id).contains(added);
+
+            // Branch details: Vijayanagar starts as the main branch; the mark moves, never doubles.
+            UUID vjn = centre("VJN");
+            UUID ndh = centre("NDH");
+            OrgModels.CentreProfile main = org.centreProfile(reception, vjn);
+            assertThat(main.main()).isTrue();
+            assertThat(main.pincode()).isEqualTo("560040");
+            OrgModels.CentreProfile second = org.centreProfile(admin, ndh);
+            assertThat(second.main()).isFalse();
+            assertThatThrownBy(() -> org.updateCentre(reception, vjn, details(main, "x", true))).isInstanceOf(DomainException.class);
+            second = org.updateCentre(admin, ndh, details(second, "Sample Road", true));
+            assertThat(second.addressLine1()).isEqualTo("Sample Road");
+            assertThat(org.centreProfile(admin, vjn).main()).isFalse();
+            return null;
+        });
+        // Running the setup again keeps what was edited.
+        setup.load(code, new ArrayList<>());
+        newRequest();
+        TenantContext.callAs(tenant, () -> {
+            assertThat(org.centreProfile(actor("admin"), centre("NDH")).addressLine1()).isEqualTo("Sample Road");
+            assertThat(org.centreProfile(actor("admin"), centre("NDH")).main()).isTrue();
+            return null;
+        });
+    }
+
+    private static WorkforceModels.UpdatePerson change(WorkforceModels.PersonProfile p, String given, String email) {
+        return new WorkforceModels.UpdatePerson("Dr.", given, p.familyName(), email, "98450 00003", "MBBS, MS", "Cataract", "KMC 00000",
+                "Karnataka Medical Council", null, null, null, null, null, null, p.version());
+    }
+
+    private static OrgModels.UpdateCentre details(OrgModels.CentreProfile p, String address, boolean main) {
+        return new OrgModels.UpdateCentre(p.name(), main, address, null, null, "Bengaluru", "Karnataka", "560056", null, null, null, null, null, null, p.version());
     }
 
     private IamModels.RequestAssignment ask(UUID user, String role, UUID centre) {

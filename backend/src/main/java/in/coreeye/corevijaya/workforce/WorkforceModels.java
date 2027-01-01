@@ -54,6 +54,38 @@ public final class WorkforceModels {
                                @NotBlank @Email @Size(max = 200) String email) {
     }
 
+    /**
+     * The staff record. {@code privateVisible} false means the address, alternate phone and emergency contact
+     * were left out because the reader may see the person but not manage them.
+     */
+    public record PersonProfile(UUID personId, String employeeNo, String title, String givenName, String familyName, String email,
+                                String mobile, String qualification, String specialisation, String registrationNo,
+                                String registrationCouncil, LocalDate registrationValidTo, LocalDate joinedOn,
+                                String alternatePhone, String address, String emergencyContactName, String emergencyContactPhone,
+                                boolean privateVisible, boolean editable, int version) {
+    }
+
+    /** Every field is saved as sent; an empty field is cleared. */
+    public record UpdatePerson(@Size(max = 20) String title, @NotBlank @Size(max = 100) String givenName,
+                               @NotBlank @Size(max = 100) String familyName, @NotBlank @Email @Size(max = 200) String email,
+                               @Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String mobile,
+                               @Size(max = 200) String qualification, @Size(max = 200) String specialisation,
+                               @Size(max = 60) String registrationNo, @Size(max = 120) String registrationCouncil,
+                               LocalDate registrationValidTo, LocalDate joinedOn,
+                               @Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String alternatePhone,
+                               @Size(max = 500) String address, @Size(max = 200) String emergencyContactName,
+                               @Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String emergencyContactPhone,
+                               @NotNull Integer expectedVersion) {
+    }
+
+    /** What a person may change on their own record; name, email and professional details are changed by an administrator. */
+    public record UpdateMyProfile(@Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String mobile,
+                                  @Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String alternatePhone,
+                                  @Size(max = 500) String address, @Size(max = 200) String emergencyContactName,
+                                  @Pattern(regexp = "^$|^[0-9+() /-]{6,40}$", message = "must be a phone number") String emergencyContactPhone,
+                                  @NotNull Integer expectedVersion) {
+    }
+
     public record AddPosting(@NotNull UUID establishmentId,
                              @DecimalMin(value = "0.01") @DecimalMax(value = "1.00") BigDecimal fte,
                              LocalDate validFrom, LocalDate validTo) {

@@ -12,6 +12,9 @@ public interface IdentityProvisioner {
 
     ProvisionedIdentity create(String username, String email, String givenName, String familyName, boolean demo);
 
+    /** Changes the name and email shown on the login account; the login id and password stay. */
+    void updateDetails(String subject, String email, String givenName, String familyName);
+
     void disable(String subject);
 
     void enable(String subject);

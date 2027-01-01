@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import in.coreeye.corevijaya.kernel.CurrentActor;
 import in.coreeye.corevijaya.org.OrgModels.CentreDepartmentView;
+import in.coreeye.corevijaya.org.OrgModels.CentreProfile;
 import in.coreeye.corevijaya.org.OrgModels.CentreView;
 import in.coreeye.corevijaya.org.OrgModels.DepartmentView;
 import in.coreeye.corevijaya.org.OrgModels.LegalEntityView;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -51,6 +53,11 @@ class OrgController {
     @ResponseStatus(HttpStatus.CREATED)
     LegalEntityView createLegalEntity(@Valid @RequestBody OrgModels.CreateLegalEntity body) {
         return org.createLegalEntity(actor.require(), body);
+    }
+
+    @PutMapping("/legal-entities/{legalEntityId}")
+    LegalEntityView updateLegalEntity(@PathVariable UUID legalEntityId, @Valid @RequestBody OrgModels.UpdateLegalEntity body) {
+        return org.updateLegalEntity(actor.require(), legalEntityId, body);
     }
 
     @GetMapping("/hierarchy/levels")
@@ -100,6 +107,16 @@ class OrgController {
     @GetMapping("/centres/{centreId}")
     CentreView centre(@PathVariable UUID centreId) {
         return org.centre(actor.require(), centreId);
+    }
+
+    @GetMapping("/centres/{centreId}/profile")
+    CentreProfile centreProfile(@PathVariable UUID centreId) {
+        return org.centreProfile(actor.require(), centreId);
+    }
+
+    @PutMapping("/centres/{centreId}/profile")
+    CentreProfile updateCentreProfile(@PathVariable UUID centreId, @Valid @RequestBody OrgModels.UpdateCentre body) {
+        return org.updateCentre(actor.require(), centreId, body);
     }
 
     @GetMapping("/centres/{centreId}/departments")

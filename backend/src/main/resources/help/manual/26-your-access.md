@@ -38,3 +38,7 @@ A menu appears when you hold at least one of the permissions it needs. Inside a 
 ## When an action is refused
 
 The message shows a short code and a request id. Every refusal is recorded in the audit trail with the missing permission. If your work needs that action, ask your administrator to assign a role that includes it. Two administrators handle every access change: one requests, a different one approves.
+
+## My profile
+
+Open the account menu at the top right and choose **My profile** to see your details, where you work and your access. You can change your own mobile, address and emergency contact. Ask an administrator to change your name, email or professional details.

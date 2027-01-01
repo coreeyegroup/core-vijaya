@@ -14,6 +14,7 @@ import { Organisation } from './pages/Organisation';
 import { Overview } from './pages/Overview';
 import { People } from './pages/People';
 import { PersonDetail } from './pages/PersonDetail';
+import { MyProfile } from './pages/profile';
 import { Positions } from './pages/Positions';
 import { RoleDetail } from './pages/RoleDetail';
 import { Roles } from './pages/Roles';
@@ -70,6 +71,7 @@ const router = createBrowserRouter(
         { path: 'organisation', element: <Organisation /> },
         { path: 'departments', element: <Departments /> },
         { path: 'positions', element: <Positions /> },
+        { path: 'profile', element: <MyProfile /> },
         { path: 'people', element: <People /> },
         { path: 'people/:personId', element: <PersonDetail /> },
         { path: 'users', element: <Users /> },

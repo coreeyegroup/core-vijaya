@@ -11,6 +11,7 @@ import { FormDialog } from '../components/FormDialog';
 import { PageHeader } from '../components/PageHeader';
 import { ProblemAlert } from '../components/ProblemAlert';
 import { StatusChip } from '../components/StatusChip';
+import { PersonProfileSection } from './profile';
 import { ScopeFields, type ScopeValue } from './scope';
 
 export function UserDetail() {
@@ -49,6 +50,7 @@ export function UserDetail() {
       />
       <Tabs value={tab} onChange={(_, v: string) => setTab(v)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Tab value="assignments" label="Assignments" />
+        {session.hasAnywhere('workforce.read') && <Tab value="profile" label="Profile" />}
         <Tab value="effective" label="Effective access" />
         <Tab value="explain" label="Explain a decision" />
       </Tabs>
@@ -73,6 +75,7 @@ export function UserDetail() {
           ]}
         />
       )}
+      {tab === 'profile' && user?.personId && <PersonProfileSection personId={user.personId} />}
       {tab === 'effective' && access.data && <Effective access={access.data} />}
       {tab === 'explain' && <Explain userId={userId} />}
       {dialog === 'request' && user && <RequestAccess user={user} onClose={() => setDialog(undefined)} />}

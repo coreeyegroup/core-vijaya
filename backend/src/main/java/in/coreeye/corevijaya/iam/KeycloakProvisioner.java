@@ -62,6 +62,20 @@ class KeycloakProvisioner implements IdentityProvisioner {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
+    public void updateDetails(String subject, String email, String givenName, String familyName) {
+        Map<String, Object> current = http.get().uri(admin("/users/" + subject)).headers(h -> h.setBearerAuth(token()))
+                .retrieve().body(Map.class);
+        Map<String, Object> user = new java.util.HashMap<>(current == null ? Map.of() : current);
+        user.put("email", email);
+        user.put("emailVerified", true);
+        user.put("firstName", givenName);
+        user.put("lastName", familyName);
+        http.put().uri(admin("/users/" + subject)).headers(h -> h.setBearerAuth(token()))
+                .contentType(MediaType.APPLICATION_JSON).body(user).retrieve().toBodilessEntity();
+    }
+
+    @Override
     public void disable(String subject) {
         http.put().uri(admin("/users/" + subject)).headers(h -> h.setBearerAuth(token()))
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of("enabled", false)).retrieve().toBodilessEntity();
