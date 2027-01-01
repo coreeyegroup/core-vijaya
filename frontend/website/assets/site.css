@@ -339,135 +339,66 @@ ul { margin: 0; }
   .section { padding: 24px 0; }
 }
 
-/* ===== Brand and system (January 2027) =====
-   Colours come from the clinic's logo: its dark blue for headings and the header, its blue for actions, and its
-   magenta-to-orange sweep as a thin accent. One column, one type scale and one spacing scale on every page. */
+/* ===== One design across the site =====
+   The inner pages take the landing page's colours, typefaces and shapes (navy, ivory and gold; Inter and Fraunces; rounded cards, pill buttons). */
+@font-face { font-family: "Inter Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Fraunces Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Fraunces Variable"; font-style: italic; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-latin-wght-italic.woff2") format("woff2-variations"); }
 :root {
-  --navy-950: #0a1236; --navy-900: #131d4f; --navy-800: #1c2a63; --navy-700: #2a3a80;
-  --blue: #0070b5; --blue-dark: #005a94; --cyan: #3aa0d8; --cyan-soft: #c3e1f4; --gold: #c0478e;
-  --ink: #121a33; --slate: #4b5878; --mist: #eaf0f8; --mist-2: #f5f8fc; --line: #dbe3ee; --white: #ffffff;
-  --accent: linear-gradient(90deg, #c0478e, #f08a2a);
-  --radius: 12px;
+  --navy-950: #050b18; --navy-900: #0a162c; --navy-800: #0f1d3a; --navy-700: #1b2c52;
+  --blue: #0f1d3a; --blue-dark: #050b18; --cyan: #c9a24f; --cyan-soft: #f0cd83; --gold: #b98a2e;
+  --ink: #0f1d3a; --slate: #46526e; --mist: #f1e9d8; --mist-2: #f8f3e7; --line: #e3dac6; --white: #fffdf8;
+  --sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --radius: 16px;
 }
-h1 { font-size: clamp(2.25rem, 4.2vw, 3.5rem); }
-h2 { font-size: clamp(1.75rem, 2.7vw, 2.5rem); }
-.section { padding: 96px 0; }
-.rule { background: var(--accent); }
-.button { border-radius: 8px; }
-:focus-visible { outline-color: var(--blue); }
+body { background: #fdfaf3; }
+h1, h2, h3, h4 { font-weight: 620; letter-spacing: -.03em; }
+h3, h4 { letter-spacing: -.02em; }
+.page-head h1 { font-family: var(--display); font-weight: 420; letter-spacing: -.02em; }
+a { text-decoration-color: var(--cyan); }
+:focus-visible { outline-color: var(--gold); }
+.button { border-radius: 999px; font-weight: 600; }
+.button.light { background: #f0cd83; border-color: #f0cd83; color: #0a162c; }
+.button.light:hover { background: #f6dba0; border-color: #f6dba0; color: #0a162c; }
+.button.outline { border-color: rgba(15, 29, 58, .4); }
+.site-header { background: rgba(253, 250, 243, .96); border-bottom-color: rgba(15, 29, 58, .1); }
+.site-header .wrap { min-height: 72px; }
+.brand svg, .brand .tag { display: none; }
+.brand .name { font: 620 1.02rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.nav a { font-weight: 500; font-size: .95rem; }
+.nav a:hover { color: var(--navy-800); }
+.nav a[aria-current="page"] { color: var(--navy-800); border-bottom-color: var(--cyan); }
+.nav .button { min-height: 42px; border-bottom: 1.5px solid var(--blue); font-weight: 600; }
+.page-head { background: linear-gradient(160deg, #0f1d3a, #050b18); color: #ccd5ea; }
+.page-head::after { opacity: .22; }
+.toc a { border-color: rgba(240, 205, 131, .4); }
+.band { background: linear-gradient(120deg, #0f1d3a 0%, #0a162c 55%, #050b18 100%); color: #ccd5ea; }
+.band::after { opacity: .16; }
+.site-footer { color: #b9c3d9; }
+.site-footer .fbrand { font: 620 1rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.site-footer .fbrand svg { display: none; }
+.doctor, .insurers li { border-radius: var(--radius); }
+.speciality .icon, .topic .icon { background: #f3e7c9; color: #0f1d3a; }
+.site-footer a { color: #e6dcc6; }
 
-/* Header: the clinic's logo mark beside its name */
-.brand .logo { width: 52px; height: 52px; flex: none; }
+/* Logo, pictures and long-text pages */
+.brand .logo { width: 44px; height: 44px; flex: none; }
 .site-footer .fbrand { display: flex; align-items: center; gap: 12px; }
-.site-footer .fbrand .logo { width: 44px; height: 44px; background: #fff; border-radius: 10px; padding: 3px; }
-.site-footer .legal a { color: inherit; }
-.utility .urgent-line { color: #ffd9c2; font-weight: 600; }
-
-/* First screen: photograph on the right, words on the left. #fx-stage is reserved for a visual effect later. */
-.hero.photo { background: #070b1c; min-height: 640px; display: grid; align-items: center; }
-.hero.photo .stage { position: absolute; inset: 0 0 0 34%; }
-.hero.photo .stage img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; }
-.hero.photo .stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #070b1c 0%, rgba(7, 11, 28, .72) 22%, rgba(7, 11, 28, 0) 52%), linear-gradient(0deg, rgba(7, 11, 28, .75) 0%, rgba(7, 11, 28, 0) 30%); }
-.hero.photo .wrap { grid-template-columns: minmax(0, 600px); padding-top: 96px; padding-bottom: 150px; }
-.hero.photo h1 { max-width: 17ch; }
-
-/* Four tasks under the first screen */
-.tasks { position: relative; z-index: 2; margin-top: -72px; }
-.tasks ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.tasks a { display: grid; grid-template-columns: 44px 1fr; gap: 4px 16px; align-items: center; height: 100%; padding: 22px 24px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); color: var(--navy-900); text-decoration: none; transition: border-color .2s, transform .2s; }
-.tasks a:hover { border-color: var(--blue); transform: translateY(-2px); }
-.tasks svg { grid-row: span 2; width: 44px; height: 44px; padding: 10px; border-radius: 10px; background: var(--mist); color: var(--blue); }
-.tasks strong { font: 600 1.12rem/1.25 var(--serif); }
-.tasks span { color: var(--slate); font-size: .9rem; line-height: 1.4; }
-.trust.flat { margin-top: 40px; }
-
-/* Pictures */
-.gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.gallery li:first-child { grid-column: span 2; grid-row: span 2; }
-.gallery figure { position: relative; margin: 0; height: 100%; border-radius: var(--radius); overflow: hidden; background: var(--navy-900); }
-.gallery img { width: 100%; height: 100%; min-height: 190px; object-fit: cover; }
-.gallery figcaption { position: absolute; inset: auto 0 0 0; padding: 30px 16px 12px; color: #fff; font-size: .9rem; font-weight: 600; background: linear-gradient(0deg, rgba(10, 18, 54, .82), rgba(10, 18, 54, 0)); }
+.site-footer .fbrand .logo { width: 40px; height: 40px; background: #fffdf8; border-radius: 10px; padding: 3px; }
 .photo { margin: 0; display: grid; gap: 16px; align-content: start; }
 .photo img { width: 100%; height: auto; border-radius: var(--radius); }
 .photo .logo-full { background: #fff; border: 1px solid var(--line); padding: 18px 22px; }
-
-/* Branches */
-.branches { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.branch { padding: 32px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
-.branch .label { color: var(--blue); font-weight: 600; font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; }
-.branch h3 { margin: 6px 0 12px; font-size: 1.6rem; }
-.branch address { font-style: normal; color: var(--slate); }
-.branch .contact-actions { margin-top: 22px; }
-
-/* Page headers carry a photograph of the hospital */
-.page-head[class*="ph-"] { background-size: cover; background-position: center; }
-.page-head[class*="ph-"]::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 18, 54, .96) 0%, rgba(10, 18, 54, .86) 45%, rgba(10, 18, 54, .55) 100%); }
-.page-head[class*="ph-"]::after { display: none; }
-.ph-theatre { background-image: url("../images/hospital/operation-theatre.webp"); }
-.ph-team { background-image: url("../images/hospital/surgery-team.webp"); }
-.ph-reception { background-image: url("../images/hospital/reception.webp"); }
-.ph-diagnostics { background-image: url("../images/hospital/diagnostics.webp"); }
-.ph-opticals { background-image: url("../images/hospital/neha-opticals.webp"); }
-.ph-exam { background-image: url("../images/hospital/examination-room.webp"); }
-
-/* Section menu that stays on screen (specialities) */
-.subnav { position: sticky; top: 84px; z-index: 15; background: rgba(255, 255, 255, .97); border-bottom: 1px solid var(--line); }
-.subnav .wrap { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; scrollbar-width: thin; }
-.subnav a { flex: none; padding: 9px 14px; border-radius: 999px; color: var(--navy-800); font-size: .9rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.subnav a:hover { background: var(--mist); }
-.topic { scroll-margin-top: 150px; }
-
-/* Doctor filter */
-.filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
-.filter button { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); color: var(--navy-800); font: 600 .95rem/1 var(--sans); cursor: pointer; }
-.filter button[aria-pressed="true"] { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
-.doctor .portrait { aspect-ratio: 4 / 3; }
-.doctor .portrait img { object-position: 50% 18%; }
-
-/* Long-text pages and stacked steps */
 .prose { max-width: 820px; }
 .prose h2 { margin-top: 44px; font-size: 1.5rem; }
 .prose h2:first-child { margin-top: 0; }
 .prose p, .prose ul { margin: 14px 0 0; color: var(--slate); }
 .prose li + li { margin-top: 6px; }
 .steps li span { display: block; color: var(--slate); font-weight: 400; }
+.site-footer .legal a { color: inherit; }
 .steps.stack { grid-template-columns: 1fr; gap: 22px; margin-top: 28px; }
 .steps.stack::before { display: none; }
 .steps.stack li { display: grid; grid-template-columns: 56px 1fr; column-gap: 18px; align-items: start; }
 .steps.stack li::before { margin-bottom: 0; grid-row: span 2; }
 .steps.stack li strong, .steps.stack li span { grid-column: 2; }
-
-/* Book and Call, always within reach on a phone */
-.mobile-bar { display: none; }
-
-@media (max-width: 1100px) {
-  .tasks ul { grid-template-columns: repeat(2, 1fr); }
-  .gallery { grid-template-columns: repeat(2, 1fr); }
-  .hero.photo .stage { inset: 0 0 0 20%; }
-}
-@media (max-width: 860px) {
-  .section { padding: 64px 0; }
-  .brand .logo { width: 42px; height: 42px; }
-  .brand .tag { display: none; }
-  .hero.photo { display: block; min-height: 0; }
-  .hero.photo .stage { position: relative; inset: auto; height: 300px; }
-  .hero.photo .stage::after { background: linear-gradient(0deg, #070b1c 0%, rgba(7, 11, 28, 0) 45%); }
-  .hero.photo .stage img { object-position: 62% 30%; }
-  .hero.photo .wrap { padding-top: 12px; padding-bottom: 110px; }
-  .tasks { margin-top: -64px; }
-  .tasks ul { gap: 10px; }
-  .tasks a { grid-template-columns: 1fr; padding: 16px; }
-  .tasks svg { grid-row: auto; width: 38px; height: 38px; padding: 8px; }
-  .branches { grid-template-columns: 1fr; }
-  .branch { padding: 24px; }
-  .gallery img { min-height: 130px; }
-  .subnav { top: 70px; }
-  .two-col { grid-template-columns: 1fr; gap: 40px; }
-  body { padding-bottom: 76px; }
-  .mobile-bar { position: fixed; inset: auto 0 0 0; z-index: 30; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(10, 18, 54, .97); }
-  .mobile-bar .button { min-height: 48px; padding: 0 10px; }
-  .site-footer li a, .site-footer .legal a, .crumbs a { display: inline-block; padding: 9px 0; }
-  .utility .wrap { min-height: 46px; }
-  .utility a { display: inline-block; padding: 12px 0; }
-  .speciality > a, .section-head .more { display: inline-flex; align-items: center; min-height: 44px; }
-}
