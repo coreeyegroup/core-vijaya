@@ -8,10 +8,16 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import in.coreeye.corevijaya.billing.AccountsService;
+import in.coreeye.corevijaya.billing.BillingModels;
+import in.coreeye.corevijaya.billing.BillingService;
+import in.coreeye.corevijaya.billing.CreditNoteService;
 import in.coreeye.corevijaya.eyecare.EyeModels;
 import in.coreeye.corevijaya.eyecare.SurgeryService;
 import in.coreeye.corevijaya.eyecare.VisitService;
@@ -20,6 +26,7 @@ import in.coreeye.corevijaya.iam.IamModels;
 import in.coreeye.corevijaya.iam.IdentityProvisioner;
 import in.coreeye.corevijaya.iam.StaffAccessModels;
 import in.coreeye.corevijaya.iam.StaffAccessService;
+import in.coreeye.corevijaya.iam.UserService;
 import in.coreeye.corevijaya.kernel.AccessControl;
 import in.coreeye.corevijaya.kernel.Actor;
 import in.coreeye.corevijaya.kernel.DomainException;
@@ -29,6 +36,8 @@ import in.coreeye.corevijaya.kernel.TenantContext;
 import in.coreeye.corevijaya.org.OrgDirectory;
 import in.coreeye.corevijaya.org.OrgModels;
 import in.coreeye.corevijaya.org.OrgService;
+import in.coreeye.corevijaya.patient.PatientModels;
+import in.coreeye.corevijaya.patient.PatientService;
 import in.coreeye.corevijaya.support.PostgresTestBase;
 import in.coreeye.corevijaya.workforce.WorkforceModels;
 import in.coreeye.corevijaya.workforce.WorkforceService;
@@ -53,6 +62,11 @@ class VijayaSetupTest extends PostgresTestBase {
     @Autowired StaffAccessService staffAccess;
     @Autowired SurgeryService surgeries;
     @Autowired VijayaDay day;
+    @Autowired BillingService billing;
+    @Autowired CreditNoteService creditNotes;
+    @Autowired AccountsService accounts;
+    @Autowired PatientService patients;
+    @Autowired UserService users;
     @Autowired VisitService visits;
     @MockitoBean IdentityProvisioner provisioner;
 
@@ -391,7 +405,7 @@ class VijayaSetupTest extends PostgresTestBase {
             OrgModels.CentreProfile p = org.centreProfile(desk, vjn);
             org.updateCentre(actor("admin"), vjn, new OrgModels.UpdateCentre(p.name(), p.main(), p.addressLine1(), p.addressLine2(), p.landmark(), p.city(),
                     p.state(), p.pincode(), p.phone(), p.mobile(), p.email(), p.timings(), p.gstin(), p.registrationNo(), "BEFORE_CONSULTATION",
-                    "Emergency: sample", true, p.version()));
+                    "Emergency: sample", true, 20, p.version()));
             assertThat(visits.visits(desk, vjn, null, "CONSULTATION").get(0).paymentDue()).isTrue();
             assertThat(visits.visits(desk, vjn, null, "CHECKOUT").get(0).paymentDue()).as("after the doctor it is an ordinary checkout").isFalse();
             assertThat(visits.visits(actor("reception.ndh"), ndh, null, "CONSULTATION")).noneMatch(EyeModels.VisitView::paymentDue);
@@ -400,6 +414,232 @@ class VijayaSetupTest extends PostgresTestBase {
             assertThat(atDesk.diagnosis()).isNull();
             assertThat(atDesk.medications()).isNotBlank();
             assertThatThrownBy(() -> visits.patientCopy(actor("accounts.vjn"), onlyVjn.id())).isInstanceOf(DomainException.class);
+            return null;
+        });
+    }
+
+    private UUID freshClinic() {
+        when(provisioner.create(any(), any(), any(), any(), anyBoolean()))
+                .thenAnswer(inv -> new IdentityProvisioner.ProvisionedIdentity("kc-" + UUID.randomUUID(), "Temporary1234Ab"));
+        code = "vijaya-" + UUID.randomUUID().toString().substring(0, 6);
+        setup.load(code, new ArrayList<>());
+        day.load(code);
+        newRequest();
+        return directory.tenantIdByCode(code).orElseThrow();
+    }
+
+    @Test
+    void refundsNeedTwoPeopleAndStayInTheAccounts() {
+        TenantContext.callAs(freshClinic(), () -> {
+            UUID vjn = centre("VJN");
+            Actor desk = actor("reception.vjn");
+            Actor manager = actor("manager.vjn");
+            UUID visit = visits.visits(desk, vjn, null, "COMPLETED").get(0).id();
+            BillingModels.BillDetail bill = billing.bill(desk, billing.billsForVisit(visit).get(0).id());
+            BigDecimal paid = bill.bill().netAmount();
+            assertThat(bill.bill().billNo()).matches("VJN/\\d\\d-\\d\\d/\\d{6}").hasSizeLessThanOrEqualTo(16);
+            assertThat(bill.documentTitle()).as("no GSTIN yet").isEqualTo("Bill");
+            assertThat(bill.lines()).allMatch(l -> "9993".equals(l.hsnSac()));
+            assertThat(bill.creditNotes()).isEmpty();
+            BigDecimal drawer = accounts.preview(actor("admin"), vjn, null).systemCash();
+
+            // Asked by reception, not decided by reception; nothing moves before the decision.
+            assertThatThrownBy(() -> creditNotes.refund(desk, bill.bill().id(), new BillingModels.GiveRefund("CASH", BigDecimal.ONE, null, bill.bill().version())))
+                    .isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> creditNotes.request(desk, bill.bill().id(), new BillingModels.RequestCreditNote(paid.add(BigDecimal.ONE), "Too much", bill.bill().version())))
+                    .isInstanceOf(DomainException.class);
+            BillingModels.BillDetail asked = creditNotes.request(desk, bill.bill().id(), new BillingModels.RequestCreditNote(new BigDecimal("200"), "Test not done", bill.bill().version()));
+            UUID note = asked.creditNotes().get(0).id();
+            assertThat(asked.bill().netAmount()).isEqualByComparingTo(paid);
+            assertThatThrownBy(() -> creditNotes.request(desk, bill.bill().id(), new BillingModels.RequestCreditNote(BigDecimal.TEN, "Again", asked.bill().version())))
+                    .isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> creditNotes.decide(desk, note, new BillingModels.DecideCreditNote(true, null))).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> creditNotes.decide(actor("manager.ndh"), note, new BillingModels.DecideCreditNote(true, null))).isInstanceOf(DomainException.class);
+            BillingModels.CreditNoteView approved = creditNotes.decide(manager, note, new BillingModels.DecideCreditNote(true, "OK"));
+            assertThat(approved.creditNoteNo()).matches("VJN/C\\d\\d-\\d\\d/\\d{5}").hasSizeLessThanOrEqualTo(16);
+
+            // The bill keeps what was issued; 200 is to be returned, no more.
+            BillingModels.BillDetail owed = billing.bill(desk, bill.bill().id());
+            assertThat(owed.bill().balance()).isEqualByComparingTo("-200");
+            assertThat(owed.taxes()).singleElement().satisfies(t -> assertThat(t.total()).isEqualByComparingTo(paid));
+            assertThatThrownBy(() -> creditNotes.refund(desk, bill.bill().id(), new BillingModels.GiveRefund("CASH", new BigDecimal("201"), null, owed.bill().version())))
+                    .isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> creditNotes.refund(desk, bill.bill().id(), new BillingModels.GiveRefund("UPI", new BigDecimal("200"), null, owed.bill().version())))
+                    .as("reference missing").isInstanceOf(DomainException.class);
+            BillingModels.BillDetail done = creditNotes.refund(desk, bill.bill().id(), new BillingModels.GiveRefund("CASH", new BigDecimal("200"), null, owed.bill().version()));
+            assertThat(done.bill().balance()).isEqualByComparingTo("0");
+            assertThat(done.bill().status()).isEqualTo("PAID");
+            assertThat(done.payments()).anyMatch(p -> p.refund() && p.amount().compareTo(new BigDecimal("-200")) == 0);
+            assertThat(accounts.preview(actor("admin"), vjn, null).systemCash()).as("the cash drawer").isEqualByComparingTo(drawer.subtract(new BigDecimal("200")));
+
+            // An advance: the open bill is lowered to nothing and the advance goes back.
+            UUID counselled = visits.visits(desk, vjn, null, "COUNSELLING").get(0).id();
+            EyeModels.VisitView cv = visits.chart(desk, counselled).visit();
+            var item = billing.tariff(desk, vjn, false).stream().filter(t -> t.code().equals("CONSULT_NEW")).findFirst().orElseThrow();
+            BillingModels.BillView open = billing.createBill(desk, vjn, new BillingModels.CreateBill(cv.patientId(), counselled, null,
+                    List.of(new BillingModels.LineInput(item.id(), 2)))).bill();
+            open = billing.collect(desk, open.id(), new BillingModels.CollectPayment("CASH", new BigDecimal("100"), null, open.version())).bill();
+            UUID second = creditNotes.request(desk, open.id(), new BillingModels.RequestCreditNote(open.netAmount(), "Cancelled", open.version())).creditNotes().get(0).id();
+            creditNotes.decide(manager, second, new BillingModels.DecideCreditNote(true, null));
+            open = billing.bill(desk, open.id()).bill();
+            assertThat(open.status()).isEqualTo("PAID");
+            assertThat(open.balance()).isEqualByComparingTo("-100");
+
+            // Two branches side by side for the administrator, one for the branch manager; the GST summary agrees with the papers.
+            BillingModels.BranchReport both = accounts.branches(actor("admin"), null, null);
+            assertThat(both.branches()).hasSize(2);
+            BillingModels.BranchMoney row = both.branches().stream().filter(b -> b.centreId().equals(vjn)).findFirst().orElseThrow();
+            assertThat(row.refunded()).isEqualByComparingTo("200");
+            assertThat(row.credits()).isEqualByComparingTo(new BigDecimal("200").add(item.price().multiply(BigDecimal.TWO)));
+            BigDecimal gst = both.gst().stream().filter(g -> g.centreId().equals(vjn)).map(BillingModels.GstRow::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+            assertThat(gst).isEqualByComparingTo(row.billed().subtract(row.discounts()).subtract(row.credits()));
+            assertThat(accounts.branches(manager, null, null).branches()).hasSize(1);
+            assertThatThrownBy(() -> accounts.branches(desk, null, null)).isInstanceOf(DomainException.class);
+            assertThat(visits.branchActivity(actor("admin"), null, null)).hasSize(2).allMatch(a -> a.visits() >= 5);
+            return null;
+        });
+    }
+
+    @Test
+    void gstPapersShowTaxInsideTheDiscountedPrice() {
+        TenantContext.callAs(freshClinic(), () -> {
+            UUID vjn = centre("VJN");
+            Actor admin = actor("admin");
+            Actor desk = actor("reception.vjn");
+            OrgModels.CentreProfile p = org.centreProfile(admin, vjn);
+            org.updateCentre(admin, vjn, new OrgModels.UpdateCentre(p.name(), p.main(), p.addressLine1(), p.addressLine2(), p.landmark(), p.city(), p.state(),
+                    p.pincode(), p.phone(), p.mobile(), p.email(), p.timings(), "29ABCDE1234F1Z5", p.registrationNo(), p.paymentTiming(), p.printNote(),
+                    p.deskPrints(), p.idleMinutes(), p.version()));
+            UUID taxed = billing.createTariffItem(admin, vjn, new BillingModels.CreateTariffItem("TEST_TAXED", "Taxed sample", "OTHER", new BigDecimal("1000"),
+                    new BigDecimal("5"), "9004")).id();
+            UUID exempt = billing.tariff(desk, vjn, false).stream().filter(t -> t.code().equals("CONSULT_NEW")).findFirst().orElseThrow().id();
+            UUID patient = visits.visits(desk, vjn, null, "CONSULTATION").get(0).patientId();
+            BillingModels.BillView b = billing.createBill(desk, vjn, new BillingModels.CreateBill(patient, null, null, List.of(new BillingModels.LineInput(taxed, 1)))).bill();
+            b = billing.requestDiscount(desk, b.id(), new BillingModels.RequestDiscount(new BigDecimal("105"), "Sample", b.version())).bill();
+            BillingModels.BillDetail d = billing.decideDiscount(actor("manager.vjn"), b.id(), new BillingModels.ApprovalDecision(true, null, b.version()));
+            assertThat(d.documentTitle()).isEqualTo("Tax invoice");
+            assertThat(d.taxes()).singleElement().satisfies(t -> {
+                assertThat(t.taxable()).isEqualByComparingTo("900");
+                assertThat(t.cgst()).isEqualByComparingTo("22.50");
+                assertThat(t.sgst()).isEqualByComparingTo("22.50");
+                assertThat(t.total()).isEqualByComparingTo("945");
+            });
+            d = billing.createBill(desk, vjn, new BillingModels.CreateBill(patient, null, null, List.of(new BillingModels.LineInput(taxed, 1), new BillingModels.LineInput(exempt, 1))));
+            assertThat(d.documentTitle()).isEqualTo("Invoice-cum-bill of supply");
+            assertThat(d.taxes()).hasSize(2);
+            assertThat(billing.createBill(desk, vjn, new BillingModels.CreateBill(patient, null, null, List.of(new BillingModels.LineInput(exempt, 1)))).documentTitle())
+                    .isEqualTo("Bill of supply");
+            return null;
+        });
+    }
+
+    @Test
+    void completedNotesAreCorrectedWithoutLosingTheOldOnes() {
+        TenantContext.callAs(freshClinic(), () -> {
+            UUID vjn = centre("VJN");
+            Actor desk = actor("reception.vjn");
+            Actor doctor = actor("doctor.vjn");
+            UUID visit = visits.visits(desk, vjn, null, "COMPLETED").get(0).id();
+            EyeModels.ConsultationView was = visits.chart(doctor, visit).consultation();
+            assertThatThrownBy(() -> visits.correctConsultation(actor("optometrist.vjn"), visit, new EyeModels.CorrectConsultation("x", corrected(was, "Timolol", false)))).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> visits.correctConsultation(actor("doctor.ndh"), visit, new EyeModels.CorrectConsultation("x", corrected(was, "Timolol", false)))).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> visits.correctConsultation(doctor, visit, new EyeModels.CorrectConsultation("Same", corrected(was, was.medications(), false)))).isInstanceOf(DomainException.class);
+
+            EyeModels.VisitChart now = visits.correctConsultation(actor("doctor.both"), visit, new EyeModels.CorrectConsultation("Wrong medicine", corrected(was, "Sample drops", false)));
+            assertThat(now.consultation().medications()).isEqualTo("Sample drops");
+            assertThat(now.consultation().consultantPersonId()).as("the doctor who saw the patient stays").isEqualTo(was.consultantPersonId());
+            assertThat(now.corrections()).singleElement().satisfies(c -> {
+                assertThat(c.reason()).isEqualTo("Wrong medicine");
+                assertThat(c.changes()).singleElement().satisfies(f -> {
+                    assertThat(f.field()).isEqualTo("medications");
+                    assertThat(f.before()).isEqualTo(was.medications());
+                });
+            });
+            assertThat(visits.patientCopy(doctor, visit).correctedAt()).isNotNull();
+            assertThat(visits.chart(desk, visit).corrections()).as("reception sees no clinical corrections").isEmpty();
+
+            // Surgery forgotten: added by a correction. Once the surgery exists, procedure and eye are not changed here.
+            EyeModels.VisitView atCheckout = visits.visits(desk, vjn, null, "CHECKOUT").get(0);
+            EyeModels.ConsultationView c2 = visits.chart(doctor, atCheckout.id()).consultation();
+            EyeModels.VisitChart added = visits.correctConsultation(doctor, atCheckout.id(), new EyeModels.CorrectConsultation("Surgery advice was missing", corrected(c2, c2.medications(), true)));
+            assertThat(added.visit().stage()).isEqualTo("COUNSELLING");
+            assertThat(added.surgery().eye()).isEqualTo("RE");
+            assertThatThrownBy(() -> visits.correctConsultation(doctor, atCheckout.id(), new EyeModels.CorrectConsultation("No surgery", corrected(added.consultation(), c2.medications(), false))))
+                    .isInstanceOf(DomainException.class);
+
+            // Lens power corrected by the optometrist.
+            EyeModels.OptometryView o = visits.chart(doctor, visit).optometry();
+            EyeModels.VisitChart lens = visits.correctOptometry(actor("optometrist.vjn"), visit, new EyeModels.CorrectOptometry("Sign was wrong", new EyeModels.SaveOptometry(
+                    o.ucvaRe(), o.ucvaLe(), o.pgvaRe(), o.pgvaLe(), o.nearRe(), o.nearLe(), new BigDecimal("1.25"), o.cylRe(), o.axisRe(), o.addRe(), o.bcvaRe(), o.sphLe(), o.cylLe(),
+                    o.axisLe(), o.addLe(), o.bcvaLe(), o.iopRe(), o.iopLe(), o.iopMethod(), o.colourVision(), o.notes(), false, o.version())));
+            assertThat(lens.optometry().sphRe()).isEqualByComparingTo("1.25");
+            assertThat(lens.corrections()).hasSize(2);
+
+            // A day without internet, typed in the next morning: real date, and still in today's queue until it is done.
+            UUID patient = visits.visits(desk, vjn, null, "COMPLETED").get(0).patientId();
+            LocalDate yesterday = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).minusDays(1);
+            EyeModels.VisitView late = visits.startWalkIn(desk, vjn, new EyeModels.StartVisit(patient, "REVIEW", "From paper", null, yesterday));
+            assertThat(late.visitDate()).isEqualTo(yesterday);
+            assertThat(late.tokenNo()).isEqualTo(1);
+            assertThat(visits.visits(desk, vjn, null, "OPTOMETRY")).extracting(EyeModels.VisitView::id).contains(late.id());
+            assertThatThrownBy(() -> visits.startWalkIn(desk, vjn, new EyeModels.StartVisit(patient, "REVIEW", null, null, yesterday.minusDays(30)))).isInstanceOf(DomainException.class);
+            return null;
+        });
+    }
+
+    private static EyeModels.SaveConsultation corrected(EyeModels.ConsultationView c, String medicines, boolean surgery) {
+        return new EyeModels.SaveConsultation(c.history(), c.anteriorSegmentRe(), c.anteriorSegmentLe(), c.posteriorSegmentRe(), c.posteriorSegmentLe(), c.diagnosis(),
+                c.diagnosisCode(), c.diagnosisEye(), medicines, c.glassesPrescribed(), c.advice(), c.followUpDays(), surgery, surgery ? "Sample procedure" : null,
+                surgery ? "RE" : null, surgery ? "ROUTINE" : null, false, c.version());
+    }
+
+    @Test
+    void duplicatePatientsConsentAndLoginResets() {
+        UUID tenant = freshClinic();
+        when(provisioner.resetPassword(any())).thenReturn("Again1234Password");
+        TenantContext.callAs(tenant, () -> {
+            UUID vjn = centre("VJN");
+            Actor desk = actor("reception.vjn");
+            Actor manager = actor("manager.vjn");
+            // "Savitha Example" was registered once at each branch.
+            List<PatientModels.PatientView> two = patients.search(desk, "Savitha", 10);
+            assertThat(two).hasSize(2);
+            PatientModels.PatientView keep = two.get(0);
+            PatientModels.PatientView gone = two.get(1);
+            assertThat(patients.duplicatesOf(manager, keep.id())).extracting(PatientModels.PatientView::id).contains(gone.id());
+            patients.recordConsent(desk, gone.id(), new PatientModels.RecordConsent("CARE_AND_RECORDS", true, "SIGNED_PAPER", null));
+            var merge = new PatientModels.MergePatient(gone.id(), "Registered at both branches", false, keep.version(), gone.version());
+            assertThatThrownBy(() -> patients.merge(desk, keep.id(), merge)).isInstanceOf(DomainException.class);
+            long visitsBefore = count("select count(*) from eyecare.visit");
+            assertThat(patients.merge(manager, keep.id(), merge).id()).isEqualTo(keep.id());
+            assertThat(count("select count(*) from eyecare.visit")).isEqualTo(visitsBefore);
+            for (String t : List.of("eyecare.visit", "eyecare.appointment", "eyecare.surgery_case", "billing.bill", "patient.consent")) {
+                assertThat(count("select count(*) from " + t + " where patient_id = '" + gone.id() + "'")).as(t).isZero();
+            }
+            assertThat(visits.history(actor("doctor.both"), keep.id()).visits()).hasSize(2);
+            assertThat(patients.consents(desk, keep.id())).hasSize(1);
+            assertThat(patients.search(desk, "Savitha", 10)).hasSize(1);
+            assertThat(patients.search(desk, gone.uhid(), 10)).as("the old number finds the record that stayed").extracting(PatientModels.PatientView::id).containsExactly(keep.id());
+            assertThat(patients.view(desk, gone.id()).mergedIntoUhid()).isEqualTo(keep.uhid());
+            assertThatThrownBy(() -> visits.startWalkIn(desk, vjn, new EyeModels.StartVisit(gone.id(), "NEW", null, null, null))).isInstanceOf(DomainException.class);
+            // Every table that points at a patient is moved by somebody.
+            assertThat(jdbc.sql("""
+                    select table_schema || '.' || table_name from information_schema.columns where column_name = 'patient_id' order by 1""").query(String.class).list())
+                    .containsExactlyInAnyOrder("billing.bill", "diagnostics.diagnostic_order", "eyecare.appointment", "eyecare.surgery_case", "eyecare.visit",
+                            "optical.spectacle_order", "patient.consent", "pharmacy.prescription", "pharmacy.sale");
+
+            // Resets follow the access levels.
+            StaffAccessModels.ResetLogin both = new StaffAccessModels.ResetLogin(true, true, "Lost phone");
+            assertThat(staffAccess.resetLogin(manager, desk.userId(), both).temporaryPassword()).isEqualTo("Again1234Password");
+            verify(provisioner).removeAuthenticator(any(), eq(true));
+            assertThat(staffAccess.resetLogin(actor("admin"), manager.userId(), new StaffAccessModels.ResetLogin(false, true, "New phone")).temporaryPassword()).isNull();
+            assertThatThrownBy(() -> staffAccess.resetLogin(manager, actor("doctor.vjn").userId(), both)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> staffAccess.resetLogin(manager, actor("admin").userId(), both)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> staffAccess.resetLogin(actor("admin"), actor("developer").userId(), both)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> staffAccess.resetLogin(desk, manager.userId(), both)).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> staffAccess.resetLogin(manager, desk.userId(), new StaffAccessModels.ResetLogin(false, false, "x"))).isInstanceOf(DomainException.class);
+            assertThat(users.resetFromConsole(tenant, actor("developer").username().toUpperCase())).contains("Again1234Password");
+            assertThat(users.resetFromConsole(tenant, "e0")).isEmpty();
             return null;
         });
     }
@@ -428,7 +668,7 @@ class VijayaSetupTest extends PostgresTestBase {
 
     private static OrgModels.UpdateCentre details(OrgModels.CentreProfile p, String address, boolean main) {
         return new OrgModels.UpdateCentre(p.name(), main, address, null, null, "Bengaluru", "Karnataka", "560056", null, null, null, null, null, null,
-                p.paymentTiming(), p.printNote(), p.deskPrints(), p.version());
+                p.paymentTiming(), p.printNote(), p.deskPrints(), p.idleMinutes(), p.version());
     }
 
     private IamModels.RequestAssignment ask(UUID user, String role, UUID centre) {

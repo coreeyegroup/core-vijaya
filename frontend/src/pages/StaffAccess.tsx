@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Chip, IconButton, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, IconButton, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -19,7 +19,7 @@ const shrink = { inputLabel: { shrink: true } } as const;
 export function StaffAccess() {
   const data = useQuery({ queryKey: ['staff-access'], queryFn: () => api.staffAccess() });
   const [filter, setFilter] = useState('');
-  const [dialog, setDialog] = useState<{ kind: 'add' } | { kind: 'role' | 'login'; person: api.StaffMember } | undefined>();
+  const [dialog, setDialog] = useState<{ kind: 'add' } | { kind: 'role' | 'login' | 'reset'; person: api.StaffMember } | undefined>();
   const branches = data.data?.branches ?? [];
   const roles = data.data?.roles ?? [];
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
@@ -44,7 +44,7 @@ export function StaffAccess() {
           </TableHead>
           <TableBody>
             {staff.length === 0 && <TableRow><TableCell colSpan={branches.length + 2}>{data.isLoading ? 'Loading…' : 'Nobody found.'}</TableCell></TableRow>}
-            {staff.map((s) => <PersonRow key={s.userId} s={s} branches={branches} onRole={() => setDialog({ kind: 'role', person: s })} onLogin={() => setDialog({ kind: 'login', person: s })} />)}
+            {staff.map((s) => <PersonRow key={s.userId} s={s} branches={branches} onRole={() => setDialog({ kind: 'role', person: s })} onLogin={() => setDialog({ kind: 'login', person: s })} onReset={() => setDialog({ kind: 'reset', person: s })} />)}
           </TableBody>
         </Table>
       </Paper>
@@ -60,12 +60,13 @@ export function StaffAccess() {
       </Section>
       {dialog?.kind === 'add' && <AddStaffDialog branches={branches} roles={roles} onClose={() => setDialog(undefined)} />}
       {dialog?.kind === 'role' && <GiveRole person={dialog.person} branches={branches} roles={roles} onClose={() => setDialog(undefined)} />}
+      {dialog?.kind === 'reset' && <ResetLoginDialog person={dialog.person} onClose={() => setDialog(undefined)} />}
       {dialog?.kind === 'login' && <LoginDialog person={dialog.person} onClose={() => setDialog(undefined)} />}
     </>
   );
 }
 
-function PersonRow({ s, branches, onRole, onLogin }: { s: api.StaffMember; branches: api.Branch[]; onRole: () => void; onLogin: () => void }) {
+function PersonRow({ s, branches, onRole, onLogin, onReset }: { s: api.StaffMember; branches: api.Branch[]; onRole: () => void; onLogin: () => void; onReset: () => void }) {
   const grants = s.grants ?? [];
   const wide = grants.filter((g) => !g.centreId);
   // A role switched off here stays on the screen, so it can be switched on again with one click.
@@ -106,6 +107,7 @@ function PersonRow({ s, branches, onRole, onLogin }: { s: api.StaffMember; branc
         {s.editable ? (
           <>
             {s.loginActive && <Button size="small" onClick={onRole}>Add role…</Button>}
+            {s.loginActive && grants.length > 0 && <Button size="small" onClick={onReset}>Reset login…</Button>}
             <Button size="small" color={s.loginActive ? 'error' : 'primary'} onClick={onLogin}>{s.loginActive ? 'Leaver…' : 'Open login…'}</Button>
           </>
         ) : s.lockedReason && (
@@ -152,6 +154,36 @@ function LoginDialog({ person, onClose }: { person: api.StaffMember; onClose: ()
       intro={<Alert severity={closing ? 'warning' : 'info'}>{closing
         ? 'This switches off every branch and signs the person out now. Their past work stays in the records.'
         : 'The login works again, without any access. Add the roles next.'}</Alert>}>
+      <TextField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
+    </FormDialog>
+  );
+}
+
+/** Forgotten password, or a lost or new phone. */
+function ResetLoginDialog({ person, onClose }: { person: api.StaffMember; onClose: () => void }) {
+  const [password, setPassword] = useState(true);
+  const [phone, setPhone] = useState(false);
+  const [reason, setReason] = useState('');
+  const [done, setDone] = useState<api.LoginReset | undefined>();
+  const action = useAction(() => api.resetStaffLogin(person.userId ?? '', { password, phone, reason }), { invalidate: KEY, onDone: setDone });
+  if (done) {
+    return (
+      <FormDialog open title="Login reset" submitLabel="Done" onClose={onClose} onSubmit={onClose}>
+        <Alert severity="success">{done.name} signs in with login id <strong>{(done.username ?? '').toUpperCase()}</strong>.</Alert>
+        <Alert severity="warning">
+          {done.temporaryPassword && <>One-time password (shown only now): <code style={{ fontSize: 15 }}>{done.temporaryPassword}</code><br /></>}{done.instructions}
+        </Alert>
+      </FormDialog>
+    );
+  }
+  return (
+    <FormDialog open title={`Reset the login of ${person.name}`} submitLabel="Reset" onClose={onClose} busy={action.isPending} error={action.error}
+      onSubmit={() => action.mutate(undefined)}
+      intro={<Alert severity="warning">First make sure it is really {person.name} who asks: in person, or by calling their known number. They are signed out now.</Alert>}>
+      <Box>
+        <FormControlLabel control={<Checkbox checked={password} onChange={(e) => setPassword(e.target.checked)} />} label="Forgot the password" />
+        <FormControlLabel control={<Checkbox checked={phone} onChange={(e) => setPhone(e.target.checked)} />} label="Lost or changed the phone with the code app" />
+      </Box>
       <TextField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
     </FormDialog>
   );

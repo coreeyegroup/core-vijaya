@@ -53,7 +53,7 @@ public class BillingService implements BillingDirectory {
     static final String BILL_SELECT = """
             select b.id, b.centre_id, c.name as centre_name, b.patient_id, p.uhid as patient_uhid,
                    trim(p.given_name || ' ' || p.family_name) as patient_name, b.bill_no, b.bill_date, b.visit_ref, b.surgery_ref,
-                   b.status, b.gross_amount, b.tax_amount, b.discount_amount, b.net_amount, b.paid_amount,
+                   b.status, b.gross_amount, b.tax_amount, b.discount_amount, b.net_amount, b.credited_amount, b.paid_amount,
                    (b.net_amount - b.paid_amount) as balance, b.discount_requested, b.discount_reason, b.discount_status,
                    %s as discount_requested_by_name, %s as discount_decided_by_name, b.discount_decision_note, b.cancel_reason,
                    %s as created_by_name, b.created_at, b.version
@@ -108,7 +108,7 @@ public class BillingService implements BillingDirectory {
             access.require(actor, Permission.BILLING_READ, scope, "billing.tariff.list", "tariff_item", null);
         }
         return jdbc.sql("""
-                select id, centre_id, code, name, category, price, gst_rate, status, updated_at, version
+                select id, centre_id, code, name, category, price, gst_rate, hsn_sac, status, updated_at, version
                 from billing.tariff_item where centre_id = :c and (:all or status = 'ACTIVE') order by category, name
                 """).param("c", centreId).param("all", includeRetired).query(TariffItemView.class).list();
     }
@@ -121,11 +121,11 @@ public class BillingService implements BillingDirectory {
         UUID id;
         try {
             id = jdbc.sql("""
-                    insert into billing.tariff_item (tenant_id, centre_id, code, name, category, price, gst_rate, updated_by)
-                    values (:t, :c, :code, :name, :cat, :price, :gst, :by) returning id
+                    insert into billing.tariff_item (tenant_id, centre_id, code, name, category, price, gst_rate, hsn_sac, updated_by)
+                    values (:t, :c, :code, :name, :cat, :price, :gst, :hsn, :by) returning id
                     """).param("t", actor.tenantId()).param("c", centreId).param("code", cmd.code()).param("name", cmd.name().trim())
                     .param("cat", cmd.category()).param("price", money(cmd.price())).param("gst", cmd.gstRate())
-                    .param("by", actor.userId()).query(UUID.class).single();
+                    .param("hsn", blank(cmd.hsnSac())).param("by", actor.userId()).query(UUID.class).single();
         } catch (DuplicateKeyException e) {
             throw new ConflictException("billing.tariff.duplicate", "This centre already has a price list item with this code");
         }
@@ -144,11 +144,11 @@ public class BillingService implements BillingDirectory {
             throw new NotFoundException("Price list item not found");
         }
         int n = jdbc.sql("""
-                update billing.tariff_item set name = :name, price = :price, gst_rate = :gst, status = :status,
+                update billing.tariff_item set name = :name, price = :price, gst_rate = :gst, hsn_sac = :hsn, status = :status,
                     updated_by = :by, updated_at = now(), version = version + 1
                 where id = :id and version = :v
                 """).param("name", cmd.name().trim()).param("price", money(cmd.price())).param("gst", cmd.gstRate())
-                .param("status", cmd.status()).param("by", actor.userId()).param("id", itemId).param("v", cmd.expectedVersion())
+                .param("hsn", blank(cmd.hsnSac())).param("status", cmd.status()).param("by", actor.userId()).param("id", itemId).param("v", cmd.expectedVersion())
                 .update();
         if (n == 0) {
             throw new ConflictException("billing.tariff.changed", "Someone else changed this item. Reload and try again.");
@@ -160,7 +160,7 @@ public class BillingService implements BillingDirectory {
     }
 
     private TariffItemView tariffItem(UUID id) {
-        return jdbc.sql("select id, centre_id, code, name, category, price, gst_rate, status, updated_at, version from billing.tariff_item where id = :id")
+        return jdbc.sql("select id, centre_id, code, name, category, price, gst_rate, hsn_sac, status, updated_at, version from billing.tariff_item where id = :id")
                 .param("id", id).query(TariffItemView.class).optional().orElseThrow(() -> new NotFoundException("Price list item not found"));
     }
 
@@ -234,7 +234,7 @@ public class BillingService implements BillingDirectory {
         if ("PENDING".equals(bill.discountStatus()) || "APPROVED".equals(bill.discountStatus())) {
             throw new RuleViolationException("billing.discount.exists", "This bill already has a discount");
         }
-        BigDecimal maximum = bill.grossAmount().add(bill.taxAmount()).subtract(bill.paidAmount());
+        BigDecimal maximum = bill.grossAmount().add(bill.taxAmount()).subtract(bill.creditedAmount()).subtract(bill.paidAmount());
         if (money(cmd.amount()).compareTo(maximum) > 0) {
             throw new RuleViolationException("billing.discount.too-large", "The discount cannot exceed the unpaid amount (₹" + maximum + ")");
         }
@@ -370,7 +370,7 @@ public class BillingService implements BillingDirectory {
     }
 
     /** Locks the bill row for the rest of the transaction so concurrent changes (two payments) are serialised. */
-    private BillView lockedBill(UUID id) {
+    BillView lockedBill(UUID id) {
         jdbc.sql("select id from billing.bill where id = :id for update").param("id", id).query(UUID.class).optional()
                 .orElseThrow(() -> new NotFoundException("Bill not found"));
         return billRow(id);
@@ -381,29 +381,63 @@ public class BillingService implements BillingDirectory {
                 .orElseThrow(() -> new NotFoundException("Bill not found"));
     }
 
-    private BillDetail detailRow(UUID id) {
+    BillDetail detailRow(UUID id) {
         List<BillLineView> lines = jdbc.sql("""
-                select id, tariff_item_id, description, category, quantity, unit_price, gst_rate, amount, tax_amount
+                select id, tariff_item_id, description, category, quantity, unit_price, gst_rate, hsn_sac, amount, tax_amount
                 from billing.bill_line where bill_id = :b order by added_at, id
                 """).param("b", id).query(BillLineView.class).list();
         List<PaymentView> payments = jdbc.sql("""
-                select id, mode, amount, reference, business_date, %s as received_by_name, received_at
+                select id, mode, amount, reference, business_date, %s as received_by_name, received_at, refund
                 from billing.payment where bill_id = :b order by received_at
                 """.formatted(userName("received_by"))).param("b", id).query(PaymentView.class).list();
-        return new BillDetail(billRow(id), lines, payments);
+        BillView bill = billRow(id);
+        return new BillDetail(bill, lines, payments, documentTitle(bill.centreId(), lines),
+                Gst.rows(Gst.sums(lines), bill.netAmount().add(bill.creditedAmount())), creditNotes(" where n.bill_id = :b", Map.of("b", id)));
+    }
+
+    static final String CREDIT_NOTE_SELECT = """
+            select n.id, n.centre_id, n.bill_id, b.bill_no, b.bill_date, b.patient_id, trim(p.given_name || ' ' || p.family_name) as patient_name,
+                   p.uhid as patient_uhid, n.credit_note_no, n.issue_date, n.amount, n.reason, n.status, %s as requested_by_name,
+                   n.requested_at, %s as decided_by_name, n.decided_at, n.decision_note
+            from billing.credit_note n join billing.bill b on b.id = n.bill_id join patient.patient p on p.id = b.patient_id
+            """.formatted(userName("n.requested_by"), userName("n.decided_by"));
+
+    List<BillingModels.CreditNoteView> creditNotes(String where, Map<String, ?> params) {
+        return jdbc.sql(CREDIT_NOTE_SELECT + where + " order by n.requested_at desc limit 500").params(params)
+                .query(BillingModels.CreditNoteView.class).list();
+    }
+
+    /** The name of the paper under GST: exempt services go on a bill of supply, taxed ones on a tax invoice. */
+    private String documentTitle(UUID centreId, List<BillLineView> lines) {
+        boolean registered = jdbc.sql("select gstin is not null from org.centre where id = :c").param("c", centreId).query(Boolean.class).single();
+        if (!registered) {
+            return "Bill";
+        }
+        boolean taxed = lines.stream().anyMatch(l -> l.gstRate().signum() > 0);
+        boolean exempt = lines.stream().anyMatch(l -> l.gstRate().signum() == 0);
+        return taxed && exempt ? "Invoice-cum-bill of supply" : taxed ? "Tax invoice" : "Bill of supply";
     }
 
     // ---------------------------------------------------------------- helpers
 
-    private UUID newBill(Actor actor, UUID centreId, UUID patientId, UUID visitRef, UUID surgeryRef) {
-        LocalDate today = BusinessTime.today();
-        String period = financialYear(today);
+    /**
+     * The next number of a series: VJN/26-27/000001 for bills, VJN/C26-27/00001 for credit notes. GST allows at most
+     * 16 characters, letters, digits, dash and slash, in order within a financial year (CGST rules 46, 49 and 53).
+     */
+    String nextNumber(Actor actor, UUID centreId, String series, LocalDate date) {
+        String year = financialYear(date);
         int seq = jdbc.sql("""
                 insert into billing.counter (tenant_id, centre_id, period, last_value) values (:t, :c, :p, 1)
                 on conflict (centre_id, period) do update set last_value = billing.counter.last_value + 1 returning last_value
-                """).param("t", actor.tenantId()).param("c", centreId).param("p", period).query(Integer.class).single();
-        String centreCode = org.centre(centreId).orElseThrow().code();
-        String billNo = centreCode + "/" + period + "/" + String.format("%06d", seq);
+                """).param("t", actor.tenantId()).param("c", centreId).param("p", series + year).query(Integer.class).single();
+        String prefix = org.centre(centreId).orElseThrow().code() + "/" + series + year.substring(2) + "/";
+        int digits = Math.max(4, Math.min(6, 16 - prefix.length()));
+        return prefix + String.format("%0" + digits + "d", seq);
+    }
+
+    private UUID newBill(Actor actor, UUID centreId, UUID patientId, UUID visitRef, UUID surgeryRef) {
+        LocalDate today = BusinessTime.today();
+        String billNo = nextNumber(actor, centreId, "", today);
         return jdbc.sql("""
                 insert into billing.bill (tenant_id, centre_id, patient_id, bill_no, bill_date, visit_ref, surgery_ref, created_by)
                 values (:t, :c, :p, :no, :d, :v, :s, :by) returning id
@@ -467,7 +501,7 @@ public class BillingService implements BillingDirectory {
     private void insertLines(Actor actor, UUID centreId, UUID billId, List<BillingModels.LineInput> lines) {
         for (BillingModels.LineInput line : lines) {
             TariffItemView item = jdbc.sql("""
-                    select id, centre_id, code, name, category, price, gst_rate, status, updated_at, version
+                    select id, centre_id, code, name, category, price, gst_rate, hsn_sac, status, updated_at, version
                     from billing.tariff_item where id = :id
                     """).param("id", line.tariffItemId()).query(TariffItemView.class).optional()
                     .orElseThrow(() -> new NotFoundException("Price list item not found"));
@@ -478,23 +512,23 @@ public class BillingService implements BillingDirectory {
             BigDecimal tax = money(amount.multiply(item.gstRate()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));
             jdbc.sql("""
                     insert into billing.bill_line (tenant_id, bill_id, tariff_item_id, description, category, quantity, unit_price,
-                        gst_rate, amount, tax_amount, added_by)
-                    values (:t, :b, :i, :d, :c, :q, :p, :g, :a, :x, :by)
+                        gst_rate, hsn_sac, amount, tax_amount, added_by)
+                    values (:t, :b, :i, :d, :c, :q, :p, :g, :hsn, :a, :x, :by)
                     """).param("t", actor.tenantId()).param("b", billId).param("i", item.id()).param("d", item.name())
-                    .param("c", item.category()).param("q", line.quantity()).param("p", item.price()).param("g", item.gstRate())
+                    .param("c", item.category()).param("q", line.quantity()).param("p", item.price()).param("g", item.gstRate()).param("hsn", item.hsnSac())
                     .param("a", amount).param("x", tax).param("by", actor.userId()).update();
         }
     }
 
     /** Totals from the lines; closes the bill when something was charged (or all charges are free) and nothing is due. */
-    private void recompute(UUID billId) {
+    void recompute(UUID billId) {
         jdbc.sql("""
                 update billing.bill b set
                     gross_amount = coalesce((select sum(amount) from billing.bill_line where bill_id = b.id), 0),
                     tax_amount = coalesce((select sum(tax_amount) from billing.bill_line where bill_id = b.id), 0)
                 where b.id = :id
                 """).param("id", billId).update();
-        jdbc.sql("update billing.bill set net_amount = gross_amount + tax_amount - discount_amount where id = :id")
+        jdbc.sql("update billing.bill set net_amount = gross_amount + tax_amount - discount_amount - credited_amount where id = :id")
                 .param("id", billId).update();
         jdbc.sql("""
                 update billing.bill set status = 'PAID', closed_at = now()
@@ -528,6 +562,10 @@ public class BillingService implements BillingDirectory {
         if (GST_RATES.stream().noneMatch(r -> r.compareTo(rate) == 0)) {
             throw new RuleViolationException("billing.gst-rate", "GST rate must be 0, 5, 12, 18 or 28 per cent");
         }
+    }
+
+    static String blank(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     static BigDecimal money(BigDecimal v) {

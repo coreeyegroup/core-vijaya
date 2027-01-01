@@ -291,6 +291,7 @@ export interface BillView {
   centreName?: string;
   createdAt?: string;
   createdByName?: string;
+  creditedAmount?: number;
   discountAmount?: number;
   discountDecidedByName?: string;
   discountDecisionNote?: string;
@@ -312,11 +313,33 @@ export interface BillView {
   visitRef?: string;
 }
 
+export interface CreditNoteView {
+  amount?: number;
+  billDate?: string;
+  billId?: string;
+  billNo?: string;
+  centreId?: string;
+  creditNoteNo?: string;
+  decidedAt?: string;
+  decidedByName?: string;
+  decisionNote?: string;
+  id?: string;
+  issueDate?: string;
+  patientId?: string;
+  patientName?: string;
+  patientUhid?: string;
+  reason?: string;
+  requestedAt?: string;
+  requestedByName?: string;
+  status?: string;
+}
+
 export interface BillLineView {
   amount?: number;
   category?: string;
   description?: string;
   gstRate?: number;
+  hsnSac?: string;
   id?: string;
   quantity?: number;
   tariffItemId?: string;
@@ -332,12 +355,24 @@ export interface PaymentView {
   receivedAt?: string;
   receivedByName?: string;
   reference?: string;
+  refund?: boolean;
+}
+
+export interface TaxRow {
+  cgst?: number;
+  gstRate?: number;
+  sgst?: number;
+  taxable?: number;
+  total?: number;
 }
 
 export interface BillDetail {
   bill?: BillView;
+  creditNotes?: CreditNoteView[];
+  documentTitle?: string;
   lines?: BillLineView[];
   payments?: PaymentView[];
+  taxes?: TaxRow[];
 }
 
 export interface BillSummary {
@@ -376,6 +411,45 @@ export interface Branch {
   centreId?: string;
   code?: string;
   name?: string;
+}
+
+export interface BranchActivity {
+  cancelledVisits?: number;
+  centreId?: string;
+  centreName?: string;
+  newConsultations?: number;
+  noShows?: number;
+  surgeries?: number;
+  visits?: number;
+}
+
+export interface BranchMoney {
+  billed?: number;
+  bills?: number;
+  centreId?: string;
+  centreName?: string;
+  collected?: number;
+  credits?: number;
+  discounts?: number;
+  outstanding?: number;
+  refunded?: number;
+}
+
+export interface GstRow {
+  centreId?: string;
+  centreName?: string;
+  cgst?: number;
+  gstRate?: number;
+  sgst?: number;
+  taxable?: number;
+  total?: number;
+}
+
+export interface BranchReport {
+  branches?: BranchMoney[];
+  from?: string;
+  gst?: GstRow[];
+  to?: string;
 }
 
 export interface CancelAppointment {
@@ -496,6 +570,7 @@ export interface CentreProfile {
   deskPrints?: boolean;
   email?: string;
   gstin?: string;
+  idleMinutes?: number;
   landmark?: string;
   legalEntityName?: string;
   main?: boolean;
@@ -655,12 +730,24 @@ export interface CollectionReport {
   byMode?: AmountRow[];
   centreId?: string;
   collected?: number;
+  credits?: number;
   discounts?: number;
   from?: string;
   outstanding?: number;
   outstandingBills?: BillView[];
   pendingDiscounts?: number;
+  refunded?: number;
   to?: string;
+}
+
+export interface ConsentView {
+  givenBy?: string;
+  granted?: boolean;
+  id?: string;
+  kind?: string;
+  method?: string;
+  recordedAt?: string;
+  recordedByName?: string;
 }
 
 export interface ConsultationView {
@@ -689,6 +776,187 @@ export interface ConsultationView {
   surgeryUrgency?: string;
   version?: number;
   visitId?: string;
+}
+
+export interface SaveConsultation {
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  advice?: string;
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  anteriorSegmentLe?: string;
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  anteriorSegmentRe?: string;
+  complete?: boolean;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  diagnosis?: string;
+  /** @pattern ^$|^[A-Z][0-9]{2}(\.[0-9A-Z]{1,4})?$ */
+  diagnosisCode?: string;
+  /** @pattern ^$|RE|LE|BE */
+  diagnosisEye?: string;
+  expectedVersion?: number;
+  /**
+     * @minimum 0
+     * @maximum 730
+     */
+  followUpDays?: number;
+  glassesPrescribed?: boolean;
+  /**
+     * @minLength 0
+     * @maxLength 4000
+     */
+  history?: string;
+  /**
+     * @minLength 0
+     * @maxLength 4000
+     */
+  medications?: string;
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  posteriorSegmentLe?: string;
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  posteriorSegmentRe?: string;
+  surgeryAdvised?: boolean;
+  /** @pattern ^$|RE|LE|BE */
+  surgeryEye?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  surgeryProcedure?: string;
+  /** @pattern ^$|ROUTINE|SOON|URGENT */
+  surgeryUrgency?: string;
+}
+
+export interface CorrectConsultation {
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  reason: string;
+  values: SaveConsultation;
+}
+
+export interface SaveOptometry {
+  /**
+     * @minimum 0
+     * @maximum 4
+     */
+  addLe?: number;
+  /**
+     * @minimum 0
+     * @maximum 4
+     */
+  addRe?: number;
+  /**
+     * @minimum 0
+     * @maximum 180
+     */
+  axisLe?: number;
+  /**
+     * @minimum 0
+     * @maximum 180
+     */
+  axisRe?: number;
+  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
+  bcvaLe?: string;
+  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
+  bcvaRe?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  colourVision?: string;
+  complete?: boolean;
+  /**
+     * @minimum -10
+     * @maximum 10
+     */
+  cylLe?: number;
+  /**
+     * @minimum -10
+     * @maximum 10
+     */
+  cylRe?: number;
+  expectedVersion?: number;
+  /**
+     * @minimum 0
+     * @maximum 80
+     */
+  iopLe?: number;
+  /** @pattern ^$|NCT|APPLANATION|TONOPEN|ICARE */
+  iopMethod?: string;
+  /**
+     * @minimum 0
+     * @maximum 80
+     */
+  iopRe?: number;
+  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
+  nearLe?: string;
+  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
+  nearRe?: string;
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  notes?: string;
+  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
+  pgvaLe?: string;
+  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
+  pgvaRe?: string;
+  /**
+     * @minimum -30
+     * @maximum 30
+     */
+  sphLe?: number;
+  /**
+     * @minimum -30
+     * @maximum 30
+     */
+  sphRe?: number;
+  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
+  ucvaLe?: string;
+  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
+  ucvaRe?: string;
+}
+
+export interface CorrectOptometry {
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  reason: string;
+  values: SaveOptometry;
+}
+
+export interface FieldChange {
+  after?: string;
+  before?: string;
+  field?: string;
+}
+
+export interface CorrectionView {
+  changes?: FieldChange[];
+  correctedAt?: string;
+  correctedByName?: string;
+  id?: string;
+  reason?: string;
+  section?: string;
 }
 
 export interface Counsel {
@@ -1079,6 +1347,8 @@ export interface CreateTariffItem {
      */
   code: string;
   gstRate: number;
+  /** @pattern ^$|^[0-9]{4,8}$ */
+  hsnSac?: string;
   /**
      * @minLength 0
      * @maxLength 200
@@ -1121,6 +1391,11 @@ export interface CreateUser {
   username?: string;
 }
 
+export interface CreditNoteDetail {
+  creditNote?: CreditNoteView;
+  taxes?: TaxRow[];
+}
+
 export interface DayCloseView {
   businessDate?: string;
   centreId?: string;
@@ -1159,6 +1434,15 @@ export interface DecideAdjustment {
      * @maxLength 500
      */
   note: string;
+}
+
+export interface DecideCreditNote {
+  approve: boolean;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
 }
 
 export interface Decision {
@@ -1465,6 +1749,22 @@ export interface GivableRole {
   roleId?: string;
 }
 
+export interface GiveRefund {
+  /** @minimum 0.01 */
+  amount: number;
+  expectedVersion: number;
+  /**
+     * @minLength 1
+     * @pattern CASH|CARD|UPI|INSURANCE|CORPORATE
+     */
+  mode: string;
+  /**
+     * @minLength 0
+     * @maxLength 100
+     */
+  reference?: string;
+}
+
 export interface HelpChapter {
   body?: string;
   book?: string;
@@ -1490,6 +1790,7 @@ export interface VisitView {
   consultantPersonId?: string;
   consultationDoneAt?: string;
   counsellingDoneAt?: string;
+  enteredLate?: boolean;
   followUpOn?: string;
   id?: string;
   noChargeReason?: string;
@@ -1616,6 +1917,13 @@ export interface LicenceView {
   validTo?: string;
 }
 
+export interface LoginReset {
+  instructions?: string;
+  name?: string;
+  temporaryPassword?: string;
+  username?: string;
+}
+
 export interface MyPosting {
   centreId?: string;
   centreName?: string;
@@ -1643,6 +1951,18 @@ export interface Me {
   tenantPermissions?: string[];
   userId?: string;
   username?: string;
+}
+
+export interface MergePatient {
+  confirmDifferences?: boolean;
+  duplicateId: string;
+  duplicateVersion: number;
+  expectedVersion: number;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  reason: string;
 }
 
 export interface MovementView {
@@ -1790,6 +2110,7 @@ export interface OrderView {
 
 export interface PatientCopy {
   advice?: string;
+  correctedAt?: string;
   diagnosis?: string;
   doctorName?: string;
   doctorQualification?: string;
@@ -1880,6 +2201,8 @@ export interface PatientView {
   givenName?: string;
   guardianName?: string;
   id?: string;
+  mergedIntoId?: string;
+  mergedIntoUhid?: string;
   mobile?: string;
   pincode?: string;
   registeredCentreId?: string;
@@ -2078,6 +2401,25 @@ export interface ReceiptView {
   totalCost?: number;
 }
 
+export interface RecordConsent {
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  givenBy?: string;
+  granted: boolean;
+  /**
+     * @minLength 1
+     * @pattern CARE_AND_RECORDS|MESSAGES
+     */
+  kind: string;
+  /**
+     * @minLength 1
+     * @pattern SIGNED_PAPER|VERBAL
+     */
+  method: string;
+}
+
 export interface RegisterPatient {
   /** @pattern ^[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4}$ */
   abhaNumber?: string;
@@ -2201,10 +2543,31 @@ export interface RequestAssignment {
   validTo?: string;
 }
 
+export interface RequestCreditNote {
+  /** @minimum 0.01 */
+  amount: number;
+  expectedVersion: number;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  reason: string;
+}
+
 export interface RequestDiscount {
   /** @minimum 0.01 */
   amount: number;
   expectedVersion: number;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface ResetLogin {
+  password?: boolean;
+  phone?: boolean;
   /**
      * @minLength 0
      * @maxLength 500
@@ -2331,71 +2694,6 @@ export interface SaleView {
   totalAmount?: number;
 }
 
-export interface SaveConsultation {
-  /**
-     * @minLength 0
-     * @maxLength 2000
-     */
-  advice?: string;
-  /**
-     * @minLength 0
-     * @maxLength 2000
-     */
-  anteriorSegmentLe?: string;
-  /**
-     * @minLength 0
-     * @maxLength 2000
-     */
-  anteriorSegmentRe?: string;
-  complete?: boolean;
-  /**
-     * @minLength 0
-     * @maxLength 500
-     */
-  diagnosis?: string;
-  /** @pattern ^$|^[A-Z][0-9]{2}(\.[0-9A-Z]{1,4})?$ */
-  diagnosisCode?: string;
-  /** @pattern ^$|RE|LE|BE */
-  diagnosisEye?: string;
-  expectedVersion?: number;
-  /**
-     * @minimum 0
-     * @maximum 730
-     */
-  followUpDays?: number;
-  glassesPrescribed?: boolean;
-  /**
-     * @minLength 0
-     * @maxLength 4000
-     */
-  history?: string;
-  /**
-     * @minLength 0
-     * @maxLength 4000
-     */
-  medications?: string;
-  /**
-     * @minLength 0
-     * @maxLength 2000
-     */
-  posteriorSegmentLe?: string;
-  /**
-     * @minLength 0
-     * @maxLength 2000
-     */
-  posteriorSegmentRe?: string;
-  surgeryAdvised?: boolean;
-  /** @pattern ^$|RE|LE|BE */
-  surgeryEye?: string;
-  /**
-     * @minLength 0
-     * @maxLength 200
-     */
-  surgeryProcedure?: string;
-  /** @pattern ^$|ROUTINE|SOON|URGENT */
-  surgeryUrgency?: string;
-}
-
 export interface SaveItem {
   /**
      * @minLength 0
@@ -2484,89 +2782,6 @@ export interface SaveItem {
   unit: string;
 }
 
-export interface SaveOptometry {
-  /**
-     * @minimum 0
-     * @maximum 4
-     */
-  addLe?: number;
-  /**
-     * @minimum 0
-     * @maximum 4
-     */
-  addRe?: number;
-  /**
-     * @minimum 0
-     * @maximum 180
-     */
-  axisLe?: number;
-  /**
-     * @minimum 0
-     * @maximum 180
-     */
-  axisRe?: number;
-  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
-  bcvaLe?: string;
-  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
-  bcvaRe?: string;
-  /**
-     * @minLength 0
-     * @maxLength 200
-     */
-  colourVision?: string;
-  complete?: boolean;
-  /**
-     * @minimum -10
-     * @maximum 10
-     */
-  cylLe?: number;
-  /**
-     * @minimum -10
-     * @maximum 10
-     */
-  cylRe?: number;
-  expectedVersion?: number;
-  /**
-     * @minimum 0
-     * @maximum 80
-     */
-  iopLe?: number;
-  /** @pattern ^$|NCT|APPLANATION|TONOPEN|ICARE */
-  iopMethod?: string;
-  /**
-     * @minimum 0
-     * @maximum 80
-     */
-  iopRe?: number;
-  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
-  nearLe?: string;
-  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
-  nearRe?: string;
-  /**
-     * @minLength 0
-     * @maxLength 2000
-     */
-  notes?: string;
-  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
-  pgvaLe?: string;
-  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
-  pgvaRe?: string;
-  /**
-     * @minimum -30
-     * @maximum 30
-     */
-  sphLe?: number;
-  /**
-     * @minimum -30
-     * @maximum 30
-     */
-  sphRe?: number;
-  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
-  ucvaLe?: string;
-  /** @pattern ^$|^(6/(5|6|7\.5|9|12|18|24|36|60)P?|[1-5]/60|CF|HM|PL|PR|NPL|N(5|6|8|10|12|18|24|36))$ */
-  ucvaRe?: string;
-}
-
 export interface Schedule {
   expectedVersion: number;
   scheduledAt: string;
@@ -2628,6 +2843,7 @@ export interface StartVisit {
      */
   chiefComplaint?: string;
   consultantPersonId?: string;
+  paperDate?: string;
   patientId: string;
   /**
      * @minLength 1
@@ -2698,6 +2914,7 @@ export interface TariffItemView {
   centreId?: string;
   code?: string;
   gstRate?: number;
+  hsnSac?: string;
   id?: string;
   name?: string;
   price?: number;
@@ -2743,6 +2960,11 @@ export interface UpdateCentre {
   expectedVersion: number;
   /** @pattern ^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$ */
   gstin?: string;
+  /**
+     * @minimum 5
+     * @maximum 120
+     */
+  idleMinutes: number;
   /**
      * @minLength 0
      * @maxLength 200
@@ -2955,6 +3177,8 @@ export interface UpdatePerson {
 export interface UpdateTariffItem {
   expectedVersion: number;
   gstRate: number;
+  /** @pattern ^$|^[0-9]{4,8}$ */
+  hsnSac?: string;
   /**
      * @minLength 0
      * @maxLength 200
@@ -2991,6 +3215,7 @@ export interface VisitChart {
   bills?: BillSummary[];
   clinicalVisible?: boolean;
   consultation?: ConsultationView;
+  corrections?: CorrectionView[];
   optometry?: OptometryView;
   previousVisits?: VisitView[];
   surgery?: SurgeryView;
@@ -3096,6 +3321,16 @@ retire?: boolean;
 export type SearchPatientsParams = {
 q?: string;
 limit?: number;
+};
+
+export type BranchActivityParams = {
+from?: string;
+to?: string;
+};
+
+export type BranchReportParams = {
+from?: string;
+to?: string;
 };
 
 export type BatchesParams = {
@@ -3460,6 +3695,42 @@ return apiFetch<BillDetail>(getCancelBillUrl(billId),
 
 
 
+export const getRequestCreditNoteUrl = (billId: string,) => {
+
+
+
+
+  return `/v1/bills/${billId}/credit-notes`
+}
+
+export const requestCreditNote = async (billId: string,
+    requestCreditNoteBody: RequestCreditNote, options?: Parameters<typeof apiFetch>[1]): Promise<BillDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<BillDetail>(getRequestCreditNoteUrl(billId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(requestCreditNoteBody)
+  }
+);}
+
+
+
 export const getRequestDiscountUrl = (billId: string,) => {
 
 
@@ -3599,6 +3870,42 @@ return apiFetch<BillDetail>(getCollectPaymentUrl(billId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(collectPaymentBody)
+  }
+);}
+
+
+
+export const getGiveRefundUrl = (billId: string,) => {
+
+
+
+
+  return `/v1/bills/${billId}/refund`
+}
+
+export const giveRefund = async (billId: string,
+    giveRefundBody: GiveRefund, options?: Parameters<typeof apiFetch>[1]): Promise<BillDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<BillDetail>(getGiveRefundUrl(billId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(giveRefundBody)
   }
 );}
 
@@ -3959,6 +4266,27 @@ export const collections = async (centreId: string,
     params?: CollectionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<CollectionReport> => {
 
   return apiFetch<CollectionReport>(getCollectionsUrl(centreId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCreditNotesUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/credit-notes`
+}
+
+export const creditNotes = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<CreditNoteView[]> => {
+
+  return apiFetch<CreditNoteView[]>(getCreditNotesUrl(centreId),
   {
     ...options,
     method: 'GET'
@@ -4885,6 +5213,63 @@ return apiFetch<VisitView>(getStartWalkInVisitUrl(centreId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(startVisit)
+  }
+);}
+
+
+
+export const getCreditNoteUrl = (creditNoteId: string,) => {
+
+
+
+
+  return `/v1/credit-notes/${creditNoteId}`
+}
+
+export const creditNote = async (creditNoteId: string, options?: Parameters<typeof apiFetch>[1]): Promise<CreditNoteDetail> => {
+
+  return apiFetch<CreditNoteDetail>(getCreditNoteUrl(creditNoteId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getDecideCreditNoteUrl = (creditNoteId: string,) => {
+
+
+
+
+  return `/v1/credit-notes/${creditNoteId}/decision`
+}
+
+export const decideCreditNote = async (creditNoteId: string,
+    decideCreditNoteBody: DecideCreditNote, options?: Parameters<typeof apiFetch>[1]): Promise<CreditNoteView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CreditNoteView>(getDecideCreditNoteUrl(creditNoteId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decideCreditNoteBody)
   }
 );}
 
@@ -6375,6 +6760,63 @@ export const patientBills = async (patientId: string, options?: Parameters<typeo
 
 
 
+export const getConsentsUrl = (patientId: string,) => {
+
+
+
+
+  return `/v1/patients/${patientId}/consents`
+}
+
+export const consents = async (patientId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ConsentView[]> => {
+
+  return apiFetch<ConsentView[]>(getConsentsUrl(patientId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getRecordConsentUrl = (patientId: string,) => {
+
+
+
+
+  return `/v1/patients/${patientId}/consents`
+}
+
+export const recordConsent = async (patientId: string,
+    recordConsentBody: RecordConsent, options?: Parameters<typeof apiFetch>[1]): Promise<ConsentView[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ConsentView[]>(getRecordConsentUrl(patientId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(recordConsentBody)
+  }
+);}
+
+
+
 export const getPatientDiagnosticsUrl = (patientId: string,) => {
 
 
@@ -6386,6 +6828,27 @@ export const getPatientDiagnosticsUrl = (patientId: string,) => {
 export const patientDiagnostics = async (patientId: string, options?: Parameters<typeof apiFetch>[1]): Promise<DiagnosticOrderView[]> => {
 
   return apiFetch<DiagnosticOrderView[]>(getPatientDiagnosticsUrl(patientId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getPossibleDuplicatesUrl = (patientId: string,) => {
+
+
+
+
+  return `/v1/patients/${patientId}/duplicates`
+}
+
+export const possibleDuplicates = async (patientId: string, options?: Parameters<typeof apiFetch>[1]): Promise<PatientView[]> => {
+
+  return apiFetch<PatientView[]>(getPossibleDuplicatesUrl(patientId),
   {
     ...options,
     method: 'GET'
@@ -6412,6 +6875,42 @@ export const patientEyeHistory = async (patientId: string, options?: Parameters<
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getMergePatientUrl = (patientId: string,) => {
+
+
+
+
+  return `/v1/patients/${patientId}/merge`
+}
+
+export const mergePatient = async (patientId: string,
+    mergePatientBody: MergePatient, options?: Parameters<typeof apiFetch>[1]): Promise<PatientView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<PatientView>(getMergePatientUrl(patientId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(mergePatientBody)
   }
 );}
 
@@ -6886,6 +7385,62 @@ return apiFetch<PrescriptionView>(getCancelPrescriptionUrl(prescriptionId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(cancelPrescriptionBody)
+  }
+);}
+
+
+
+export const getBranchActivityUrl = (params?: BranchActivityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/reports/branch-activity?${stringifiedParams}` : `/v1/reports/branch-activity`
+}
+
+export const branchActivity = async (params?: BranchActivityParams, options?: Parameters<typeof apiFetch>[1]): Promise<BranchActivity[]> => {
+
+  return apiFetch<BranchActivity[]>(getBranchActivityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getBranchReportUrl = (params?: BranchReportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/reports/branches?${stringifiedParams}` : `/v1/reports/branches`
+}
+
+export const branchReport = async (params?: BranchReportParams, options?: Parameters<typeof apiFetch>[1]): Promise<BranchReport> => {
+
+  return apiFetch<BranchReport>(getBranchReportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 
@@ -7382,6 +7937,42 @@ return apiFetch<StaffMember>(getSetStaffLoginUrl(userId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(setStaffLoginBody)
+  }
+);}
+
+
+
+export const getResetStaffLoginUrl = (userId: string,) => {
+
+
+
+
+  return `/v1/staff-access/${userId}/reset`
+}
+
+export const resetStaffLogin = async (userId: string,
+    resetLogin: ResetLogin, options?: Parameters<typeof apiFetch>[1]): Promise<LoginReset> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<LoginReset>(getResetStaffLoginUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(resetLogin)
   }
 );}
 
@@ -8100,6 +8691,42 @@ return apiFetch<VisitChart>(getSaveConsultationUrl(visitId),
 
 
 
+export const getCorrectConsultationUrl = (visitId: string,) => {
+
+
+
+
+  return `/v1/visits/${visitId}/consultation/correct`
+}
+
+export const correctConsultation = async (visitId: string,
+    correctConsultationBody: CorrectConsultation, options?: Parameters<typeof apiFetch>[1]): Promise<VisitChart> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<VisitChart>(getCorrectConsultationUrl(visitId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(correctConsultationBody)
+  }
+);}
+
+
+
 export const getCloseFollowUpUrl = (visitId: string,) => {
 
 
@@ -8167,6 +8794,42 @@ return apiFetch<VisitChart>(getSaveOptometryUrl(visitId),
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(saveOptometryBody)
+  }
+);}
+
+
+
+export const getCorrectOptometryUrl = (visitId: string,) => {
+
+
+
+
+  return `/v1/visits/${visitId}/optometry/correct`
+}
+
+export const correctOptometry = async (visitId: string,
+    correctOptometryBody: CorrectOptometry, options?: Parameters<typeof apiFetch>[1]): Promise<VisitChart> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<VisitChart>(getCorrectOptometryUrl(visitId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(correctOptometryBody)
   }
 );}
 

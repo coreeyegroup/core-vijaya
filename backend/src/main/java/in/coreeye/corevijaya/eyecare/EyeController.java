@@ -99,6 +99,21 @@ class EyeController {
         return visits.saveConsultation(actor.require(), visitId, body);
     }
 
+    @PostMapping("/visits/{visitId}/optometry/correct")
+    VisitChart correctOptometry(@PathVariable UUID visitId, @Valid @RequestBody EyeModels.CorrectOptometry body) {
+        return visits.correctOptometry(actor.require(), visitId, body);
+    }
+
+    @PostMapping("/visits/{visitId}/consultation/correct")
+    VisitChart correctConsultation(@PathVariable UUID visitId, @Valid @RequestBody EyeModels.CorrectConsultation body) {
+        return visits.correctConsultation(actor.require(), visitId, body);
+    }
+
+    @GetMapping("/reports/branch-activity")
+    List<EyeModels.BranchActivity> branchActivity(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) {
+        return visits.branchActivity(actor.require(), from, to);
+    }
+
     @PostMapping("/visits/{visitId}/checkout")
     VisitView checkoutVisit(@PathVariable UUID visitId, @Valid @RequestBody EyeModels.Checkout body) {
         return visits.checkout(actor.require(), visitId, body);

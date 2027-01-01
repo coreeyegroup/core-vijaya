@@ -34,6 +34,10 @@ import { OpticalLab, OpticalShop } from './pages/supply/Optical';
 import { Pharmacy } from './pages/supply/Pharmacy';
 import { ConsultationDesk, OptometryDesk } from './pages/clinic/ClinicalDesks';
 import { PatientRecord, Patients } from './pages/clinic/Patients';
+import { BillPaper, CreditNotePaper } from './pages/clinic/BillPaper';
+import { BranchReports } from './pages/clinic/BranchReports';
+import { PatientConsentForm, SurgeryConsentForm } from './pages/clinic/Consent';
+import { PaperForms } from './pages/clinic/PaperForms';
 import { PrintPage } from './pages/clinic/PrintPage';
 import { ReceptionDesk } from './pages/clinic/ReceptionDesk';
 import { CounsellingDesk, OtDesk, SurgeryPage } from './pages/clinic/Surgery';
@@ -64,6 +68,12 @@ const router = createBrowserRouter(
         { path: 'patients/:patientId', element: <PatientRecord /> },
         { path: 'visits/:visitId', element: <VisitChartPage /> },
         { path: 'visits/:visitId/print/:kind', element: <PrintPage /> },
+        { path: 'bills/:billId/print', element: <BillPaper /> },
+        { path: 'credit-notes/:creditNoteId/print', element: <CreditNotePaper /> },
+        { path: 'reports', element: <BranchReports /> },
+        { path: 'paper-forms', element: <PaperForms /> },
+        { path: 'patients/:patientId/print/consent', element: <PatientConsentForm /> },
+        { path: 'surgeries/:surgeryId/print/consent', element: <SurgeryConsentForm /> },
         { path: 'bills/:billId', element: <BillPage /> },
         { path: 'surgeries/:surgeryId', element: <SurgeryPage /> },
         { path: 'help', element: <HelpHome /> },

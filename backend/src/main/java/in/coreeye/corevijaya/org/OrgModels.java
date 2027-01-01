@@ -73,7 +73,7 @@ public final class OrgModels {
     public record CentreProfile(UUID centreId, String code, String name, boolean main, String legalEntityName, String addressLine1,
                                 String addressLine2, String landmark, String city, String state, String pincode, String phone,
                                 String mobile, String email, String timings, String gstin, String registrationNo, String paymentTiming,
-                                String printNote, boolean deskPrints, int version) {
+                                String printNote, boolean deskPrints, int idleMinutes, int version) {
     }
 
     /** Every field is saved as sent; an empty field is cleared. Setting {@code main} moves the mark from the previous main centre. */
@@ -87,7 +87,8 @@ public final class OrgModels {
                                @Pattern(regexp = "^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$", message = "must be a 15-character GSTIN") String gstin,
                                @Size(max = 60) String registrationNo,
                                @NotNull @Pattern(regexp = "BEFORE_CONSULTATION|AFTER_CONSULTATION") String paymentTiming,
-                               @Size(max = 500) String printNote, boolean deskPrints, @NotNull Integer expectedVersion) {
+                               @Size(max = 500) String printNote, boolean deskPrints,
+                               @NotNull @Min(5) @Max(120) Integer idleMinutes, @NotNull Integer expectedVersion) {
     }
 
     public record UpdateLegalEntity(@NotBlank @Size(max = 200) String name, @NotNull Integer expectedVersion) {

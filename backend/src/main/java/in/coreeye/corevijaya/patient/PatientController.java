@@ -45,6 +45,27 @@ class PatientController {
         return patients.view(actor.require(), patientId);
     }
 
+    /** Other records that look like the same person. */
+    @GetMapping("/{patientId}/duplicates")
+    List<PatientView> possibleDuplicates(@PathVariable UUID patientId) {
+        return patients.duplicatesOf(actor.require(), patientId);
+    }
+
+    @PostMapping("/{patientId}/merge")
+    PatientView mergePatient(@PathVariable UUID patientId, @Valid @RequestBody PatientModels.MergePatient body) {
+        return patients.merge(actor.require(), patientId, body);
+    }
+
+    @GetMapping("/{patientId}/consents")
+    List<PatientModels.ConsentView> consents(@PathVariable UUID patientId) {
+        return patients.consents(actor.require(), patientId);
+    }
+
+    @PostMapping("/{patientId}/consents")
+    List<PatientModels.ConsentView> recordConsent(@PathVariable UUID patientId, @Valid @RequestBody PatientModels.RecordConsent body) {
+        return patients.recordConsent(actor.require(), patientId, body);
+    }
+
     @PutMapping("/{patientId}")
     PatientView updatePatient(@PathVariable UUID patientId, @Valid @RequestBody PatientModels.UpdatePatient body) {
         return patients.update(actor.require(), patientId, body);

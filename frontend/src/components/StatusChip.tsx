@@ -26,6 +26,7 @@ const COLOURS: Record<string, ChipProps['color']> = {
   READY: 'warning',
   COMPLETED: 'success',
   SUBMITTED: 'warning',
+  REQUESTED: 'warning',
   APPROVED: 'success',
 };
 

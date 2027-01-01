@@ -13,7 +13,7 @@ const ROLE_PERMISSIONS = {
   doctor: ['org.centre.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'eye.optometry.record', 'eye.consultation.record'],
   counselling: ['org.centre.read', 'patient.read', 'opd.queue.read', 'opd.appointment.manage', 'eye.clinical.read', 'eye.counselling.record', 'eye.surgery.schedule', 'billing.read'],
   surgeon: ['org.centre.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'eye.surgery.prepare', 'eye.surgery.operate'],
-  director: ['org.centre.read', 'workforce.read', 'iam.assignment.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'billing.read', 'billing.report.read', 'billing.discount.approve', 'billing.dayclose.approve', 'audit.read'],
+  director: ['org.centre.read', 'patient.register', 'patient.merge', 'workforce.read', 'iam.assignment.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'billing.read', 'billing.report.read', 'billing.discount.approve', 'billing.dayclose.approve', 'audit.read'],
   pharmacist: ['org.centre.read', 'patient.read', 'pharmacy.read', 'pharmacy.dispense', 'pharmacy.return', 'inventory.read', 'billing.read', 'billing.collect'],
   opticalsales: ['org.centre.read', 'patient.read', 'eye.clinical.read', 'optical.read', 'optical.order', 'optical.deliver', 'inventory.read', 'billing.read', 'billing.collect'],
   labtech: ['org.centre.read', 'opticallab.read', 'opticallab.process', 'inventory.read'],
@@ -165,6 +165,10 @@ export function supplyRoute(method, path, query) {
   return undefined;
 }
 
+let refundStep = 0;
+let corrected = false;
+const consents = [];
+
 export function clinicRoute(method, path, query) {
   let m;
   if (method === 'GET' && /^\/v1\/centres\/[^/]+\/clinic-board$/.test(path)) return board;
@@ -178,7 +182,8 @@ export function clinicRoute(method, path, query) {
   if ((m = path.match(/^\/v1\/visits\/([^/]+)$/)) && method === 'GET') {
     const v = visits.find((x) => x.id === m[1]) ?? visits[2];
     return { visit: v, clinicalVisible: true, optometry: v.id === visits[2].id ? optometry : undefined, consultation: v.id === visits[2].id ? consultation : undefined,
-      surgery: v.id === visits[2].id ? surgeries[0] : undefined, bills: v.id === visits[1].id ? [bill] : [], previousVisits: [] };
+      surgery: v.id === visits[2].id ? surgeries[0] : undefined, bills: v.id === visits[1].id ? [bill] : [], previousVisits: [],
+      corrections: corrected && v.id === visits[2].id ? [{ id: id(4900), section: 'CONSULTATION', reason: 'Wrong advice', correctedByName: 'Vijay Kumar', correctedAt: now, changes: [{ field: 'advice', before: 'Old advice', after: 'New advice' }] }] : [] };
   }
   if (method === 'GET' && (m = path.match(/^\/v1\/visits\/([^/]+)\/patient-copy$/))) return {
     visit: visits.find((x) => x.id === m[1]) ?? visits[0], diagnosis: 'Myopia, both eyes', advice: 'Wear glasses for distance', glassesPrescribed: true,
@@ -215,6 +220,32 @@ export function clinicRoute(method, path, query) {
   if (method === 'GET' && /^\/v1\/centres\/[^/]+\/bills$/.test(path)) return [bill, pendingBill];
   if (method === 'GET' && /^\/v1\/centres\/[^/]+\/discounts\/pending$/.test(path)) return [pendingBill];
   if (method === 'POST' && /^\/v1\/bills\/[^/]+\/discount\/decision$/.test(path)) return { bill: { ...pendingBill, discountStatus: 'APPROVED', discountAmount: 300 }, lines: [], payments: [] };
+  // One paid bill whose refund moves through its three steps.
+  const paidBill = () => ({ ...bill, id: id(7900), billNo: 'VEC/26-27/000009', status: 'PAID', grossAmount: 850, taxAmount: 0, netAmount: refundStep >= 2 ? 600 : 850, creditedAmount: refundStep >= 2 ? 250 : 0,
+    paidAmount: refundStep >= 3 ? 600 : 850, balance: refundStep === 2 ? -250 : 0, discountStatus: 'NONE', version: refundStep });
+  const note = () => ({ id: id(7950), centreId: VEC.id, billId: id(7900), billNo: 'VEC/26-27/000009', billDate: today, patientName: paidBill().patientName, patientUhid: paidBill().patientUhid, amount: 250, reason: 'Test was not done',
+    requestedByName: 'Priya Sharma', requestedAt: now, status: refundStep >= 2 ? 'APPROVED' : 'REQUESTED', creditNoteNo: refundStep >= 2 ? 'VEC/C26-27/00001' : undefined, issueDate: refundStep >= 2 ? today : undefined });
+  const paidDetail = () => ({ bill: paidBill(), documentTitle: 'Bill of supply', taxes: [{ gstRate: 0, taxable: 850, cgst: 0, sgst: 0, total: 850 }], creditNotes: refundStep ? [note()] : [],
+    lines: [{ id: id(7901), description: 'Consultation, new patient', hsnSac: '9993', quantity: 1, unitPrice: 600, gstRate: 0, amount: 600, taxAmount: 0 }, { id: id(7902), description: 'Refraction', hsnSac: '9993', quantity: 1, unitPrice: 250, gstRate: 0, amount: 250, taxAmount: 0 }],
+    payments: [{ id: id(7910), mode: 'CASH', amount: 850, businessDate: today, receivedByName: 'Priya Sharma', receivedAt: now, refund: false }, ...(refundStep >= 3 ? [{ id: id(7911), mode: 'CASH', amount: -250, businessDate: today, receivedByName: 'Priya Sharma', receivedAt: now, refund: true }] : [])] });
+  if (path === `/v1/bills/${id(7900)}`) { if (query.get('reset')) refundStep = 0; return paidDetail(); }
+  if (method === 'POST' && path === `/v1/bills/${id(7900)}/credit-notes`) { refundStep = 1; return paidDetail(); }
+  if (method === 'POST' && path === `/v1/credit-notes/${id(7950)}/decision`) { refundStep = 2; return note(); }
+  if (method === 'POST' && path === `/v1/bills/${id(7900)}/refund`) { refundStep = 3; return paidDetail(); }
+  if (method === 'GET' && path === `/v1/credit-notes/${id(7950)}`) return { creditNote: note(), taxes: [] };
+  if (method === 'GET' && /^\/v1\/centres\/[^/]+\/credit-notes$/.test(path)) return refundStep ? [note()] : [];
+  if (method === 'GET' && path === '/v1/reports/branches') return { from: today, to: today,
+    branches: [{ centreId: id(101), centreName: 'Vijayanagar', bills: 40, billed: 30000, discounts: 500, credits: 250, collected: 28000, refunded: 250, outstanding: 1500 },
+      { centreId: id(102), centreName: 'Nagadevanahalli', bills: 20, billed: 15000, discounts: 0, credits: 0, collected: 15000, refunded: 0, outstanding: 0 }],
+    gst: [{ centreId: id(101), centreName: 'Vijayanagar', gstRate: 0, taxable: 29250, cgst: 0, sgst: 0, total: 29250 }, { centreId: id(102), centreName: 'Nagadevanahalli', gstRate: 0, taxable: 15000, cgst: 0, sgst: 0, total: 15000 }] };
+  if (method === 'GET' && path === '/v1/reports/branch-activity') return [{ centreId: id(101), centreName: 'Vijayanagar', visits: 41, newConsultations: 20, surgeries: 3, cancelledVisits: 1, noShows: 2 }, { centreId: id(102), centreName: 'Nagadevanahalli', visits: 22, newConsultations: 12, surgeries: 1, cancelledVisits: 0, noShows: 1 }];
+  if (method === 'GET' && /^\/v1\/patients\/[^/]+\/duplicates$/.test(path)) return [patients[1]];
+  if (method === 'POST' && /^\/v1\/patients\/[^/]+\/merge$/.test(path)) return patients[0];
+  if (/^\/v1\/patients\/[^/]+\/consents$/.test(path)) { if (method === 'POST') consents.unshift({ id: id(7990), kind: 'CARE_AND_RECORDS', granted: true, method: 'SIGNED_PAPER', recordedByName: 'Priya Sharma', recordedAt: now }); return consents; }
+  if (method === 'POST' && (m = path.match(/^\/v1\/visits\/([^/]+)\/consultation\/correct$/))) {
+    corrected = true;
+    return { visit: visits[2], clinicalVisible: true, bills: [], previousVisits: [], corrections: [] };
+  }
   if (method === 'GET' && (m = path.match(/^\/v1\/bills\/([^/]+)$/))) {
     const b = m[1] === pendingBill.id ? pendingBill : bill;
     return { bill: b, lines: [{ id: id(7101), tariffItemId: tariff[0].id, description: 'Consultation, new patient', category: 'CONSULTATION', quantity: 1, unitPrice: 600, gstRate: 0, amount: 600, taxAmount: 0 }], payments: [] };

@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 
 import * as api from '../../api/generated/core-vijaya';
 import { useAction } from '../../api/useAction';
@@ -13,7 +13,9 @@ import { ProblemAlert } from '../../components/ProblemAlert';
 import { KeyValue, Section } from '../../components/Section';
 import { StatusChip } from '../../components/StatusChip';
 import { ageSex, dateLabel, eyeLabel, hhmm, money, StageChip, useWorkingCentre } from './common';
+import { ConsentSection } from './Consent';
 import { BookAppointmentDialog, RegisterPatientDialog, WalkInDialog } from './dialogs';
+import { MergeDialog } from './PatientMerge';
 
 /** The patient database: one record per person for the whole group, searchable by name, mobile or UHID. */
 export function Patients() {
@@ -70,7 +72,7 @@ export function PatientRecord() {
     enabled: session.hasAnywhere('opd.queue.read') || session.hasAnywhere('eye.clinical.read'),
   });
   const bills = useQuery({ queryKey: ['patient', patientId, 'bills'], queryFn: () => api.patientBills(patientId), enabled: session.hasAnywhere('billing.read') });
-  const [dialog, setDialog] = useState<'edit' | 'book' | 'walkin' | undefined>();
+  const [dialog, setDialog] = useState<'edit' | 'book' | 'walkin' | 'merge' | undefined>();
   if (patient.error) {
     return <ProblemAlert error={patient.error} />;
   }
@@ -79,12 +81,21 @@ export function PatientRecord() {
     return <Typography color="text.secondary">Loading…</Typography>;
   }
   const h = history.data;
+  if (p.status === 'MERGED') {
+    return (
+      <>
+        <PageHeader title={p.fullName ?? 'Patient'} subtitle={p.uhid} />
+        <Alert severity="info" action={<Button component={RouterLink} to={`/patients/${p.mergedIntoId}`}>Open {p.mergedIntoUhid}</Button>}>This record was joined into {p.mergedIntoUhid}.</Alert>
+      </>
+    );
+  }
   return (
     <>
       <PageHeader title={p.fullName ?? 'Patient'} subtitle={<>{p.uhid} · {ageSex(p.ageYears, p.sex)}{p.birthDate ? ` · born ${dateLabel(p.birthDate)}${p.birthDateEstimated ? ' (estimated)' : ''}` : ''} · {p.mobile ?? 'no mobile'}</>}
         actions={
           <>
             {session.hasAnywhere('patient.register') && <Button onClick={() => setDialog('edit')}>Edit details</Button>}
+            {session.hasAnywhere('patient.merge') && <Button onClick={() => setDialog('merge')}>Join duplicate…</Button>}
             {centreId && session.hasAtCentre('opd.appointment.manage', centreId) && <Button onClick={() => setDialog('book')}>Book appointment</Button>}
             {centreId && session.hasAtCentre('opd.checkin', centreId) && <Button variant="contained" onClick={() => setDialog('walkin')}>Check in now</Button>}
           </>
@@ -99,6 +110,7 @@ export function PatientRecord() {
               ['Registered at', p.registeredCentreName], ['Registered on', dateLabel(p.createdAt?.slice(0, 10))],
             ]} />
           </Section>
+          <ConsentSection patient={p} />
           {(h?.upcomingAppointments ?? []).length > 0 && (
             <Section title="Upcoming appointments">
               <KeyValue items={(h?.upcomingAppointments ?? []).map((a) => [`${dateLabel(a.appointmentDate)} ${hhmm(a.slotTime)}`, `${(a.visitType ?? '').replace('_', '-').toLowerCase()} · ${a.consultantName ?? 'any doctor'}`])} />
@@ -165,6 +177,7 @@ export function PatientRecord() {
           )}
         </Grid>
       </Grid>
+      {dialog === 'merge' && <MergeDialog keep={p} onClose={() => setDialog(undefined)} />}
       {dialog === 'edit' && <EditPatientDialog patient={p} onClose={() => setDialog(undefined)} />}
       {dialog === 'book' && centreId && <BookAppointmentDialog centreId={centreId} patient={p} onClose={() => setDialog(undefined)} />}
       {dialog === 'walkin' && centreId && <WalkInDialog centreId={centreId} patient={p} onClose={() => setDialog(undefined)} />}

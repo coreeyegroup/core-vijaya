@@ -15,6 +15,9 @@ public interface IdentityProvisioner {
     /** Changes the name and email shown on the login account; the login id and password stay. */
     void updateDetails(String subject, String email, String givenName, String familyName);
 
+    /** Replaces the password with a one-time one, ends the sessions at the identity provider, and returns it. */
+    String resetPassword(String subject);
+
     void disable(String subject);
 
     void enable(String subject);
@@ -26,4 +29,12 @@ public interface IdentityProvisioner {
      * Not required: existing authenticators are removed and sign-in needs the password only.
      */
     void setOneTimeCodeRequired(String subject, boolean required);
+
+    /** Removes the authenticator of a lost phone; a new one is set up at the next sign-in if {@code required}. */
+    default void removeAuthenticator(String subject, boolean required) {
+        setOneTimeCodeRequired(subject, false);
+        if (required) {
+            setOneTimeCodeRequired(subject, true);
+        }
+    }
 }

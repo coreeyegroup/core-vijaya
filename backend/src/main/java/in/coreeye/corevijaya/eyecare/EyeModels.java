@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import in.coreeye.corevijaya.billing.BillingDirectory.BillSummary;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -61,17 +62,37 @@ public final class EyeModels {
                             OffsetDateTime counsellingDoneAt, OffsetDateTime completedAt, Integer waitingMinutes,
                             boolean surgeryAdvised, String noChargeReason, String cancelReason, String centreName,
                             /** The branch collects before the consultation and nothing is paid yet. */
-                            boolean paymentDue, LocalDate followUpOn, int version) {
+                            boolean paymentDue, LocalDate followUpOn, boolean enteredLate, int version) {
     }
 
     public record StartVisit(@NotNull UUID patientId, @NotBlank @Pattern(regexp = "NEW|REVIEW|POST_OP") String visitType,
-                             @Size(max = 500) String chiefComplaint, UUID consultantPersonId) {
+                             @Size(max = 500) String chiefComplaint, UUID consultantPersonId,
+                             /** Only for a visit written on paper: the day it took place, up to 14 days back. */
+                             LocalDate paperDate) {
     }
 
     /** What the patient takes home. The diagnosis is included only for clinical staff; notes and examination never. */
     public record PatientCopy(VisitView visit, String diagnosis, String medications, String advice, boolean glassesPrescribed,
                               OptometryView refraction, String doctorName, String doctorTitle, String doctorQualification,
-                              String doctorRegistrationNo) {
+                              String doctorRegistrationNo, OffsetDateTime correctedAt) {
+    }
+
+    public record FieldChange(String field, String before, String after) {
+    }
+
+    /** What was changed after the section had been completed. The wrong values stay readable. */
+    public record CorrectionView(UUID id, String section, String reason, String correctedByName, OffsetDateTime correctedAt,
+                                 List<FieldChange> changes) {
+    }
+
+    public record CorrectConsultation(@NotBlank @Size(max = 500) String reason, @NotNull @Valid SaveConsultation values) {
+    }
+
+    public record CorrectOptometry(@NotBlank @Size(max = 500) String reason, @NotNull @Valid SaveOptometry values) {
+    }
+
+    /** One branch in a period, without names. */
+    public record BranchActivity(UUID centreId, String centreName, int visits, int newConsultations, int surgeries, int cancelledVisits, int noShows) {
     }
 
     /** A review the doctor asked for that is not booked yet. */
@@ -189,7 +210,8 @@ public final class EyeModels {
 
     /** The visit as every department sees it. Clinical sections are null unless the viewer may read them. */
     public record VisitChart(VisitView visit, boolean clinicalVisible, OptometryView optometry, ConsultationView consultation,
-                             SurgeryView surgery, boolean billingVisible, List<BillSummary> bills, List<VisitView> previousVisits) {
+                             SurgeryView surgery, boolean billingVisible, List<BillSummary> bills, List<VisitView> previousVisits,
+                             List<CorrectionView> corrections) {
     }
 
     public record HistoryVisit(VisitView visit, String diagnosis, String diagnosisCode, String bcvaRe, String bcvaLe,

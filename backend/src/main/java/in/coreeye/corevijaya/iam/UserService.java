@@ -188,6 +188,37 @@ public class UserService {
         }
     }
 
+    /** Resets a login; the caller has checked that this may be done. {@code record} writes the audit entry. Returns the one-time password, if any. */
+    String resetLogin(UUID userId, boolean password, boolean phone, java.util.function.IntConsumer record) {
+        if (!password && !phone) {
+            throw new RuleViolationException("iam.login-reset.nothing", "Choose the password, the phone, or both");
+        }
+        UserView user = row(userId);
+        String subject = subjectOf(userId);
+        if (!"ACTIVE".equals(user.status()) || subject == null) {
+            throw new RuleViolationException("iam.login-reset.closed", "This login is closed; open it first");
+        }
+        record.accept(support.endSessionsAndBumpAccess(userId));
+        // Last: a failure here undoes the steps above, and nothing after it can fail and hide the new password.
+        if (phone) {
+            provisioner.removeAuthenticator(subject, user.mfaRequired());
+        }
+        return password ? provisioner.resetPassword(subject) : null;
+    }
+
+    static String resetInstructions(boolean password, boolean phone) {
+        return (password ? "Give this password to the person privately. It works once; the next sign-in asks for a new one. " : "")
+                + (phone ? "The next sign-in asks the person to set up the authenticator app on the new phone. They must also remove the old entry." : "");
+    }
+
+    /** From the server console, for a login nobody on the screen may reset (developer, owner). */
+    @Transactional
+    public java.util.Optional<String> resetFromConsole(UUID tenantId, String username) {
+        return jdbc.sql("select id from iam.user_account where lower(username) = lower(:u)").param("u", username).query(UUID.class).optional()
+                .map(id -> resetLogin(id, true, true, sessions -> audit.record(AuditEntry.system(tenantId, "server console", "iam.staff-login.reset",
+                        "user_account", id, null, IamSupport.details("username", username, "password", true, "phone", true, "sessionsEnded", sessions)))));
+    }
+
     private UserView disableAccount(Actor actor, UUID userId, IamModels.ChangeUserStatus cmd) {
         if (actor.userId().equals(userId)) {
             throw new RuleViolationException("iam.user.self-disable", "You cannot disable your own account");

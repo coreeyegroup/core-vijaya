@@ -202,6 +202,32 @@ public class StaffAccessService {
         return created;
     }
 
+    /**
+     * New one-time password and/or new authenticator. Whoever resets a login could use it, so this needs the same level as
+     * giving all of that person's access. For the developer and owner it is done on the server (core-vijaya reset-login).
+     */
+    @Transactional
+    public StaffAccessModels.LoginReset resetLogin(Actor actor, UUID userId, StaffAccessModels.ResetLogin cmd) {
+        String action = "iam.staff-login.reset";
+        Account target = lockedAccount(userId);
+        requireMayChange(actor, action, target);
+        List<Giving> giving = giving(actor);
+        List<Held> theirs = heldBy(userId);
+        if (theirs.isEmpty()) {
+            refuse(actor, action, userId, "This person has no access now; switch a branch on first");
+        }
+        for (Held h : theirs) {
+            if (h.scope().type() != ScopeType.CENTRE || !mayGive(actor, giving, h.roleId(), h.scope().id())) {
+                refuse(actor, action, userId, "This person also works as " + h.roleName() + " at " + support.scopeName(h.scope().type().name(), h.scope().id())
+                        + ". Somebody who gives that access must reset the login");
+            }
+        }
+        String password = users.resetLogin(userId, cmd.password(), cmd.phone(), sessions -> audit.record(AuditEntry.success(actor, action,
+                "user_account", userId, null, IamSupport.details("username", target.username(), "reason", cmd.reason(),
+                        "password", cmd.password(), "phone", cmd.phone(), "sessionsEnded", sessions))));
+        return new StaffAccessModels.LoginReset(target.name(), target.username(), password, UserService.resetInstructions(cmd.password(), cmd.phone()));
+    }
+
     @Transactional
     public StaffMember setLogin(Actor actor, UUID userId, StaffAccessModels.SetStaffLogin cmd) {
         String action = cmd.active() ? "iam.staff-login.open" : "iam.staff-login.close";

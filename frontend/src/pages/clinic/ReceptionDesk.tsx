@@ -38,6 +38,7 @@ export function ReceptionDesk() {
       <PageHeader title="Reception desk" subtitle={<>{centreName} · patient registration, appointments, check-in and checkout</>}
         actions={ok && centreId ? (
           <>
+            <Button component={RouterLink} to="/paper-forms">Paper forms</Button>
             {session.hasAtCentre('patient.register', centreId) && <Button onClick={() => setDialog('register')}>Register patient</Button>}
             {session.hasAtCentre('opd.appointment.manage', centreId) && <Button onClick={() => setDialog('book')}>Book appointment</Button>}
             {session.hasAtCentre('opd.checkin', centreId) && <Button variant="contained" onClick={() => setDialog('walkin')}>Walk-in check-in</Button>}
@@ -152,7 +153,7 @@ export function VisitTable({ rows, loading, empty, extra }: { rows?: api.VisitVi
         { key: 'type', header: 'Visit', render: (r) => (r.visitType ?? '').replace('_', '-').toLowerCase(), value: (r) => r.visitType },
         { key: 'complaint', header: 'Complaint', render: (r) => r.chiefComplaint ?? '—' },
         { key: 'doctor', header: 'Doctor', render: (r) => r.consultantName ?? '—', value: (r) => r.consultantName },
-        { key: 'stage', header: 'Stage', render: (r) => <Stack direction="row" spacing={0.5}><StageChip stage={r.stage} />{r.paymentDue && <Chip size="small" color="warning" label="Not paid" />}</Stack>, value: (r) => r.stage },
+        { key: 'stage', header: 'Stage', render: (r) => <Stack direction="row" spacing={0.5}><StageChip stage={r.stage} />{r.paymentDue && <Chip size="small" color="warning" label="Not paid" />}{r.enteredLate && <Chip size="small" variant="outlined" label={`Paper, ${dateLabel(r.visitDate)}`} />}</Stack>, value: (r) => r.stage },
         { key: 'wait', header: 'Waiting', align: 'right', render: (r) => waited(r.waitingMinutes), value: (r) => r.waitingMinutes ?? -1 },
         ...(extra ? [{ key: 'extra', header: '', align: 'right' as const, render: extra }] : []),
       ]}

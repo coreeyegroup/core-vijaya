@@ -558,6 +558,15 @@
           "bill": {
             "$ref": "#/components/schemas/BillView"
           },
+          "creditNotes": {
+            "items": {
+              "$ref": "#/components/schemas/CreditNoteView"
+            },
+            "type": "array"
+          },
+          "documentTitle": {
+            "type": "string"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/BillLineView"
@@ -567,6 +576,12 @@
           "payments": {
             "items": {
               "$ref": "#/components/schemas/PaymentView"
+            },
+            "type": "array"
+          },
+          "taxes": {
+            "items": {
+              "$ref": "#/components/schemas/TaxRow"
             },
             "type": "array"
           }
@@ -586,6 +601,9 @@
           },
           "gstRate": {
             "type": "number"
+          },
+          "hsnSac": {
+            "type": "string"
           },
           "id": {
             "format": "uuid",
@@ -663,6 +681,9 @@
           },
           "createdByName": {
             "type": "string"
+          },
+          "creditedAmount": {
+            "type": "number"
           },
           "discountAmount": {
             "type": "number"
@@ -782,6 +803,97 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BranchActivity": {
+        "properties": {
+          "cancelledVisits": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "centreName": {
+            "type": "string"
+          },
+          "newConsultations": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "noShows": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "surgeries": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "visits": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BranchMoney": {
+        "properties": {
+          "billed": {
+            "type": "number"
+          },
+          "bills": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "centreName": {
+            "type": "string"
+          },
+          "collected": {
+            "type": "number"
+          },
+          "credits": {
+            "type": "number"
+          },
+          "discounts": {
+            "type": "number"
+          },
+          "outstanding": {
+            "type": "number"
+          },
+          "refunded": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "BranchReport": {
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/BranchMoney"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "gst": {
+            "items": {
+              "$ref": "#/components/schemas/GstRow"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
             "type": "string"
           }
         },
@@ -976,6 +1088,10 @@
           },
           "gstin": {
             "type": "string"
+          },
+          "idleMinutes": {
+            "format": "int32",
+            "type": "integer"
           },
           "landmark": {
             "type": "string"
@@ -1363,6 +1479,9 @@
           "collected": {
             "type": "number"
           },
+          "credits": {
+            "type": "number"
+          },
           "discounts": {
             "type": "number"
           },
@@ -1383,8 +1502,39 @@
             "format": "int32",
             "type": "integer"
           },
+          "refunded": {
+            "type": "number"
+          },
           "to": {
             "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConsentView": {
+        "properties": {
+          "givenBy": {
+            "type": "string"
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedByName": {
             "type": "string"
           }
         },
@@ -1470,6 +1620,68 @@
           },
           "visitId": {
             "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CorrectConsultation": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "values": {
+            "$ref": "#/components/schemas/SaveConsultation"
+          }
+        },
+        "required": [
+          "reason",
+          "values"
+        ],
+        "type": "object"
+      },
+      "CorrectOptometry": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "values": {
+            "$ref": "#/components/schemas/SaveOptometry"
+          }
+        },
+        "required": [
+          "reason",
+          "values"
+        ],
+        "type": "object"
+      },
+      "CorrectionView": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            },
+            "type": "array"
+          },
+          "correctedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "correctedByName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "section": {
             "type": "string"
           }
         },
@@ -2022,6 +2234,10 @@
           "gstRate": {
             "type": "number"
           },
+          "hsnSac": {
+            "pattern": "^$|^[0-9]{4,8}$",
+            "type": "string"
+          },
           "name": {
             "maxLength": 200,
             "minLength": 0,
@@ -2087,6 +2303,87 @@
         "required": [
           "personId"
         ],
+        "type": "object"
+      },
+      "CreditNoteDetail": {
+        "properties": {
+          "creditNote": {
+            "$ref": "#/components/schemas/CreditNoteView"
+          },
+          "taxes": {
+            "items": {
+              "$ref": "#/components/schemas/TaxRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CreditNoteView": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "billDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "billId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "billNo": {
+            "type": "string"
+          },
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "creditNoteNo": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedByName": {
+            "type": "string"
+          },
+          "decisionNote": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issueDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "patientId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "patientUhid": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedByName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "DayClosePreview": {
@@ -2217,6 +2514,22 @@
           "approve",
           "expectedVersion",
           "note"
+        ],
+        "type": "object"
+      },
+      "DecideCreditNote": {
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "approve"
         ],
         "type": "object"
       },
@@ -2804,6 +3117,20 @@
         },
         "type": "object"
       },
+      "FieldChange": {
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FollowUpView": {
         "properties": {
           "consultantName": {
@@ -2859,6 +3186,61 @@
           "roleId": {
             "format": "uuid",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GiveRefund": {
+        "properties": {
+          "amount": {
+            "minimum": 0.01,
+            "type": "number"
+          },
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mode": {
+            "minLength": 1,
+            "pattern": "CASH|CARD|UPI|INSURANCE|CORPORATE",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "expectedVersion",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "GstRow": {
+        "properties": {
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "centreName": {
+            "type": "string"
+          },
+          "cgst": {
+            "type": "number"
+          },
+          "gstRate": {
+            "type": "number"
+          },
+          "sgst": {
+            "type": "number"
+          },
+          "taxable": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -3312,6 +3694,23 @@
         ],
         "type": "object"
       },
+      "LoginReset": {
+        "properties": {
+          "instructions": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "temporaryPassword": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Me": {
         "properties": {
           "centres": {
@@ -3369,6 +3768,37 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "MergePatient": {
+        "properties": {
+          "confirmDifferences": {
+            "type": "boolean"
+          },
+          "duplicateId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "duplicateVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "duplicateId",
+          "duplicateVersion",
+          "expectedVersion",
+          "reason"
+        ],
         "type": "object"
       },
       "ModuleInfo": {
@@ -3861,6 +4291,10 @@
           "advice": {
             "type": "string"
           },
+          "correctedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "diagnosis": {
             "type": "string"
           },
@@ -3975,6 +4409,13 @@
             "format": "uuid",
             "type": "string"
           },
+          "mergedIntoId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mergedIntoUhid": {
+            "type": "string"
+          },
           "mobile": {
             "type": "string"
           },
@@ -4032,6 +4473,9 @@
           },
           "reference": {
             "type": "string"
+          },
+          "refund": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -4695,6 +5139,34 @@
         },
         "type": "object"
       },
+      "RecordConsent": {
+        "properties": {
+          "givenBy": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "kind": {
+            "minLength": 1,
+            "pattern": "CARE_AND_RECORDS|MESSAGES",
+            "type": "string"
+          },
+          "method": {
+            "minLength": 1,
+            "pattern": "SIGNED_PAPER|VERBAL",
+            "type": "string"
+          }
+        },
+        "required": [
+          "granted",
+          "kind",
+          "method"
+        ],
+        "type": "object"
+      },
       "RegisterPatient": {
         "properties": {
           "abhaNumber": {
@@ -4906,6 +5378,29 @@
         ],
         "type": "object"
       },
+      "RequestCreditNote": {
+        "properties": {
+          "amount": {
+            "minimum": 0.01,
+            "type": "number"
+          },
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object"
+      },
       "RequestDiscount": {
         "properties": {
           "amount": {
@@ -4925,6 +5420,25 @@
         "required": [
           "amount",
           "expectedVersion",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ResetLogin": {
+        "properties": {
+          "password": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
           "reason"
         ],
         "type": "object"
@@ -5924,6 +6438,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "paperDate": {
+            "format": "date",
+            "type": "string"
+          },
           "patientId": {
             "format": "uuid",
             "type": "string"
@@ -6273,6 +6791,9 @@
           "gstRate": {
             "type": "number"
           },
+          "hsnSac": {
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -6293,6 +6814,26 @@
           "version": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TaxRow": {
+        "properties": {
+          "cgst": {
+            "type": "number"
+          },
+          "gstRate": {
+            "type": "number"
+          },
+          "sgst": {
+            "type": "number"
+          },
+          "taxable": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -6386,6 +6927,12 @@
             "pattern": "^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
             "type": "string"
           },
+          "idleMinutes": {
+            "format": "int32",
+            "maximum": 120,
+            "minimum": 5,
+            "type": "integer"
+          },
           "landmark": {
             "maxLength": 200,
             "minLength": 0,
@@ -6438,6 +6985,7 @@
         },
         "required": [
           "expectedVersion",
+          "idleMinutes",
           "main",
           "name",
           "paymentTiming"
@@ -6704,6 +7252,10 @@
           "gstRate": {
             "type": "number"
           },
+          "hsnSac": {
+            "pattern": "^$|^[0-9]{4,8}$",
+            "type": "string"
+          },
           "name": {
             "maxLength": 200,
             "minLength": 0,
@@ -6833,6 +7385,12 @@
           "consultation": {
             "$ref": "#/components/schemas/ConsultationView"
           },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionView"
+            },
+            "type": "array"
+          },
           "optometry": {
             "$ref": "#/components/schemas/OptometryView"
           },
@@ -6888,6 +7446,9 @@
           "counsellingDoneAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "enteredLate": {
+            "type": "boolean"
           },
           "followUpOn": {
             "format": "date",
@@ -7415,6 +7976,47 @@
         ]
       }
     },
+    "/v1/bills/{billId}/credit-notes": {
+      "post": {
+        "operationId": "requestCreditNote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "billId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestCreditNote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "billing-controller"
+        ]
+      }
+    },
     "/v1/bills/{billId}/discount": {
       "post": {
         "operationId": "requestDiscount",
@@ -7557,6 +8159,47 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CollectPayment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "billing-controller"
+        ]
+      }
+    },
+    "/v1/bills/{billId}/refund": {
+      "post": {
+        "operationId": "giveRefund",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "billId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveRefund"
               }
             }
           },
@@ -8045,6 +8688,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CollectionReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "billing-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/credit-notes": {
+      "get": {
+        "operationId": "creditNotes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CreditNoteView"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -9307,6 +9984,78 @@
         },
         "tags": [
           "eye-controller"
+        ]
+      }
+    },
+    "/v1/credit-notes/{creditNoteId}": {
+      "get": {
+        "operationId": "creditNote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "creditNoteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditNoteDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "billing-controller"
+        ]
+      }
+    },
+    "/v1/credit-notes/{creditNoteId}/decision": {
+      "post": {
+        "operationId": "decideCreditNote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "creditNoteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideCreditNote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditNoteView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "billing-controller"
         ]
       }
     },
@@ -10918,6 +11667,82 @@
         ]
       }
     },
+    "/v1/patients/{patientId}/consents": {
+      "get": {
+        "operationId": "consents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "patient-controller"
+        ]
+      },
+      "post": {
+        "operationId": "recordConsent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConsent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "patient-controller"
+        ]
+      }
+    },
     "/v1/patients/{patientId}/diagnostic-orders": {
       "get": {
         "operationId": "patientDiagnostics",
@@ -10952,6 +11777,40 @@
         ]
       }
     },
+    "/v1/patients/{patientId}/duplicates": {
+      "get": {
+        "operationId": "possibleDuplicates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PatientView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "patient-controller"
+        ]
+      }
+    },
     "/v1/patients/{patientId}/eye-history": {
       "get": {
         "operationId": "patientEyeHistory",
@@ -10980,6 +11839,47 @@
         },
         "tags": [
           "eye-controller"
+        ]
+      }
+    },
+    "/v1/patients/{patientId}/merge": {
+      "post": {
+        "operationId": "mergePatient",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergePatient"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "patient-controller"
         ]
       }
     },
@@ -11533,6 +12433,89 @@
         ]
       }
     },
+    "/v1/reports/branch-activity": {
+      "get": {
+        "operationId": "branchActivity",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BranchActivity"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "eye-controller"
+        ]
+      }
+    },
+    "/v1/reports/branches": {
+      "get": {
+        "operationId": "branchReport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "billing-controller"
+        ]
+      }
+    },
     "/v1/responsibilities": {
       "post": {
         "operationId": "assignResponsibility",
@@ -12042,6 +13025,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffMember"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "staff-access-controller"
+        ]
+      }
+    },
+    "/v1/staff-access/{userId}/reset": {
+      "post": {
+        "operationId": "resetStaffLogin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginReset"
                 }
               }
             },
@@ -12959,6 +13983,47 @@
         ]
       }
     },
+    "/v1/visits/{visitId}/consultation/correct": {
+      "post": {
+        "operationId": "correctConsultation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "visitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectConsultation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitChart"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "eye-controller"
+        ]
+      }
+    },
     "/v1/visits/{visitId}/follow-up/close": {
       "post": {
         "operationId": "closeFollowUp",
@@ -13012,6 +14077,47 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SaveOptometry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitChart"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "eye-controller"
+        ]
+      }
+    },
+    "/v1/visits/{visitId}/optometry/correct": {
+      "post": {
+        "operationId": "correctOptometry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "visitId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectOptometry"
               }
             }
           },

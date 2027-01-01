@@ -17,3 +17,4 @@ One file per decision. A new library, infrastructure component or pattern needs 
 - [ADR-0018](0018-profiles-and-update-command.md): Staff profiles, branch details and the update command
 - [ADR-0019](0019-access-levels-and-branch-switch.md): Access levels and the branch switch
 - [ADR-0020](0020-daily-workflow-options.md): Daily workflow options per branch, patient papers and shared history
+- [ADR-0021](0021-corrections-refunds-and-recovery.md): Corrections, refunds, GST papers, duplicate patients and recovery

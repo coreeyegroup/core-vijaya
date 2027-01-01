@@ -31,3 +31,13 @@ Opening a record is written to the audit trail with your name and the time.
 ## Duplicates
 
 If one person has two UHIDs, do not register a third: note both UHIDs and report it to the administrator. Merging records is planned for a later release.
+
+## Two records for one patient
+
+A manager or administrator opens the record that should stay and chooses **Join duplicate…**. Compare both records, check with the patient, write the reason, and confirm. All visits, bills and appointments move. Searching the closed number opens the record that stayed.
+
+This cannot be undone on the screen. If you are not sure that it is one person, do not join.
+
+## Consent
+
+The record shows the latest answer for treatment and records, and for reminders. Earlier answers stay stored. A patient may take a consent back: record **No, or taken back**.

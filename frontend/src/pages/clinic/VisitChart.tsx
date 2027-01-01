@@ -31,6 +31,7 @@ import { KeyValue, Section } from '../../components/Section';
 import { StatusChip } from '../../components/StatusChip';
 import { BillActions } from './BillActions';
 import { ageSex, clock, dateLabel, eyeLabel, money, StageChip, VisitStepper } from './common';
+import { Corrections } from './Corrections';
 import { ReasonDialog } from './dialogs';
 import { formatMedicines, MedicineEditor, medicineWithoutName, parseMedicines } from './MedicineEditor';
 import { useCentreProfile } from '../centreProfile';
@@ -76,7 +77,7 @@ export function VisitChartPage() {
     <>
       <PageHeader
         title={`Token ${v.tokenNo} · ${v.patientName}`}
-        subtitle={<>{v.patientUhid} · {ageSex(v.patientAge, v.patientSex)} · {v.patientMobile ?? 'no mobile'} · {(v.visitType ?? '').replace('_', '-').toLowerCase()} visit on {dateLabel(v.visitDate)} · {v.centreName}</>}
+        subtitle={<>{v.patientUhid} · {ageSex(v.patientAge, v.patientSex)} · {v.patientMobile ?? 'no mobile'} · {(v.visitType ?? '').replace('_', '-').toLowerCase()} visit on {dateLabel(v.visitDate)} · {v.centreName}{v.enteredLate && ' · typed in from paper'}</>}
         actions={
           <>
             <PrintButtons v={v} glasses={c.consultation?.glassesPrescribed} clinical={!!c.clinicalVisible} />
@@ -96,6 +97,7 @@ export function VisitChartPage() {
         <Grid size={{ xs: 12, lg: 8 }}>
           {c.clinicalVisible && <OptometrySection chart={c} />}
           {c.clinicalVisible && <ConsultationSection chart={c} />}
+          {c.clinicalVisible && (c.corrections ?? []).length > 0 && <Corrections list={c.corrections ?? []} />}
           {c.clinicalVisible && c.surgery && <SurgerySummary surgery={c.surgery} />}
           {(session.hasAtCentre('pharmacy.prescribe', v.centreId) || session.hasAtCentre('pharmacy.read', v.centreId)) && (
             <Section title="Medicines" actions={session.hasAtCentre('pharmacy.prescribe', v.centreId) && <Button onClick={() => setPrescribing(true)}>Prescribe</Button>}>
@@ -162,6 +164,15 @@ export function VisitChartPage() {
   );
 }
 
+function CorrectButtons({ correcting, what, disabled, onStart, onStop, onSave }: { correcting: boolean; what: string; disabled?: boolean; onStart: () => void; onStop: () => void; onSave: () => void }) {
+  return correcting ? (
+    <>
+      <Button onClick={onStop}>Stop, keep as it was</Button>
+      <Button variant="contained" color="warning" onClick={onSave} disabled={disabled}>Save correction…</Button>
+    </>
+  ) : <Button onClick={onStart}>Correct this {what}…</Button>;
+}
+
 /** Papers of this visit. Reception prints the token, and the prescription where the branch allows it. */
 function PrintButtons({ v, glasses, clinical }: { v: api.VisitView; glasses?: boolean; clinical: boolean }) {
   const session = useSession();
@@ -204,16 +215,21 @@ function OptometrySection({ chart }: { chart: api.VisitChart }) {
   const session = useSession();
   const v = chart.visit!;
   const o = chart.optometry;
-  const canEdit = session.hasAtCentre('eye.optometry.record', v.centreId) && (v.stage === 'OPTOMETRY' || v.stage === 'CONSULTATION');
+  const [correcting, setCorrecting] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const open = session.hasAtCentre('eye.optometry.record', v.centreId) && (v.stage === 'OPTOMETRY' || v.stage === 'CONSULTATION');
+  const canCorrect = session.hasAtCentre('eye.optometry.record', v.centreId) && !!v.consultationDoneAt && v.stage !== 'CANCELLED' && !!o;
+  const canEdit = open || correcting;
   const [f, setF] = useState<Opto>(() => fromOptometry(o));
-  const save = useAction(
-    (complete: boolean) => api.saveOptometry(v.id!, {
+  const values = (complete: boolean): api.SaveOptometry => ({
       ucvaRe: txt(f.ucvaRe), ucvaLe: txt(f.ucvaLe), pgvaRe: txt(f.pgvaRe), pgvaLe: txt(f.pgvaLe), nearRe: txt(f.nearRe), nearLe: txt(f.nearLe),
       sphRe: num(f.sphRe), cylRe: num(f.cylRe), axisRe: num(f.axisRe), addRe: num(f.addRe), bcvaRe: txt(f.bcvaRe),
       sphLe: num(f.sphLe), cylLe: num(f.cylLe), axisLe: num(f.axisLe), addLe: num(f.addLe), bcvaLe: txt(f.bcvaLe),
       iopRe: num(f.iopRe), iopLe: num(f.iopLe), iopMethod: txt(f.iopMethod), colourVision: txt(f.colourVision), notes: txt(f.notes),
       complete, expectedVersion: o?.version,
-    }),
+  });
+  const save = useAction(
+    (complete: boolean) => api.saveOptometry(v.id!, values(complete)),
     { invalidate: [['visit', v.id!], ['visits'], ['clinic-board']], success: (r) => (r.visit?.stage === 'CONSULTATION' && v.stage === 'OPTOMETRY' ? 'Optometry complete; sent to the doctor' : 'Optometry saved') },
   );
   const field = (k: OptoKey, label: string, options?: string[], type?: string) => options ? (
@@ -238,7 +254,10 @@ function OptometrySection({ chart }: { chart: api.VisitChart }) {
   ];
   return (
     <Section title="Optometry" description={o ? `Recorded by ${o.recordedByName} at ${clock(o.recordedAt)}` : 'Vision, refraction and eye pressure'}
-      actions={canEdit ? (
+      actions={canCorrect ? (
+        <CorrectButtons correcting={correcting} what="eye test" onStart={() => { setF(fromOptometry(o)); setCorrecting(true); }}
+          onStop={() => { setF(fromOptometry(o)); setCorrecting(false); }} onSave={() => setAsking(true)} />
+      ) : open ? (
         <>
           <Button onClick={() => save.mutate(false)} disabled={save.isPending}>Save</Button>
           {v.stage === 'OPTOMETRY' && <Button variant="contained" onClick={() => save.mutate(true)} disabled={save.isPending}>Complete and send to doctor</Button>}
@@ -276,6 +295,10 @@ function OptometrySection({ chart }: { chart: api.VisitChart }) {
         </Stack>
         <ProblemAlert error={save.error} />
       </Paper>
+      {asking && (
+        <ReasonDialog title="Save the correction" label="What was wrong?" submitLabel="Save correction" success="Corrected; the earlier values stay readable" onClose={() => setAsking(false)}
+          run={async (reason) => { const x = await api.correctOptometry(v.id!, { reason, values: values(false) }); setCorrecting(false); return x; }} />
+      )}
     </Section>
   );
 }
@@ -286,25 +309,32 @@ function ConsultationSection({ chart }: { chart: api.VisitChart }) {
   const session = useSession();
   const v = chart.visit!;
   const c = chart.consultation;
-  const canEdit = session.hasAtCentre('eye.consultation.record', v.centreId) && (v.stage === 'OPTOMETRY' || v.stage === 'CONSULTATION');
-  const [f, setF] = useState(() => ({
+  const [correcting, setCorrecting] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const open = session.hasAtCentre('eye.consultation.record', v.centreId) && (v.stage === 'OPTOMETRY' || v.stage === 'CONSULTATION');
+  const canCorrect = session.hasAtCentre('eye.consultation.record', v.centreId) && !!v.consultationDoneAt && v.stage !== 'CANCELLED' && !!c;
+  const canEdit = open || correcting;
+  const initial = () => ({
     history: c?.history ?? '', anteriorSegmentRe: c?.anteriorSegmentRe ?? '', anteriorSegmentLe: c?.anteriorSegmentLe ?? '',
     posteriorSegmentRe: c?.posteriorSegmentRe ?? '', posteriorSegmentLe: c?.posteriorSegmentLe ?? '', diagnosis: c?.diagnosis ?? '',
     diagnosisCode: c?.diagnosisCode ?? '', diagnosisEye: c?.diagnosisEye ?? '',
     glassesPrescribed: c?.glassesPrescribed ?? false, advice: c?.advice ?? '', followUpDays: c?.followUpDays?.toString() ?? '',
     surgeryAdvised: c?.surgeryAdvised ?? false, surgeryProcedure: c?.surgeryProcedure ?? '', surgeryEye: c?.surgeryEye ?? '',
     surgeryUrgency: c?.surgeryUrgency ?? 'ROUTINE',
-  }));
+  });
+  const [f, setF] = useState(initial);
   const [medicines, setMedicines] = useState(() => parseMedicines(c?.medications));
-  const save = useAction(
-    (complete: boolean) => api.saveConsultation(v.id!, {
+  const reset = () => { setF(initial()); setMedicines(parseMedicines(c?.medications)); };
+  const values = (complete: boolean): api.SaveConsultation => ({
       history: txt(f.history), anteriorSegmentRe: txt(f.anteriorSegmentRe), anteriorSegmentLe: txt(f.anteriorSegmentLe),
       posteriorSegmentRe: txt(f.posteriorSegmentRe), posteriorSegmentLe: txt(f.posteriorSegmentLe), diagnosis: txt(f.diagnosis),
       diagnosisCode: txt(f.diagnosisCode.toUpperCase()), diagnosisEye: txt(f.diagnosisEye), medications: txt(formatMedicines(medicines)),
       glassesPrescribed: f.glassesPrescribed, advice: txt(f.advice), followUpDays: num(f.followUpDays), surgeryAdvised: f.surgeryAdvised,
       surgeryProcedure: f.surgeryAdvised ? txt(f.surgeryProcedure) : undefined, surgeryEye: f.surgeryAdvised ? txt(f.surgeryEye) : undefined,
       surgeryUrgency: f.surgeryAdvised ? txt(f.surgeryUrgency) : undefined, complete, expectedVersion: c?.version,
-    }),
+  });
+  const save = useAction(
+    (complete: boolean) => api.saveConsultation(v.id!, values(complete)),
     {
       invalidate: [['visit', v.id!], ['visits'], ['clinic-board'], ['surgeries']],
       success: (r) => r.visit?.stage === 'COUNSELLING' ? 'Consultation complete; sent to surgery counselling' : r.visit?.stage === 'CHECKOUT' ? 'Consultation complete; sent to checkout' : 'Consultation saved',
@@ -316,7 +346,10 @@ function ConsultationSection({ chart }: { chart: api.VisitChart }) {
   );
   return (
     <Section title="Consultation" description={c ? `By ${c.consultantName ?? c.recordedByName} at ${clock(c.recordedAt)}` : 'Examination, diagnosis and treatment'}
-      actions={canEdit ? (
+      actions={canCorrect ? (
+        <CorrectButtons correcting={correcting} what="consultation" disabled={nameless} onStart={() => { reset(); setCorrecting(true); }}
+          onStop={() => { reset(); setCorrecting(false); }} onSave={() => setAsking(true)} />
+      ) : open ? (
         <>
           <Button onClick={() => save.mutate(false)} disabled={save.isPending || nameless}>Save</Button>
           <Button variant="contained" onClick={() => save.mutate(true)} disabled={save.isPending || nameless}>
@@ -374,6 +407,10 @@ function ConsultationSection({ chart }: { chart: api.VisitChart }) {
         </Stack>
         <ProblemAlert error={save.error} />
       </Paper>
+      {asking && (
+        <ReasonDialog title="Save the correction" label="What was wrong?" submitLabel="Save correction" success="Corrected; the earlier values stay readable" onClose={() => setAsking(false)}
+          run={async (reason) => { const x = await api.correctConsultation(v.id!, { reason, values: values(false) }); setCorrecting(false); return x; }} />
+      )}
     </Section>
   );
 }

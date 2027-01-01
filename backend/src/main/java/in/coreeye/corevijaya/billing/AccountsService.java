@@ -2,14 +2,19 @@ package in.coreeye.corevijaya.billing;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import in.coreeye.corevijaya.audit.AuditEntry;
 import in.coreeye.corevijaya.audit.AuditLog;
 import in.coreeye.corevijaya.billing.BillingModels.AmountRow;
 import in.coreeye.corevijaya.billing.BillingModels.BillView;
+import in.coreeye.corevijaya.billing.BillingModels.BranchMoney;
 import in.coreeye.corevijaya.billing.BillingModels.CollectionReport;
 import in.coreeye.corevijaya.billing.BillingModels.DayClosePreview;
 import in.coreeye.corevijaya.billing.BillingModels.DayCloseView;
@@ -53,9 +58,7 @@ public class AccountsService {
                 centreId.toString());
         LocalDate f = from == null ? BusinessTime.today() : from;
         LocalDate t = to == null ? f : to;
-        if (t.isBefore(f) || f.plusDays(366).isBefore(t)) {
-            throw new RuleViolationException("billing.report.range", "Choose a date range of up to one year");
-        }
+        checkRange(f, t);
         var totals = jdbc.sql("""
                 select coalesce(sum(gross_amount + tax_amount), 0) as billed, coalesce(sum(discount_amount), 0) as discounts,
                        count(*) as bills
@@ -98,8 +101,78 @@ public class AccountsService {
                 .param("c", centreId).query(BillView.class).list();
         BigDecimal billed = (BigDecimal) totals[0];
         BigDecimal discounts = (BigDecimal) totals[1];
-        return new CollectionReport(centreId, f, t, billed, discounts, collected, outstanding, (Integer) totals[2], pending,
+        BranchMoney money = money(centreId, f, t);
+        return new CollectionReport(centreId, f, t, billed, discounts, money.credits(), collected, money.refunded(), outstanding, (Integer) totals[2], pending,
                 byMode, byCategory, byDay, byCollector, outstandingBills);
+    }
+
+    private static void checkRange(LocalDate f, LocalDate t) {
+        if (t.isBefore(f) || f.plusDays(366).isBefore(t)) {
+            throw new RuleViolationException("billing.report.range", "Choose a date range of up to one year");
+        }
+    }
+
+    /** Every branch where the actor sees reports, side by side, with the GST summary for the accountant. */
+    @Transactional(readOnly = true)
+    public BillingModels.BranchReport branches(Actor actor, LocalDate from, LocalDate to) {
+        Set<UUID> centres = access.centresWhere(actor, Permission.BILLING_REPORT_READ);
+        if (centres.isEmpty()) {
+            access.requireAnywhere(actor, Permission.BILLING_REPORT_READ, "billing.report.branches", "centre");
+        }
+        LocalDate f = from == null ? BusinessTime.today() : from;
+        LocalDate t = to == null ? f : to;
+        checkRange(f, t);
+        List<BranchMoney> rows = centres.stream().map(c -> money(c, f, t)).sorted(java.util.Comparator.comparing(BranchMoney::centreName)).toList();
+        List<BillingModels.GstRow> gst = new ArrayList<>();
+        rows.forEach(r -> gst.addAll(gst(r, f, t)));
+        return new BillingModels.BranchReport(f, t, rows, gst);
+    }
+
+    private BranchMoney money(UUID centreId, LocalDate f, LocalDate t) {
+        return jdbc.sql("""
+                select c.id as centre_id, c.name as centre_name,
+                       (select count(*)::int from billing.bill where centre_id = c.id and bill_date between :f and :t and status <> 'CANCELLED') as bills,
+                       (select coalesce(sum(gross_amount + tax_amount), 0) from billing.bill
+                        where centre_id = c.id and bill_date between :f and :t and status <> 'CANCELLED') as billed,
+                       (select coalesce(sum(discount_amount), 0) from billing.bill
+                        where centre_id = c.id and bill_date between :f and :t and status <> 'CANCELLED') as discounts,
+                       (select coalesce(sum(amount), 0) from billing.credit_note
+                        where centre_id = c.id and issue_date between :f and :t and status = 'APPROVED') as credits,
+                       (select coalesce(sum(amount), 0) from billing.payment
+                        where centre_id = c.id and business_date between :f and :t and not refund) as collected,
+                       (select coalesce(-sum(amount), 0) from billing.payment
+                        where centre_id = c.id and business_date between :f and :t and refund) as refunded,
+                       (select coalesce(sum(net_amount - paid_amount), 0) from billing.bill where centre_id = c.id and status = 'OPEN') as outstanding
+                from org.centre c where c.id = :c
+                """).param("c", centreId).param("f", f).param("t", t).query(BranchMoney.class).single();
+    }
+
+    /** One paper: its value with tax (credit notes count as minus), and the charges of its bill by rate. */
+    private record Paper(BigDecimal value, Map<BigDecimal, Gst.Sum> sums) {
+    }
+
+    /** Added up paper by paper with the same split as the printed ones, so the summary agrees with them to the paisa. */
+    private List<BillingModels.GstRow> gst(BranchMoney branch, LocalDate f, LocalDate t) {
+        Map<String, Paper> papers = new LinkedHashMap<>();
+        jdbc.sql("""
+                with paper as (
+                    select id::text as key, id as bill_id, gross_amount + tax_amount - discount_amount as value from billing.bill
+                    where centre_id = :c and bill_date between :f and :t and status <> 'CANCELLED'
+                    union all
+                    select id::text, bill_id, -amount from billing.credit_note
+                    where centre_id = :c and issue_date between :f and :t and status = 'APPROVED')
+                select p.key, p.value, l.gst_rate, sum(l.amount) as amount, sum(l.tax_amount) as tax
+                from paper p join billing.bill_line l on l.bill_id = p.bill_id group by p.key, p.value, l.gst_rate
+                """).param("c", branch.centreId()).param("f", f).param("t", t).query(rs -> {
+            BigDecimal value = rs.getBigDecimal("value");
+            papers.computeIfAbsent(rs.getString("key"), k -> new Paper(value, new TreeMap<>())).sums()
+                    .put(rs.getBigDecimal("gst_rate"), new Gst.Sum(rs.getBigDecimal("amount"), rs.getBigDecimal("tax")));
+        });
+        Map<BigDecimal, BillingModels.TaxRow> total = new TreeMap<>();
+        papers.values().forEach(p -> Gst.rows(p.sums(), p.value()).forEach(r -> total.merge(r.gstRate(), r, (x, y) ->
+                new BillingModels.TaxRow(x.gstRate(), x.taxable().add(y.taxable()), x.cgst().add(y.cgst()), x.sgst().add(y.sgst()), x.total().add(y.total())))));
+        return total.values().stream().map(r -> new BillingModels.GstRow(branch.centreId(), branch.centreName(), r.gstRate(), r.taxable(), r.cgst(),
+                r.sgst(), r.total())).toList();
     }
 
     @Transactional(readOnly = true)

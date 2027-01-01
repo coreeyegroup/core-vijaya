@@ -76,6 +76,17 @@ class KeycloakProvisioner implements IdentityProvisioner {
     }
 
     @Override
+    public String resetPassword(String subject) {
+        String password = temporaryPassword();
+        http.put().uri(admin("/users/" + subject + "/reset-password")).headers(h -> h.setBearerAuth(token()))
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("type", "password", "value", password, "temporary", true))
+                .retrieve().toBodilessEntity();
+        http.post().uri(admin("/users/" + subject + "/logout")).headers(h -> h.setBearerAuth(token()))
+                .retrieve().toBodilessEntity();
+        return password;
+    }
+
+    @Override
     public void disable(String subject) {
         http.put().uri(admin("/users/" + subject)).headers(h -> h.setBearerAuth(token()))
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of("enabled", false)).retrieve().toBodilessEntity();

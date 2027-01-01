@@ -13,6 +13,7 @@ import { ProblemAlert } from '../../components/ProblemAlert';
 import { Section } from '../../components/Section';
 import { StatusChip } from '../../components/StatusChip';
 import { DecideDiscountDialog } from './BillPage';
+import { RefundList } from './Refunds';
 import { addDays, clock, dateLabel, money, MyPositions, NeedPermission, StatCard, StatRow, todayIst, useWorkingCentre } from './common';
 
 /** Accounts: collections by mode and service, outstanding balances, discount approvals, day close and the price list. */
@@ -43,7 +44,7 @@ export function AccountsDesk() {
           <StatRow>
             <StatCard label="Billed" value={money(r?.billed)} hint={`${r?.bills ?? 0} bills`} />
             <StatCard label="Discounts" value={money(r?.discounts)} />
-            <StatCard label="Collected" value={money(r?.collected)} tone="success" />
+            <StatCard label="Collected" value={money(r?.collected)} hint={(r?.refunded ?? 0) > 0 ? `after ${money(r?.refunded)} returned` : undefined} tone="success" />
             <StatCard label="Outstanding (all open bills)" value={money(r?.outstanding)} tone="warning" />
             <StatCard label="Discounts to decide" value={r?.pendingDiscounts ?? 0} tone={(r?.pendingDiscounts ?? 0) > 0 ? 'warning' : undefined} />
           </StatRow>
@@ -54,6 +55,7 @@ export function AccountsDesk() {
           <Tab value="bills" label="Bills" />
           {canReport && <Tab value="outstanding" label={`Outstanding (${r?.outstandingBills?.length ?? 0})`} />}
           {session.hasAtCentre('billing.discount.approve', centreId) && <Tab value="discounts" label={`Discounts (${r?.pendingDiscounts ?? 0})`} />}
+          {session.hasAtCentre('billing.read', centreId) && <Tab value="refunds" label="Refunds" />}
           {(session.hasAtCentre('billing.dayclose.submit', centreId) || session.hasAtCentre('billing.dayclose.approve', centreId)) && <Tab value="dayclose" label="Day close" />}
           <Tab value="tariff" label="Price list" />
         </Tabs>
@@ -61,6 +63,7 @@ export function AccountsDesk() {
         {tab === 'bills' && centreId && <Bills centreId={centreId} from={from} to={to} />}
         {tab === 'outstanding' && <BillTable rows={r?.outstandingBills} empty="No balances outstanding." />}
         {tab === 'discounts' && centreId && <Discounts centreId={centreId} />}
+        {tab === 'refunds' && centreId && <RefundList centreId={centreId} />}
         {tab === 'dayclose' && centreId && <DayClose centreId={centreId} />}
         {tab === 'tariff' && centreId && <PriceList centreId={centreId} />}
       </NeedPermission>
@@ -301,6 +304,7 @@ function PriceList({ centreId }: { centreId: string }) {
           { key: 'cat', header: 'Category', render: (t) => lower(t.category), value: (t) => t.category },
           { key: 'price', header: 'Price', align: 'right', render: (t) => money(t.price), value: (t) => t.price },
           { key: 'gst', header: 'GST', align: 'right', render: (t) => `${t.gstRate ?? 0}%` },
+          { key: 'hsn', header: 'HSN/SAC', render: (t) => t.hsnSac ?? '—' },
           { key: 'status', header: 'Status', render: (t) => <StatusChip status={t.status} /> },
         ]}
       />
@@ -310,10 +314,10 @@ function PriceList({ centreId }: { centreId: string }) {
 }
 
 function TariffDialog({ centreId, item, onClose }: { centreId: string; item?: api.TariffItemView; onClose: () => void }) {
-  const [f, setF] = useState({ code: item?.code ?? '', name: item?.name ?? '', category: item?.category ?? 'INVESTIGATION', price: item?.price?.toString() ?? '', gstRate: item?.gstRate?.toString() ?? '0', status: item?.status ?? 'ACTIVE' });
+  const [f, setF] = useState({ code: item?.code ?? '', name: item?.name ?? '', category: item?.category ?? 'INVESTIGATION', price: item?.price?.toString() ?? '', gstRate: item?.gstRate?.toString() ?? '0', hsnSac: item ? item.hsnSac ?? '' : '9993', status: item?.status ?? 'ACTIVE' });
   const save = useAction(() => (item
-    ? api.updateTariffItem(centreId, item.id!, { name: f.name, price: Number(f.price), gstRate: Number(f.gstRate), status: f.status, expectedVersion: item.version ?? 0 })
-    : api.createTariffItem(centreId, { code: f.code.toUpperCase(), name: f.name, category: f.category, price: Number(f.price), gstRate: Number(f.gstRate) })),
+    ? api.updateTariffItem(centreId, item.id!, { name: f.name, price: Number(f.price), gstRate: Number(f.gstRate), hsnSac: f.hsnSac.trim(), status: f.status, expectedVersion: item.version ?? 0 })
+    : api.createTariffItem(centreId, { code: f.code.toUpperCase(), name: f.name, category: f.category, price: Number(f.price), gstRate: Number(f.gstRate), hsnSac: f.hsnSac.trim() })),
   { invalidate: [['tariff']], success: 'Price list updated', onDone: onClose });
   return (
     <FormDialog open title={item ? `Edit ${item.code}` : 'New price list item'} submitLabel="Save" onClose={onClose} onSubmit={() => save.mutate(undefined)} busy={save.isPending} error={save.error}>
@@ -329,6 +333,7 @@ function TariffDialog({ centreId, item, onClose }: { centreId: string; item?: ap
         <TextField select label="GST" value={f.gstRate} onChange={(e) => setF({ ...f, gstRate: e.target.value })} fullWidth>
           {['0', '5', '12', '18', '28'].map((g) => <MenuItem key={g} value={g}>{g}%</MenuItem>)}
         </TextField>
+        <TextField label="HSN/SAC code" value={f.hsnSac} onChange={(e) => setF({ ...f, hsnSac: e.target.value })} helperText="Printed on GST bills" fullWidth />
       </Stack>
       {item && (
         <TextField select label="Status" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>

@@ -29,11 +29,13 @@ class BillingController {
 
     private final BillingService billing;
     private final AccountsService accounts;
+    private final CreditNoteService creditNotes;
     private final CurrentActor actor;
 
-    BillingController(BillingService billing, AccountsService accounts, CurrentActor actor) {
+    BillingController(BillingService billing, AccountsService accounts, CreditNoteService creditNotes, CurrentActor actor) {
         this.billing = billing;
         this.accounts = accounts;
+        this.creditNotes = creditNotes;
         this.actor = actor;
     }
 
@@ -113,7 +115,38 @@ class BillingController {
         return billing.billsForPatient(actor.require(), patientId);
     }
 
+    // credit notes and refunds
+    @PostMapping("/bills/{billId}/credit-notes")
+    BillDetail requestCreditNote(@PathVariable UUID billId, @Valid @RequestBody BillingModels.RequestCreditNote body) {
+        return creditNotes.request(actor.require(), billId, body);
+    }
+
+    @PostMapping("/bills/{billId}/refund")
+    BillDetail giveRefund(@PathVariable UUID billId, @Valid @RequestBody BillingModels.GiveRefund body) {
+        return creditNotes.refund(actor.require(), billId, body);
+    }
+
+    @GetMapping("/centres/{centreId}/credit-notes")
+    List<BillingModels.CreditNoteView> creditNotes(@PathVariable UUID centreId) {
+        return creditNotes.list(actor.require(), centreId);
+    }
+
+    @GetMapping("/credit-notes/{creditNoteId}")
+    BillingModels.CreditNoteDetail creditNote(@PathVariable UUID creditNoteId) {
+        return creditNotes.view(actor.require(), creditNoteId);
+    }
+
+    @PostMapping("/credit-notes/{creditNoteId}/decision")
+    BillingModels.CreditNoteView decideCreditNote(@PathVariable UUID creditNoteId, @Valid @RequestBody BillingModels.DecideCreditNote body) {
+        return creditNotes.decide(actor.require(), creditNoteId, body);
+    }
+
     // accounts
+    @GetMapping("/reports/branches")
+    BillingModels.BranchReport branchReport(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) {
+        return accounts.branches(actor.require(), from, to);
+    }
+
     @GetMapping("/centres/{centreId}/collections")
     CollectionReport collections(@PathVariable UUID centreId, @RequestParam(required = false) LocalDate from,
                                  @RequestParam(required = false) LocalDate to) {

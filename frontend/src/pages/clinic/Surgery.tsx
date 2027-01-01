@@ -161,6 +161,7 @@ export function SurgeryPage() {
         subtitle={<>{x.patientName} · {x.patientUhid} · {ageSex(x.patientAge, x.patientSex)} · {x.patientMobile ?? 'no mobile'}</>}
         actions={
           <>
+            {x.status !== 'CANCELLED' && <Button component={RouterLink} to={`/surgeries/${x.id}/print/consent`}>Consent form</Button>}
             <Button component={RouterLink} to={`/visits/${x.visitId}`}>Visit</Button>
             <Button component={RouterLink} to={`/patients/${x.patientId}`}>Patient record</Button>
             {x.packageItemId && (bills.data ?? []).length === 0 && session.hasAtCentre('billing.charge', c) && !closed && (

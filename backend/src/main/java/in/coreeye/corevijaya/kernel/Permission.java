@@ -32,6 +32,7 @@ public enum Permission {
     // Patients (one identity across the group)
     PATIENT_READ("patient.read", false),
     PATIENT_REGISTER("patient.register", false),
+    PATIENT_MERGE("patient.merge", false),
     // Outpatient flow: appointments, check-in, queue, checkout
     OPD_QUEUE_READ("opd.queue.read", false),
     OPD_APPOINTMENT_MANAGE("opd.appointment.manage", false),

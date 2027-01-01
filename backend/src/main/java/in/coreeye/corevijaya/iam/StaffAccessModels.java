@@ -56,6 +56,14 @@ public final class StaffAccessModels {
                            @Size(max = 60) String registrationNo, @NotEmpty List<@Valid StaffGrantRequest> access) {
     }
 
+    /** For a forgotten password, a lost or changed phone, or both. */
+    public record ResetLogin(boolean password, boolean phone, @NotBlank @Size(max = 500) String reason) {
+    }
+
+    /** {@code temporaryPassword} is shown once and is empty when only the phone was reset. */
+    public record LoginReset(String name, String username, String temporaryPassword, String instructions) {
+    }
+
     /** Off: every branch is switched off and the login is closed (a leaver). On: the login works again; switch branches on next. */
     public record SetStaffLogin(@NotNull Boolean active, @NotBlank @Size(max = 500) String reason) {
     }

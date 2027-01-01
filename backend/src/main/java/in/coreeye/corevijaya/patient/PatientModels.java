@@ -23,7 +23,20 @@ public final class PatientModels {
                               String addressLine, String city, String state, String pincode, String abhaNumber,
                               String guardianName, String emergencyContactName, String emergencyContactPhone,
                               UUID registeredCentreId, String registeredCentreName, boolean demo, String status,
-                              OffsetDateTime createdAt, int version) {
+                              UUID mergedIntoId, String mergedIntoUhid, OffsetDateTime createdAt, int version) {
+    }
+
+    /** {@code confirmDifferences}: sex or date of birth differ and somebody has checked that it is one person. */
+    public record MergePatient(@NotNull UUID duplicateId, @NotBlank @Size(max = 500) String reason, boolean confirmDifferences,
+                               @NotNull Integer expectedVersion, @NotNull Integer duplicateVersion) {
+    }
+
+    public record ConsentView(UUID id, String kind, boolean granted, String method, String givenBy, String recordedByName,
+                              OffsetDateTime recordedAt) {
+    }
+
+    public record RecordConsent(@NotBlank @Pattern(regexp = "CARE_AND_RECORDS|MESSAGES") String kind, @NotNull Boolean granted,
+                                @NotBlank @Pattern(regexp = "SIGNED_PAPER|VERBAL") String method, @Size(max = 200) String givenBy) {
     }
 
     public record RegisterPatient(

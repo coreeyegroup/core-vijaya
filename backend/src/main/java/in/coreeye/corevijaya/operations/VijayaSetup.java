@@ -97,13 +97,13 @@ class VijayaSetup {
                 "org.structure.read", "org.centre.read", "org.centre.configure",
                 "workforce.read", "workforce.establish", "workforce.person.manage",
                 "iam.user.manage", "iam.assignment.read", "iam.assignment.request", "iam.assignment.approve", "iam.assignment.revoke",
-                "audit.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
+                "audit.read", "patient.read", "patient.register", "patient.merge", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
                 "billing.read", "billing.discount.approve", "billing.tariff.manage", "billing.report.read", "billing.dayclose.approve",
                 "eye.surgery.list");
         // No iam.user.manage (it would cover an administrator posted at the branch): managers add and close logins through the access levels below.
         role(MANAGER, "Branch manager",
                 "org.centre.read", "workforce.read", "iam.assignment.read", "iam.assignment.request",
-                "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
+                "patient.read", "patient.register", "patient.merge", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
                 "billing.read", "billing.discount.approve", "billing.report.read", "eye.surgery.list");
         role("VIJAYA_RECEPTION", "Reception",
                 "org.centre.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
@@ -287,7 +287,7 @@ class VijayaSetup {
                         main ? "MC Layout, Vijayanagar" : "Nagadevanahalli", main ? "Opposite Sarvajna Bus Stop, near Govindarajanagar Signal" : null,
                         "Bengaluru", "Karnataka", main ? "560040" : null, main ? "080-2336 0953" : null, main ? "+91 97393 02523" : null, null,
                         main ? "Mon to Sat, 9:00 am to 9:30 pm" : null, null, null,
-                        "AFTER_CONSULTATION", null, false, 0));
+                        "AFTER_CONSULTATION", null, false, 30, 0));
             }
         }
 
@@ -345,7 +345,8 @@ class VijayaSetup {
             for (String[] t : ClinicSeed.TARIFF) {
                 boolean wanted = !t[2].equals("OPTICAL") && (branch.surgery() || !t[2].equals("SURGERY_PACKAGE"));
                 if (wanted && !existing.contains(t[0])) {
-                    billing.createTariffItem(dev, centre, new BillingModels.CreateTariffItem(t[0], t[1], t[2], new BigDecimal(t[3]), BigDecimal.ZERO));
+                    billing.createTariffItem(dev, centre, new BillingModels.CreateTariffItem(t[0], t[1], t[2], new BigDecimal(t[3]), BigDecimal.ZERO,
+                            t[2].equals("OTHER") ? null : "9993"));
                 }
             }
         }
