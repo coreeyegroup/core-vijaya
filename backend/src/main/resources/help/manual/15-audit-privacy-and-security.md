@@ -49,3 +49,11 @@ Useful searches:
 - Disable accounts on the day someone leaves.
 - Review each centre's users and their effective access every quarter.
 - Keep at least two active administrators at all times, so every change can be approved.
+
+## Test system and live system
+
+There are two separate systems with different web addresses and different logins. The **test system** shows **DEMONSTRATION** at the top: practise there, never with real patients. The **live system** has no such sign: everything in it is real.
+
+## Backups
+
+The live system is saved every night, and every Sunday a program proves that the newest backup can be restored. If something was deleted or typed wrongly by mistake, first try to correct it on the screen. Putting back a whole backup also removes everything entered since then.

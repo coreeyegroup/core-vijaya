@@ -94,7 +94,7 @@ has "$(staff $live "$dev" me)" "demo=false centres=2"
 step "Health check and alerts"
 export CORE_VIJAYA_SKIP_CERT_AGE=1
 "$L/watch.sh" || fail "everything is fine, but the health check found a problem"
-python3 - <<'PY' &
+python3 - > /dev/null 2>&1 <<'PY' &
 import http.server
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
@@ -102,13 +102,13 @@ class H(http.server.BaseHTTPRequestHandler):
     def log_message(self,*a): pass
 http.server.HTTPServer(('127.0.0.1',9911),H).serve_forever()
 PY
-sleep 1; printf '3\nhttp://127.0.0.1:9911/hook\n\n' | "$L/alerts.sh"
+receiver=$!; sleep 1; printf '3\nhttp://127.0.0.1:9911/hook\n\n' | "$L/alerts.sh"
 "$L/cn" stop backend >/dev/null 2>&1
 "$L/watch.sh" || true; [ "$(wc -l < /tmp/alerts.txt)" = 1 ] || fail "an alert after only one failed check"
 "$L/watch.sh" || true; grep -q "service backend" /tmp/alerts.txt || fail "no alert"
 n="$(wc -l < /tmp/alerts.txt)"; "$L/watch.sh" || true; [ "$(wc -l < /tmp/alerts.txt)" = "$n" ] || fail "the same alert was sent again"
 "$L/cn" start backend >/dev/null 2>&1; "$L/cn" up -d --wait --wait-timeout 300 >/dev/null 2>&1; "$L/watch.sh"; grep -q "Solved: service-backend" /tmp/alerts.txt || fail "no all-clear"
-cat /tmp/alerts.txt
+cat /tmp/alerts.txt; kill $receiver
 
 step "Schedule and security check"
 echo '5 5 * * * /home/other/job.sh' > /tmp/c; crontab -l >> /tmp/c; echo '15 21 * * * $HOME/core-vijaya-live/repo/ops/backup.sh >> x 2>&1' >> /tmp/c; crontab /tmp/c
