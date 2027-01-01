@@ -338,3 +338,47 @@ ul { margin: 0; }
   .hero h1, .page-head h1, .section.dark h2, .section.dark h3 { color: #000; }
   .section { padding: 24px 0; }
 }
+
+/* ===== One design across the site =====
+   The inner pages take the landing page's colours, typefaces and shapes (navy, ivory and gold; Inter and Fraunces; rounded cards, pill buttons). */
+@font-face { font-family: "Inter Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Fraunces Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Fraunces Variable"; font-style: italic; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-latin-wght-italic.woff2") format("woff2-variations"); }
+:root {
+  --navy-950: #050b18; --navy-900: #0a162c; --navy-800: #0f1d3a; --navy-700: #1b2c52;
+  --blue: #0f1d3a; --blue-dark: #050b18; --cyan: #c9a24f; --cyan-soft: #f0cd83; --gold: #b98a2e;
+  --ink: #0f1d3a; --slate: #46526e; --mist: #f1e9d8; --mist-2: #f8f3e7; --line: #e3dac6; --white: #fffdf8;
+  --sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --radius: 16px;
+}
+body { background: #fdfaf3; }
+h1, h2, h3, h4 { font-weight: 620; letter-spacing: -.03em; }
+h3, h4 { letter-spacing: -.02em; }
+.page-head h1 { font-family: var(--display); font-weight: 420; letter-spacing: -.02em; }
+a { text-decoration-color: var(--cyan); }
+:focus-visible { outline-color: var(--gold); }
+.button { border-radius: 999px; font-weight: 600; }
+.button.light { background: #f0cd83; border-color: #f0cd83; color: #0a162c; }
+.button.light:hover { background: #f6dba0; border-color: #f6dba0; color: #0a162c; }
+.button.outline { border-color: rgba(15, 29, 58, .4); }
+.site-header { background: rgba(253, 250, 243, .96); border-bottom-color: rgba(15, 29, 58, .1); }
+.site-header .wrap { min-height: 72px; }
+.brand svg, .brand .tag { display: none; }
+.brand .name { font: 620 1.02rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.nav a { font-weight: 500; font-size: .95rem; }
+.nav a:hover { color: var(--navy-800); }
+.nav a[aria-current="page"] { color: var(--navy-800); border-bottom-color: var(--cyan); }
+.nav .button { min-height: 42px; border-bottom: 1.5px solid var(--blue); font-weight: 600; }
+.page-head { background: linear-gradient(160deg, #0f1d3a, #050b18); color: #ccd5ea; }
+.page-head::after { opacity: .22; }
+.toc a { border-color: rgba(240, 205, 131, .4); }
+.band { background: linear-gradient(120deg, #0f1d3a 0%, #0a162c 55%, #050b18 100%); color: #ccd5ea; }
+.band::after { opacity: .16; }
+.site-footer { color: #b9c3d9; }
+.site-footer .fbrand { font: 620 1rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.site-footer .fbrand svg { display: none; }
+.doctor, .insurers li { border-radius: var(--radius); }
+.speciality .icon, .topic .icon { background: #f3e7c9; color: #0f1d3a; }
+.site-footer a { color: #e6dcc6; }
