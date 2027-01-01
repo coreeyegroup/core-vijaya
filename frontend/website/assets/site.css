@@ -469,4 +469,5 @@ h2 { font-size: clamp(1.75rem, 2.7vw, 2.5rem); }
   .site-footer li a, .site-footer .legal a, .crumbs a { display: inline-block; padding: 9px 0; }
   .utility .wrap { min-height: 46px; }
   .utility a { display: inline-block; padding: 12px 0; }
+  .speciality > a, .section-head .more { display: inline-flex; align-items: center; min-height: 44px; }
 }
