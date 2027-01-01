@@ -25,7 +25,7 @@ export function CentreActivity() {
   const { centreId, centreName } = useWorkingCentre();
   const at = (p: string) => session.hasAtCentre(p, centreId);
   const canFlow = at('opd.queue.read') || at('eye.clinical.read');
-  const canClinical = at('eye.clinical.read');
+  const canSurgery = at('eye.clinical.read') || at('eye.surgery.list');
   const canMoney = at('billing.report.read');
   const canStaff = at('workforce.read');
   const [date, setDate] = useState(todayIst());
@@ -33,10 +33,10 @@ export function CentreActivity() {
 
   const board = useBoard(canFlow ? centreId : undefined, date);
   const visits = useVisits(canFlow ? centreId : undefined, undefined, date);
-  const otList = useSurgeries(canClinical ? centreId : undefined, 'OT_LIST', date);
-  const upcoming = useSurgeries(canClinical ? centreId : undefined, 'UPCOMING', date);
-  const toCounsel = useSurgeries(canClinical ? centreId : undefined, 'COUNSELLING');
-  const toSchedule = useSurgeries(canClinical ? centreId : undefined, 'SCHEDULING');
+  const otList = useSurgeries(canSurgery ? centreId : undefined, 'OT_LIST', date);
+  const upcoming = useSurgeries(canSurgery ? centreId : undefined, 'UPCOMING', date);
+  const toCounsel = useSurgeries(canSurgery ? centreId : undefined, 'COUNSELLING');
+  const toSchedule = useSurgeries(canSurgery ? centreId : undefined, 'SCHEDULING');
   const money_ = useQuery({ queryKey: ['collections', centreId, date, date], queryFn: () => api.collections(centreId!, { from: date, to: date }), enabled: !!centreId && canMoney });
   const staff = useQuery({ queryKey: ['establishments', centreId], queryFn: () => api.establishments(centreId!), enabled: !!centreId && canStaff });
   const b = board.data;
@@ -100,8 +100,8 @@ export function CentreActivity() {
 
         <Tabs value={tab} onChange={(_, v: string) => setTab(v)} sx={{ mb: 2, mt: 1, borderBottom: 1, borderColor: 'divider' }} variant="scrollable">
           {canFlow && <Tab value="visits" label={`Visits (${(visits.data ?? []).length})`} />}
-          {canClinical && <Tab value="surgery" label={`Surgeries (${(otList.data ?? []).length})`} />}
-          {canClinical && <Tab value="pipeline" label={`Surgery pipeline (${(toCounsel.data ?? []).length + (toSchedule.data ?? []).length})`} />}
+          {canSurgery && <Tab value="surgery" label={`Surgeries (${(otList.data ?? []).length})`} />}
+          {canSurgery && <Tab value="pipeline" label={`Surgery pipeline (${(toCounsel.data ?? []).length + (toSchedule.data ?? []).length})`} />}
           {canMoney && <Tab value="outstanding" label={`Outstanding bills (${m?.outstandingBills?.length ?? 0})`} />}
           {canStaff && <Tab value="staff" label="Staff and positions" />}
         </Tabs>
@@ -112,7 +112,7 @@ export function CentreActivity() {
             <VisitTable rows={visits.data} loading={visits.isLoading} empty="No visits on this day." />
           </>
         )}
-        {tab === 'surgery' && canClinical && (
+        {tab === 'surgery' && canSurgery && (
           <>
             <SurgeryTable rows={otList.data} loading={otList.isLoading} empty="No surgeries on this day." showDate={false} />
             <Section title="Booked ahead">
@@ -120,7 +120,7 @@ export function CentreActivity() {
             </Section>
           </>
         )}
-        {tab === 'pipeline' && canClinical && (
+        {tab === 'pipeline' && canSurgery && (
           <>
             <Section title="Advised, waiting for counselling">
               <SurgeryTable rows={toCounsel.data} loading={toCounsel.isLoading} empty="Nobody is waiting for counselling." />

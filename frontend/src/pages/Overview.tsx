@@ -21,7 +21,8 @@ export function Overview() {
   const centres = me.centres ?? [];
   const session = useSession();
   const desks = visibleItems(session.hasAnywhere).filter((i) => i.group === 'Clinic');
-  const showAdmin = (me.tenantPermissions ?? []).length > 0 || (me.pendingApprovals ?? 0) > 0 || desks.length === 0;
+  const technical = session.hasAnywhere('iam.role.read');
+  const showAdmin = technical || (me.pendingApprovals ?? 0) > 0;
   return (
     <>
       <PageHeader title={`Welcome, ${me.displayName ?? me.username}`} subtitle={me.tenantName} />
@@ -51,7 +52,7 @@ export function Overview() {
             {(me.pendingApprovals ?? 0) > 0 && <RouterLink to="/approvals">Review requests</RouterLink>}
           </Paper>
         </Grid>
-        <Grid size={{ xs: 12, md: 8 }}>
+        {technical && <Grid size={{ xs: 12, md: 8 }}>
           <Paper sx={{ p: 2 }}>
             <Typography variant="h3" gutterBottom>Tenant-wide permissions</Typography>
             {(me.tenantPermissions ?? []).length === 0 ? (
@@ -62,7 +63,7 @@ export function Overview() {
               </Stack>
             )}
           </Paper>
-        </Grid>
+        </Grid>}
           </>
         )}
         <Grid size={12}>
@@ -74,7 +75,7 @@ export function Overview() {
                 <Paper key={c.centreId} sx={{ p: 1.5 }}>
                   <RouterLink to={`/centres/${c.centreId}`}>{c.name}</RouterLink>
                   <Typography variant="caption" color="text.secondary" component="div">
-                    {c.code} · {(c.permissions ?? []).length} permissions
+                    {c.code}{technical && ` · ${(c.permissions ?? []).length} permissions`}
                   </Typography>
                 </Paper>
               ))}

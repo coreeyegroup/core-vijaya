@@ -129,7 +129,7 @@ class DiagnosticsTest extends PostgresTestBase {
             assertThat(mineGuide.full()).isFalse();
             assertThat(mineGuide.roles()).isEmpty();
             assertThat(mineGuide.positions()).isEmpty();
-            assertThat(mineGuide.permissions()).hasSize(68).allSatisfy(p -> assertThat(p.roles()).isEmpty());
+            assertThat(mineGuide.permissions()).hasSize(in.coreeye.corevijaya.kernel.Permission.values().length).allSatisfy(p -> assertThat(p.roles()).isEmpty());
             assertThat(mineGuide.permissions()).filteredOn(p -> p.code().equals("pharmacy.dispense")).first()
                     .satisfies(p -> assertThat(p.heldAt()).extracting(AccessGuideService.HeldAt::role).contains("EYE_PHARMACIST"));
             assertThat(mineGuide.permissions()).filteredOn(p -> p.code().equals("lab.validate")).first()
