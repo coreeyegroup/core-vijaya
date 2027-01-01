@@ -14,6 +14,9 @@ CN_SECRET_NAMES="pg_superuser_password core_vijaya_owner_password core_vijaya_ap
 
 cn_load_env() {
   [ -f "$CN_ENV" ] || { echo "core-vijaya: missing $CN_ENV (run ops/init-config.sh)" >&2; exit 1; }
+  # Settings of another installation may be in the surroundings (live-install.sh runs from the test system).
+  unset CORE_VIJAYA_ENVIRONMENT CORE_VIJAYA_PUBLIC_BASE_URL CORE_VIJAYA_BASE_PATH CORE_VIJAYA_HTTP_PORT CORE_VIJAYA_KC_ADMIN_PORT \
+    CORE_VIJAYA_DICOM_PORT CORE_VIJAYA_DICOM_BIND CORE_VIJAYA_NET_INTERNAL CORE_VIJAYA_NET_EDGE
   set -a; . "$CN_ENV"; set +a
 }
 cn_log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
