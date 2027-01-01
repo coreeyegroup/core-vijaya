@@ -16,7 +16,7 @@ describe('apiFetch', () => {
     const [getCall, postCall] = spy.mock.calls;
     expect(new Headers(getCall?.[1]?.headers).get('X-XSRF-TOKEN')).toBeNull();
     expect(new Headers(postCall?.[1]?.headers).get('X-XSRF-TOKEN')).toBe('abc123');
-    expect(String(postCall?.[0])).toBe('/core-neha/api/v1/centres');
+    expect(String(postCall?.[0])).toBe('/core-vijaya/api/v1/centres');
     expect(postCall?.[1]?.credentials).toBe('same-origin');
   });
 

@@ -13,10 +13,10 @@
   </parent>
 
   <groupId>in.coreeye</groupId>
-  <artifactId>core-neha-backend</artifactId>
+  <artifactId>core-vijaya-backend</artifactId>
   <version>0.1.0-SNAPSHOT</version>
-  <name>core-neha backend</name>
-  <description>core-neha modular monolith (organisation, access, audit and later clinical modules)</description>
+  <name>core-vijaya backend</name>
+  <description>core-vijaya modular monolith (organisation, access, audit and later clinical modules)</description>
 
   <properties>
     <java.version>25</java.version>
@@ -125,7 +125,7 @@
   </dependencies>
 
   <build>
-    <finalName>core-neha-backend</finalName>
+    <finalName>core-vijaya-backend</finalName>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

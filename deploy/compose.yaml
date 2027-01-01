@@ -1,6 +1,6 @@
-# core-neha deployment stack. Run through ops/cn, never directly, so the
+# core-vijaya deployment stack. Run through ops/cn, never directly, so the
 # config file and secrets folder are always the right ones.
-name: core-neha
+name: core-vijaya
 
 x-logging: &logging
   driver: local
@@ -18,7 +18,7 @@ services:
   postgres:
     <<: *hardening
     image: postgres:18.6-alpine3.24
-    entrypoint: ["/bin/sh", "/opt/core-neha/entrypoint-wrapper.sh"]
+    entrypoint: ["/bin/sh", "/opt/core-vijaya/entrypoint-wrapper.sh"]
     command:
       - postgres
       - -c
@@ -44,12 +44,12 @@ services:
       POSTGRES_DB: postgres
     volumes:
       - pgdata:/var/lib/postgresql
-      - ./postgres/entrypoint-wrapper.sh:/opt/core-neha/entrypoint-wrapper.sh:ro
+      - ./postgres/entrypoint-wrapper.sh:/opt/core-vijaya/entrypoint-wrapper.sh:ro
       - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
     secrets:
       - pg_superuser_password
-      - core_neha_owner_password
-      - core_neha_app_password
+      - core_vijaya_owner_password
+      - core_vijaya_app_password
       - keycloak_db_password
     networks:
       - backplane
@@ -73,23 +73,23 @@ services:
       context: ./keycloak
       args:
         KC_VERSION: "26.8.1"
-        BASE_PATH: ${CORE_NEHA_BASE_PATH:?set in config}
-    image: core-neha/keycloak:26.8.1
+        BASE_PATH: ${CORE_VIJAYA_BASE_PATH:?set in config}
+    image: core-vijaya/keycloak:26.8.1
     environment:
-      CORE_NEHA_PUBLIC_BASE_URL: ${CORE_NEHA_PUBLIC_BASE_URL:?set in config}
-      CORE_NEHA_BASE_PATH: ${CORE_NEHA_BASE_PATH}
-      KC_HTTP_RELATIVE_PATH: ${CORE_NEHA_BASE_PATH}/auth
+      CORE_VIJAYA_PUBLIC_BASE_URL: ${CORE_VIJAYA_PUBLIC_BASE_URL:?set in config}
+      CORE_VIJAYA_BASE_PATH: ${CORE_VIJAYA_BASE_PATH}
+      KC_HTTP_RELATIVE_PATH: ${CORE_VIJAYA_BASE_PATH}/auth
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
-      KC_HOSTNAME: ${CORE_NEHA_PUBLIC_BASE_URL}/auth
-      KC_HOSTNAME_ADMIN: http://localhost:${CORE_NEHA_KC_ADMIN_PORT:?set in config}${CORE_NEHA_BASE_PATH}/auth
+      KC_HOSTNAME: ${CORE_VIJAYA_PUBLIC_BASE_URL}/auth
+      KC_HOSTNAME_ADMIN: http://localhost:${CORE_VIJAYA_KC_ADMIN_PORT:?set in config}${CORE_VIJAYA_BASE_PATH}/auth
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_PROXY_TRUSTED_ADDRESSES: 172.29.84.10/32   # the gateway only
       KC_LOG: console
       KC_LOG_CONSOLE_OUTPUT: json
-      KC_BOOTSTRAP_ADMIN_USERNAME: core-neha-bootstrap-admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: core-vijaya-bootstrap-admin
       JAVA_OPTS_KC_HEAP: "-XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=25"
     secrets:
       - keycloak_db_password
@@ -98,7 +98,7 @@ services:
       - oidc_provisioner_client_secret
     ports:
       # Admin console only; reach it through an SSH tunnel.
-      - "127.0.0.1:${CORE_NEHA_KC_ADMIN_PORT}:8080"
+      - "127.0.0.1:${CORE_VIJAYA_KC_ADMIN_PORT}:8080"
     networks:
       backplane:
         ipv4_address: 172.29.84.20
@@ -108,7 +108,7 @@ services:
         condition: service_healthy
     stop_grace_period: 30s
     healthcheck:
-      test: ["CMD", "/bin/bash", "/opt/core-neha/healthcheck.sh"]
+      test: ["CMD", "/bin/bash", "/opt/core-vijaya/healthcheck.sh"]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -123,16 +123,16 @@ services:
     <<: *hardening
     build:
       context: ../backend
-    image: core-neha/backend:local
+    image: core-vijaya/backend:local
     environment:
-      CORE_NEHA_ENVIRONMENT: ${CORE_NEHA_ENVIRONMENT:?set in config}
-      CORE_NEHA_PUBLIC_BASE_URL: ${CORE_NEHA_PUBLIC_BASE_URL}
-      CORE_NEHA_BASE_PATH: ${CORE_NEHA_BASE_PATH}
-      CORE_NEHA_DB_HOST: postgres
-      CORE_NEHA_PACS_URL: http://orthanc:8042
+      CORE_VIJAYA_ENVIRONMENT: ${CORE_VIJAYA_ENVIRONMENT:?set in config}
+      CORE_VIJAYA_PUBLIC_BASE_URL: ${CORE_VIJAYA_PUBLIC_BASE_URL}
+      CORE_VIJAYA_BASE_PATH: ${CORE_VIJAYA_BASE_PATH}
+      CORE_VIJAYA_DB_HOST: postgres
+      CORE_VIJAYA_PACS_URL: http://orthanc:8042
     secrets:
-      - core_neha_app_password
-      - core_neha_owner_password
+      - core_vijaya_app_password
+      - core_vijaya_owner_password
       - oidc_staff_client_secret
       - oidc_provisioner_client_secret
     # No fixed address: one-off command containers (ops/demo-seed.sh,
@@ -146,7 +146,7 @@ services:
         condition: service_healthy
     stop_grace_period: 30s
     healthcheck:
-      test: ["CMD", "/bin/bash", "/opt/core-neha/healthcheck.sh"]
+      test: ["CMD", "/bin/bash", "/opt/core-vijaya/healthcheck.sh"]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -159,13 +159,13 @@ services:
 
   # Image archive (PACS): Orthanc 26.9.1 with the DICOMweb and OHIF viewer plugins. Reached by staff
   # only through the gateway (/api/pacs/, every request checked by the backend). Modalities send
-  # images over DICOM to port 4242, published on CORE_NEHA_DICOM_BIND (default: this server only).
+  # images over DICOM to port 4242, published on CORE_VIJAYA_DICOM_BIND (default: this server only).
   orthanc:
     <<: *hardening
     image: orthancteam/orthanc:26.9.1
     environment:
-      ORTHANC__NAME: core-neha
-      ORTHANC__DICOM_AET: CORENEHA
+      ORTHANC__NAME: core-vijaya
+      ORTHANC__DICOM_AET: COREVIJAYA
       ORTHANC__AUTHENTICATION_ENABLED: "false"
       ORTHANC__REMOTE_ACCESS_ALLOWED: "true"
       DICOM_WEB_PLUGIN_ENABLED: "true"
@@ -173,13 +173,13 @@ services:
       # The viewer is served under the gateway path, so its router base must match (Orthanc book, OHIF
       # plugin: RouterBasename), and it reads images over DICOMweb, the only data path the gateway allows.
       ORTHANC_JSON: >-
-        {"DicomWeb": {"Enable": true, "Root": "/dicom-web/", "PublicRoot": "${CORE_NEHA_BASE_PATH}/api/pacs/dicom-web/"},
-         "OHIF": {"DataSource": "dicom-web", "RouterBasename": "${CORE_NEHA_BASE_PATH}/api/pacs/ohif/"}}
+        {"DicomWeb": {"Enable": true, "Root": "/dicom-web/", "PublicRoot": "${CORE_VIJAYA_BASE_PATH}/api/pacs/dicom-web/"},
+         "OHIF": {"DataSource": "dicom-web", "RouterBasename": "${CORE_VIJAYA_BASE_PATH}/api/pacs/ohif/"}}
       VERBOSE_ENABLED: "false"
     volumes:
       - pacsdata:/var/lib/orthanc/db
     ports:
-      - "${CORE_NEHA_DICOM_BIND:-127.0.0.1}:${CORE_NEHA_DICOM_PORT:-4242}:4242"
+      - "${CORE_VIJAYA_DICOM_BIND:-127.0.0.1}:${CORE_VIJAYA_DICOM_PORT:-4242}:4242"
     networks:
       backplane: {}
       edge: {}
@@ -195,10 +195,10 @@ services:
     build:
       context: ../frontend
       args:
-        BASE_PATH: ${CORE_NEHA_BASE_PATH}
-    image: core-neha/gateway:local
+        BASE_PATH: ${CORE_VIJAYA_BASE_PATH}
+    image: core-vijaya/gateway:local
     environment:
-      CORE_NEHA_BASE_PATH: ${CORE_NEHA_BASE_PATH}
+      CORE_VIJAYA_BASE_PATH: ${CORE_VIJAYA_BASE_PATH}
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./gateway/templates:/etc/nginx/templates:ro
@@ -209,7 +209,7 @@ services:
       - /tmp
     read_only: true
     ports:
-      - "127.0.0.1:${CORE_NEHA_HTTP_PORT:?set in config}:8080"
+      - "127.0.0.1:${CORE_VIJAYA_HTTP_PORT:?set in config}:8080"
     networks:
       backplane:
         ipv4_address: 172.29.84.10
@@ -246,22 +246,22 @@ networks:
 
 volumes:
   pgdata:
-    name: core-neha_pgdata
+    name: core-vijaya_pgdata
   pacsdata:
-    name: core-neha_pacsdata
+    name: core-vijaya_pacsdata
 
 secrets:
   pg_superuser_password:
-    file: ${CORE_NEHA_SECRETS_DIR:?run through ops/cn}/pg_superuser_password
-  core_neha_owner_password:
-    file: ${CORE_NEHA_SECRETS_DIR}/core_neha_owner_password
-  core_neha_app_password:
-    file: ${CORE_NEHA_SECRETS_DIR}/core_neha_app_password
+    file: ${CORE_VIJAYA_SECRETS_DIR:?run through ops/cn}/pg_superuser_password
+  core_vijaya_owner_password:
+    file: ${CORE_VIJAYA_SECRETS_DIR}/core_vijaya_owner_password
+  core_vijaya_app_password:
+    file: ${CORE_VIJAYA_SECRETS_DIR}/core_vijaya_app_password
   keycloak_db_password:
-    file: ${CORE_NEHA_SECRETS_DIR}/keycloak_db_password
+    file: ${CORE_VIJAYA_SECRETS_DIR}/keycloak_db_password
   keycloak_bootstrap_admin_password:
-    file: ${CORE_NEHA_SECRETS_DIR}/keycloak_bootstrap_admin_password
+    file: ${CORE_VIJAYA_SECRETS_DIR}/keycloak_bootstrap_admin_password
   oidc_staff_client_secret:
-    file: ${CORE_NEHA_SECRETS_DIR}/oidc_staff_client_secret
+    file: ${CORE_VIJAYA_SECRETS_DIR}/oidc_staff_client_secret
   oidc_provisioner_client_secret:
-    file: ${CORE_NEHA_SECRETS_DIR}/oidc_provisioner_client_secret
+    file: ${CORE_VIJAYA_SECRETS_DIR}/oidc_provisioner_client_secret

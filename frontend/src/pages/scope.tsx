@@ -1,7 +1,7 @@
 import { MenuItem, TextField } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 
-import * as api from '../api/generated/core-neha';
+import * as api from '../api/generated/core-vijaya';
 import { useSession } from '../auth/session';
 
 export interface ScopeValue {

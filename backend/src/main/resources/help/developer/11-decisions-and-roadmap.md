@@ -9,7 +9,7 @@
 | 0001 | Modular monolith with Spring Modulith; split only when there is a real reason |
 | 0002 | Every version pinned; npm packages at least 14 days old; LTS lines only |
 | 0003 | Deployment on core-node with Docker Compose, isolated from existing services |
-| 0004 | Public address `https://coreeye.in/core-neha` as configuration (temporary, shared origin) |
+| 0004 | Public address as configuration (address superseded by 0016) |
 | 0005 | Keycloak OIDC with a backend-for-frontend session; no tokens in the browser |
 | 0006 | Application-owned authorisation: permissions, scoped assignments, independent approval |
 | 0007 | Tenant isolation by row-level security; runtime role without DDL |

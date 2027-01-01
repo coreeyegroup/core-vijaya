@@ -2,7 +2,7 @@ import { Alert, Box, Button, Chip, Divider, MenuItem, Stack, Tab, Tabs, TextFiel
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import * as api from '../../api/generated/core-neha';
+import * as api from '../../api/generated/core-vijaya';
 import { useAction } from '../../api/useAction';
 import { useSession } from '../../auth/session';
 import { DataTable } from '../../components/DataTable';

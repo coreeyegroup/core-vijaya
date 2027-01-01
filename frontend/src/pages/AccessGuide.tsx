@@ -21,7 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 
-import * as api from '../api/generated/core-neha';
+import * as api from '../api/generated/core-vijaya';
 import { useSession } from '../auth/session';
 import { DataTable } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';

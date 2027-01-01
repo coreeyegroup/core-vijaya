@@ -19,7 +19,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutlined';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type ChangeEvent } from 'react';
 
-import * as api from '../../api/generated/core-neha';
+import * as api from '../../api/generated/core-vijaya';
 import { ApiError } from '../../api/http';
 import { useAction } from '../../api/useAction';
 import { FormDialog } from '../../components/FormDialog';

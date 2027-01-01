@@ -80,7 +80,7 @@ AS $$
     ORDER BY t.created_at
 $$;
 REVOKE ALL ON FUNCTION org.platform_tenants() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION org.platform_tenants() TO core_neha_app;
+GRANT EXECUTE ON FUNCTION org.platform_tenants() TO core_vijaya_app;
 
 -- Existing tenants keep everything they had: a licence with every module.
 INSERT INTO org.tenant_licence (tenant_id, licence_no, licensee_name, plan, valid_from, notes)

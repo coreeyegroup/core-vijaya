@@ -3,17 +3,17 @@
 -- checkout), eye surgery from advice to operative note, and centre billing
 -- with discounts, payments and day close.
 -- Same rules as V3: tenant_id on every row, row-level security, runtime role
--- core_neha_app has data access only.
+-- core_vijaya_app has data access only.
 
 CREATE SCHEMA patient;
 CREATE SCHEMA eyecare;
 CREATE SCHEMA billing;
 
-GRANT USAGE ON SCHEMA patient, eyecare, billing TO core_neha_app;
+GRANT USAGE ON SCHEMA patient, eyecare, billing TO core_vijaya_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA patient, eyecare, billing
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core_neha_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core_vijaya_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA patient, eyecare, billing
-    GRANT USAGE, SELECT ON SEQUENCES TO core_neha_app;
+    GRANT USAGE, SELECT ON SEQUENCES TO core_vijaya_app;
 
 ------------------------------------------------------------------------------
 -- Operator lookup of a tenant by code (operator commands only: the runtime
@@ -24,7 +24,7 @@ CREATE FUNCTION org.tenant_id_by_code(p_code TEXT) RETURNS UUID
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog
 AS $$ SELECT id FROM org.tenant WHERE code = p_code $$;
 REVOKE ALL ON FUNCTION org.tenant_id_by_code(TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION org.tenant_id_by_code(TEXT) TO core_neha_app;
+GRANT EXECUTE ON FUNCTION org.tenant_id_by_code(TEXT) TO core_vijaya_app;
 
 ------------------------------------------------------------------------------
 -- patient

@@ -1,7 +1,7 @@
 import { Alert, Chip, Paper, Stack, Table, TableBody, TableCell, TableRow, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 
-import * as api from '../api/generated/core-neha';
+import * as api from '../api/generated/core-vijaya';
 import { PageHeader } from '../components/PageHeader';
 import { ProblemAlert } from '../components/ProblemAlert';
 

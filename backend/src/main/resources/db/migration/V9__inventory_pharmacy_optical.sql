@@ -5,11 +5,11 @@
 CREATE SCHEMA inventory;
 CREATE SCHEMA pharmacy;
 CREATE SCHEMA optical;
-GRANT USAGE ON SCHEMA inventory, pharmacy, optical TO core_neha_app;
+GRANT USAGE ON SCHEMA inventory, pharmacy, optical TO core_vijaya_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA inventory, pharmacy, optical
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core_neha_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core_vijaya_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA inventory, pharmacy, optical
-    GRANT USAGE, SELECT ON SEQUENCES TO core_neha_app;
+    GRANT USAGE, SELECT ON SEQUENCES TO core_vijaya_app;
 
 ------------------------------------------------------------------------------
 -- inventory
@@ -355,7 +355,7 @@ BEGIN
 END $$;
 
 -- The stock ledger is append-only.
-REVOKE UPDATE, DELETE ON inventory.stock_movement, optical.lab_job_event FROM core_neha_app;
+REVOKE UPDATE, DELETE ON inventory.stock_movement, optical.lab_job_event FROM core_vijaya_app;
 
 INSERT INTO iam.permission (code, module, description, tenant_only) VALUES
   ('inventory.item.manage',      'inventory', 'Create and change items in the chain''s item master (drugs, frames, lenses, blanks, consumables)', true),

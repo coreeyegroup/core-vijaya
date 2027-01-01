@@ -2,9 +2,9 @@
 > Signing in, the screen layout, the working centre, and where to find help.
 <!-- audience: everyone -->
 
-## What core-neha is
+## What core-vijaya is
 
-core-neha is the hospital management system of the group. One system serves every centre: hospitals, clinics, optical stores and laboratories. Each person sees only the screens and data their job needs.
+core-vijaya is the hospital management system of the group. One system serves every centre: hospitals, clinics, optical stores and laboratories. Each person sees only the screens and data their job needs.
 
 The system has two kinds of work:
 
@@ -15,8 +15,8 @@ The system has two kinds of work:
 
 ## Signing in
 
-1. Open the clinic website, for example `https://coreeye.in/core-neha`, and choose **Staff login** (or go straight to `https://coreeye.in/core-neha/staff/`).
-2. Choose **Sign in**. The sign-in page shows **CORE-NEHA**.
+1. Open the clinic website, for example `https://<address>/core-vijaya`, and choose **Staff login** (or go straight to `https://<address>/core-vijaya/staff/`).
+2. Choose **Sign in**. The sign-in page shows **CORE-VIJAYA**.
 3. Enter your **username** and **password**.
 
 **The first time you sign in** you are given a one-time password by your administrator. The system then asks you to:

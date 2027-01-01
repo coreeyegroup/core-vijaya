@@ -55,7 +55,7 @@ Disabling a user sets status DISABLED, bumps `access_version`, deletes their row
 ## Tenant isolation (ADR-0007)
 
 - Every tenant-owned table has `tenant_id` and the policy `tenant_isolation` using `current_setting('app.tenant_id')`.
-- The application connects as `core_neha_app` (no DDL, not table owner, so RLS applies). Flyway runs as `core_neha_owner`.
+- The application connects as `core_vijaya_app` (no DDL, not table owner, so RLS applies). Flyway runs as `core_vijaya_owner`.
 - `TenantAwareDataSource` sets `app.tenant_id` from `TenantContext` on each borrowed connection.
 - `iam.login_identity` has no RLS (needed before the tenant is known). `org.tenant_id_by_code()` is a narrow SECURITY DEFINER function for operator commands.
 
@@ -72,4 +72,4 @@ Disabling a user sets status DISABLED, bumps `access_version`, deletes their row
 
 ## Secrets
 
-Generated on the server by `ops/gen-secrets.sh` into `~/core-neha/secrets` (700/600), mounted as Compose secrets at `/run/secrets`, read by Spring through `configtree`. One-time passwords from seeds are written to `secrets/onboarding/` and never logged.
+Generated on the server by `ops/gen-secrets.sh` into `~/core-vijaya/secrets` (700/600), mounted as Compose secrets at `/run/secrets`, read by Spring through `configtree`. One-time passwords from seeds are written to `secrets/onboarding/` and never logged.

@@ -84,5 +84,5 @@ npm run generate:api      # after contracts/openapi.json changes
 npm run lint && npm run typecheck && npm test
 npm run build
 npx playwright test       # browser tests against e2e/mock-server.mjs (personas via the mock_persona cookie)
-node e2e/mock-server.mjs 4173 --persona=priya.reception   # website at http://localhost:4173/core-neha/, staff app at /core-neha/staff/
+node e2e/mock-server.mjs 4173 --persona=priya.reception   # website at http://localhost:4173/core-vijaya/, staff app at /core-vijaya/staff/
 ```

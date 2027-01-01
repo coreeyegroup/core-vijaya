@@ -26,8 +26,8 @@ As for laboratory tests: **Investigations → Order tests** on the visit, tick t
 
 | Setting on the machine | Value |
 |---|---|
-| Destination (C-STORE) AE title | `CORENEHA` |
+| Destination (C-STORE) AE title | `COREVIJAYA` |
 | Host | the server's address on the clinic network |
-| Port | `4242` (set `CORE_NEHA_DICOM_BIND` to the server's network address to accept machines) |
+| Port | `4242` (set `CORE_VIJAYA_DICOM_BIND` to the server's network address to accept machines) |
 
 Machines that cannot send DICOM (some fundus cameras) can export DICOM files for IT to import. A modality worklist (sending patient details to the machine automatically) is planned.

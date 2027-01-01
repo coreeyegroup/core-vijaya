@@ -22,7 +22,7 @@ echo "-- DICOMweb studies (accession numbers only):"
 gw "http://orthanc:8042/dicom-web/studies?limit=20&includefield=00080050" | grep -o '"00080050"[^]]*]' | grep -o 'VEC[A-Z0-9]*' | sort -u | head -20
 
 echo "== imaging orders in the database"
-"$cn" exec -T postgres psql -U postgres -d core_neha -At -F ' | ' -c "
+"$cn" exec -T postgres psql -U postgres -d core_vijaya -At -F ' | ' -c "
   select o.accession_no, ip.code, o.status, case when o.study_instance_uid is null then 'no study' else 'study linked' end, coalesce(o.image_count, 0)
   from diagnostics.diagnostic_order o join diagnostics.imaging_procedure ip on ip.id = o.procedure_id order by o.ordered_at" 2>&1
 

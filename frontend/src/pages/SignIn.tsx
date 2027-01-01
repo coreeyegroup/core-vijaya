@@ -7,7 +7,7 @@ export function SignIn({ reason }: { reason?: string }) {
     <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
       <Paper sx={{ p: 4, maxWidth: 440, width: '100%' }}>
         <Stack spacing={2}>
-          <Typography variant="h1">core-neha</Typography>
+          <Typography variant="h1">core-vijaya</Typography>
           <Typography variant="body1" color="text.secondary">
             Staff sign-in. You will be asked for your password and the code from your authenticator app.
           </Typography>

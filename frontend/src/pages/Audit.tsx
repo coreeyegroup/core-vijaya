@@ -2,7 +2,7 @@ import { Box, Button, MenuItem, Stack, TextField, Tooltip } from '@mui/material'
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import * as api from '../api/generated/core-neha';
+import * as api from '../api/generated/core-vijaya';
 import { DataTable } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';
 import { ProblemAlert } from '../components/ProblemAlert';

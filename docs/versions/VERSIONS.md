@@ -1,4 +1,4 @@
-# core-neha version matrix
+# core-vijaya version matrix
 
 Status: **verified by lookup 2026-11-03/04; final confirmation = successful Maven and npm dependency resolution and a green build on core-node** (recorded in this file when the backend and frontend increments are built).
 

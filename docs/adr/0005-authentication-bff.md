@@ -3,7 +3,7 @@
 - Status: Accepted (proposed detail)
 - Date: 2026-11-04
 
-Keycloak 26.8 (realm `core-neha`) authenticates staff with password + TOTP (MFA required by default), brute-force protection and a strong password policy. The Spring Boot backend is the OIDC **confidential client** (authorisation code + PKCE). The browser receives only an `HttpOnly` session cookie and a CSRF token; it never sees access or refresh tokens.
+Keycloak 26.8 (realm `core-vijaya`) authenticates staff with password + TOTP (MFA required by default), brute-force protection and a strong password policy. The Spring Boot backend is the OIDC **confidential client** (authorisation code + PKCE). The browser receives only an `HttpOnly` session cookie and a CSRF token; it never sees access or refresh tokens.
 
 Sessions are stored server-side in PostgreSQL. Idle timeout 30 minutes, absolute 12 hours (Phase 6). Logout ends the application session and the Keycloak session (RP-initiated logout; back-channel logout endpoint registered).
 

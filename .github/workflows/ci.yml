@@ -94,10 +94,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Shell scripts (errors only)
-        run: shellcheck -S error ops/*.sh ops/cn deploy/postgres/*.sh deploy/postgres/initdb/*.sh deploy/keycloak/core-neha/*.sh backend/docker/*.sh
+        run: shellcheck -S error ops/*.sh ops/cn deploy/postgres/*.sh deploy/postgres/initdb/*.sh deploy/keycloak/core-vijaya/*.sh backend/docker/*.sh
       - name: Compose file renders
         run: |
           mkdir -p /tmp/secrets
-          CORE_NEHA_SECRETS_DIR=/tmp/secrets docker compose -f deploy/compose.yaml --env-file deploy/config/core-neha.env.example config -q
+          CORE_VIJAYA_SECRETS_DIR=/tmp/secrets docker compose -f deploy/compose.yaml --env-file deploy/config/core-vijaya.env.example config -q
       - name: Realm file is valid JSON
-        run: python3 -m json.tool deploy/keycloak/realm/core-neha-realm.json > /dev/null
+        run: python3 -m json.tool deploy/keycloak/realm/core-vijaya-realm.json > /dev/null

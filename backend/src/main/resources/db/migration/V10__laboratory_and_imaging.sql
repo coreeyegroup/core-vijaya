@@ -4,9 +4,9 @@
 -- study in the image archive (PACS), report and signature.
 
 CREATE SCHEMA diagnostics;
-GRANT USAGE ON SCHEMA diagnostics TO core_neha_app;
-ALTER DEFAULT PRIVILEGES IN SCHEMA diagnostics GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core_neha_app;
-ALTER DEFAULT PRIVILEGES IN SCHEMA diagnostics GRANT USAGE, SELECT ON SEQUENCES TO core_neha_app;
+GRANT USAGE ON SCHEMA diagnostics TO core_vijaya_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA diagnostics GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core_vijaya_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA diagnostics GRANT USAGE, SELECT ON SEQUENCES TO core_vijaya_app;
 
 CREATE TABLE diagnostics.lab_test (
     id           UUID PRIMARY KEY DEFAULT uuidv7(),

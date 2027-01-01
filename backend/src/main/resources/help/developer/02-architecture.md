@@ -6,35 +6,35 @@
 
 ```
 Browser
-  │ https://coreeye.in/core-neha/...
+  │ https://<address>/core-vijaya/...
   ▼
-Caddy (host, TLS)  ── handle /core-neha/*  →  127.0.0.1:18400
+Caddy (host, TLS)  ── handle /core-vijaya/*  →  127.0.0.1:18400
   ▼
 gateway (nginx, container)          network "edge" + "backplane"
-  ├─ /core-neha/            → public website (static pages, built into the image)
-  ├─ /core-neha/staff/      → staff app (static, built into the image)
-  ├─ /core-neha/signed-out  → 302 to /core-neha/staff/signed-out (registered post-logout address)
-  ├─ /core-neha/api/        → backend:8080   (Spring Boot, context path /core-neha/api)
-  ├─ /core-neha/auth/       → keycloak:8080  (login pages, OIDC endpoints)
-  └─ /core-neha/auth/admin, /realms/master, /realms/core-neha/account, metrics, health → 403
-backend   ── postgres:5432 (database core_neha, role core_neha_app)
+  ├─ /core-vijaya/            → public website (static pages, built into the image)
+  ├─ /core-vijaya/staff/      → staff app (static, built into the image)
+  ├─ /core-vijaya/signed-out  → 302 to /core-vijaya/staff/signed-out (registered post-logout address)
+  ├─ /core-vijaya/api/        → backend:8080   (Spring Boot, context path /core-vijaya/api)
+  ├─ /core-vijaya/auth/       → keycloak:8080  (login pages, OIDC endpoints)
+  └─ /core-vijaya/auth/admin, /realms/master, /realms/core-vijaya/account, metrics, health → 403
+backend   ── postgres:5432 (database core_vijaya, role core_vijaya_app)
           ── keycloak:8080 (token, JWKS, userinfo, admin API for provisioning)
 keycloak  ── postgres:5432 (database keycloak)
-postgres  (volume core-neha_pgdata)
+postgres  (volume core-vijaya_pgdata)
 ```
 
 - Only two ports are published, both on 127.0.0.1: **18400** (gateway) and **18480** (Keycloak admin console, reached through an SSH tunnel).
 - The `backplane` network is internal (no internet). The `edge` network exists only to publish the ports.
-- The public address is configuration (`CORE_NEHA_PUBLIC_BASE_URL`, `CORE_NEHA_BASE_PATH`), so the system can move to another domain or server without code changes (ADR-0004).
+- The public address is configuration (`CORE_VIJAYA_PUBLIC_BASE_URL`, `CORE_VIJAYA_BASE_PATH`), so the system can move to another domain or server without code changes (ADR-0004).
 
 ## Authentication: backend for frontend (ADR-0005)
 
 The browser never holds tokens.
 
 1. The app calls `GET /api/v1/me`; without a session it gets **401** and shows **Sign in**.
-2. **Sign in** goes to `/api/oauth2/authorization/keycloak`; the backend (confidential client `core-neha-staff`) redirects to Keycloak.
+2. **Sign in** goes to `/api/oauth2/authorization/keycloak`; the backend (confidential client `core-vijaya-staff`) redirects to Keycloak.
 3. After password and TOTP (unless the account is exempted), Keycloak redirects to `/api/login/oauth2/code/keycloak`. The backend exchanges the code over the internal network and validates the ID token against the **public** issuer.
-4. The backend creates a server session (Spring Session JDBC, table `session.spring_session`) and sets the cookie `CORE_NEHA_SESSION` (HttpOnly, Secure, SameSite=Lax).
+4. The backend creates a server session (Spring Session JDBC, table `session.spring_session`) and sets the cookie `CORE_VIJAYA_SESSION` (HttpOnly, Secure, SameSite=Lax).
 5. Mutating requests carry the CSRF token from the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header (`frontend/src/api/http.ts` does it).
 6. Sessions expire after 30 minutes idle and 12 hours absolute. Logout ends the session and Keycloak's session.
 
@@ -85,4 +85,4 @@ Rules:
 
 ## Operator commands
 
-`OperationsRunner` runs a command when `CORE_NEHA_COMMAND` is set (`bootstrap`, `demo-seed`, `clinic-seed`, `clinic-staff`) and then exits. The `ops/*.sh` scripts start a one-off backend container with that variable and no web server. Commands go through the same services and rules as the web application.
+`OperationsRunner` runs a command when `CORE_VIJAYA_COMMAND` is set (`bootstrap`, `demo-seed`, `clinic-seed`, `clinic-staff`) and then exits. The `ops/*.sh` scripts start a one-off backend container with that variable and no web server. Commands go through the same services and rules as the web application.
