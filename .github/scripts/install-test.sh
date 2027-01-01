@@ -38,7 +38,7 @@ CORE_VIJAYA_DEFAULTS=1 "$T/live-install.sh" > /tmp/again.txt || { cat /tmp/again
 [ "$(ls ~/core-vijaya-live/secrets/onboarding | wc -l)" = 1 ] || fail "the second run created logins again"
 status="$("$L/status.sh")"; ! grep FAIL <<<"$status" || fail "live status"
 status="$("$T/status.sh")"; ! grep FAIL <<<"$status" || fail "test status after the live installation"
-curl -fsS https://clinic.local/vijaya/ | grep -qi vijaya || fail "website of the live system"
+has "$(curl -fsS https://clinic.local/vijaya/)" Vijaya
 
 step "Real sign-in with new password and authenticator, both systems"
 live=https://clinic.local/vijaya
@@ -53,11 +53,12 @@ staff $live "$dev" patient Before
 
 step "Backup, encrypted copy, restore test, download file"
 printf '3\n/tmp/outside\n' | "$L/offsite.sh"
-"$L/offsite.sh" list | grep -q core-vijaya-live || fail "copy outside"
+has "$("$L/offsite.sh" list)" core-vijaya-live
 if grep -rqa "PGDMP\|core_vijaya" /tmp/outside; then fail "the copy outside is not encrypted"; fi
 "$L/backup.sh"; "$L/restore-test.sh"
 "$L/offsite.sh" file | tail -4; f=(~/core-vijaya-live/download/*.tar.gpg)
-gpg --batch --quiet --pinentry-mode loopback --passphrase-file ~/core-vijaya-live/secrets/offsite_recovery_key -d "${f[0]}" | tar -t | grep -q core_vijaya.dump || fail "download file"
+gpg --batch --quiet --pinentry-mode loopback --passphrase-file ~/core-vijaya-live/secrets/offsite_recovery_key -d "${f[0]}" | tar -t > /tmp/files.txt
+has "$(cat /tmp/files.txt)" core_vijaya.dump; has "$(cat /tmp/files.txt)" secrets/pg_superuser_password
 "$L/offsite.sh" fetch > /tmp/fetched.txt; cat /tmp/fetched.txt
 
 step "Restore: what came after the backup is gone, logins still work"
@@ -111,7 +112,7 @@ step "Schedule and security check"
 echo '5 5 * * * /home/other/job.sh' > /tmp/c; crontab -l >> /tmp/c; echo '15 21 * * * $HOME/core-vijaya-live/repo/ops/backup.sh >> x 2>&1' >> /tmp/c; crontab /tmp/c
 "$L/schedule.sh" on; crontab -l
 [ "$(crontab -l | grep -c 'core-vijaya-live/repo/ops/backup.sh')" = 1 ] || fail "double backup job"
-crontab -l | grep -q /home/other/job.sh || fail "a job of somebody else was removed"
+has "$(crontab -l)" /home/other/job.sh
 [ "$(crontab -l | grep -c '# core-vijaya:core-vijaya$')" = 3 ] || fail "jobs of the test system"
 "$L/security.sh" | tee /tmp/sec.txt; grep -q "ok    no sample data" /tmp/sec.txt && grep -q "ok    every login needs the phone code" /tmp/sec.txt || fail "security check"
 step "INSTALLATION TEST PASSED"

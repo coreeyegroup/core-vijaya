@@ -39,7 +39,7 @@ fi
 
 echo "== This server"
 if sudo -n true 2>/dev/null || sudo -v; then
-  if sudo ufw status 2>/dev/null | grep -q '^Status: active'; then good "firewall is on"; else todo "the firewall is off" "sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable"; fi
+  if [[ "$(sudo ufw status 2>/dev/null)" == *"Status: active"* ]]; then good "firewall is on"; else todo "the firewall is off" "sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable"; fi
   if [ "$(sshd_says passwordauthentication)" = no ]; then good "server login only with SSH key"; else todo "server login with a password is possible" "$CN_INSTANCE security fix"; fi
   if [ "$(sshd_says permitrootlogin)" = no ]; then good "no direct root login"; else todo "root can log in" "$CN_INSTANCE security fix"; fi
 else note "server checks skipped (no sudo)"; fi
@@ -63,7 +63,7 @@ age="$(cn_age_hours backup-ok)"; if [ -n "$age" ] && [ "$age" -lt 30 ]; then goo
 age="$(cn_age_hours restore-ok)"; if [ -n "$age" ] && [ "$age" -lt 200 ]; then good "last restore test $((age / 24)) days ago"; else todo "the newest backup was not test-restored" "$CN_INSTANCE restore-test"; fi
 if [ -f "$CN_SECRETS/offsite.env" ]; then good "encrypted copies outside this server"; else todo "all backups are only on this server" "$CN_INSTANCE offsite"; fi
 if [ -f "$CN_SECRETS/alerts.env" ]; then good "alerts to your phone"; else todo "nobody is told when something fails" "$CN_INSTANCE alerts"; fi
-if crontab -l 2>/dev/null | grep -qF "# core-vijaya:$CN_INSTANCE"; then good "automatic jobs are on"; else todo "automatic jobs are off" "$CN_INSTANCE schedule on"; fi
+if [[ "$(crontab -l 2>/dev/null)" == *"# core-vijaya:$CN_INSTANCE"* ]]; then good "automatic jobs are on"; else todo "automatic jobs are off" "$CN_INSTANCE schedule on"; fi
 repo="$(git -C "$CN_REPO" remote get-url origin | sed -E 's#^(https://|git@)github.com[:/]##; s#\.git$##')"
 if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://api.github.com/repos/$repo")" = 200 ]; then note "the program code on GitHub is public (no patient data or keys are in it)"; fi
 echo; if [ "$open" = 0 ]; then echo "Nothing open."; else echo "$open point(s) open. They do not stop the system."; fi
