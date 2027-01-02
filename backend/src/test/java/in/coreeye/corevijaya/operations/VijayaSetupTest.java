@@ -761,7 +761,8 @@ class VijayaSetupTest extends PostgresTestBase {
             assertThat(jdbc.sql("""
                     select table_schema || '.' || table_name from information_schema.columns where column_name = 'patient_id' order by 1""").query(String.class).list())
                     .containsExactlyInAnyOrder("billing.bill", "diagnostics.diagnostic_order", "eyecare.appointment", "eyecare.surgery_case", "eyecare.visit",
-                            "optical.spectacle_order", "patient.consent", "pharmacy.prescription", "pharmacy.sale");
+                            "optical.spectacle_order", "patient.consent", "pharmacy.prescription", "pharmacy.sale",
+                            "patient.allergy", "insurance.claim", "messages.sent");
 
             // Resets follow the access levels.
             StaffAccessModels.ResetLogin both = new StaffAccessModels.ResetLogin(true, true, "Lost phone");
