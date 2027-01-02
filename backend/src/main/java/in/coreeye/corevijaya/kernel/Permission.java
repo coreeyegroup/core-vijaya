@@ -65,6 +65,12 @@ public enum Permission {
     INVENTORY_TRANSFER("inventory.transfer", false),
     INVENTORY_ADJUST_REQUEST("inventory.adjust.request", false),
     INVENTORY_ADJUST_APPROVE("inventory.adjust.approve", false),
+    INVENTORY_PURCHASE_REQUEST("inventory.purchase.request", false),
+    INVENTORY_PURCHASE_APPROVE("inventory.purchase.approve", false),
+    // Insurance claims, and reminders to patients
+    INSURANCE_READ("insurance.read", false),
+    INSURANCE_MANAGE("insurance.manage", false),
+    MESSAGES_SEND("messages.send", false),
     // Pharmacy
     PHARMACY_PRESCRIBE("pharmacy.prescribe", false),
     PHARMACY_READ("pharmacy.read", false),

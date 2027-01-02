@@ -10,6 +10,7 @@
 #   core-vijaya reset-login <id>  new password and authenticator, for a developer or owner who is locked out
 #   core-vijaya test-data   test logins (T10001 ...) and one day of test patients (TEST000001 ...) for practice
 #   core-vijaya test-data clear  delete all test patients; real ones stay
+#   core-vijaya module      optional parts: pharmacy, optical, laboratory, imaging, insurance, messages (on or off)
 #   core-vijaya logs [name] last log lines of a service (backend, gateway, keycloak, postgres, orthanc)
 #
 #   core-vijaya one-system     join the earlier test and live systems into this one (once)
@@ -119,6 +120,7 @@ case "${1:-help}" in
   reset-login) exec "$CN_REPO/ops/reset-login.sh" "${2:-}" ;;
   test-data|sample-day) exec "$CN_REPO/ops/test-data.sh" ${2:+"$2"} ${3:+"$3"} ;;
   logs) exec "$CN_REPO/ops/cn" logs --tail 80 "${2:-backend}" ;;
+  module) exec "$CN_REPO/ops/module.sh" ${2:+"$2"} ${3:+"$3"} ;;
   one-system) exec "$CN_REPO/ops/one-system.sh" ;;
   live-install) echo "There is only one system now. See: core-vijaya one-system" >&2; exit 2 ;;
   address) exec "$CN_REPO/ops/change-address.sh" "${2:-}" ;;

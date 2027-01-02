@@ -82,6 +82,8 @@ class OperationsRunner implements ApplicationRunner {
                 case "vijaya-setup" -> runVijayaSetup();
                 case "test-data" -> runTestData();
                 case "test-data-clear" -> log.warn("Test patients deleted: {}", testData.clear(VijayaSetup.TENANT_CODE));
+                case "module" -> log.warn("Modules switched on: {}", String.join(", ", vijayaSetup.setModule(VijayaSetup.TENANT_CODE, required("CORE_VIJAYA_MODULE"),
+                        "on".equals(required("CORE_VIJAYA_MODULE_STATE")))));
                 case "login-reset" -> runLoginReset();
                 case "tenant-list" -> runTenantList();
                 case "tenant-licence" -> runTenantLicence();

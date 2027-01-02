@@ -71,7 +71,12 @@ public final class InventoryModels {
 
     public record CreateReceipt(@NotNull UUID storeId, @NotBlank @Size(max = 200) String supplierName,
                                 @NotBlank @Size(max = 60) String supplierInvoiceNo, @NotNull LocalDate invoiceDate,
-                                @NotEmpty @Size(max = 200) List<@Valid ReceiptLineInput> lines) {
+                                @NotEmpty @Size(max = 200) List<@Valid ReceiptLineInput> lines, UUID purchaseOrderId) {
+
+        /** Goods that came without an order. */
+        public CreateReceipt(UUID storeId, String supplierName, String supplierInvoiceNo, LocalDate invoiceDate, List<ReceiptLineInput> lines) {
+            this(storeId, supplierName, supplierInvoiceNo, invoiceDate, lines, null);
+        }
     }
 
     public record ReceiptView(UUID id, UUID centreId, UUID storeId, String storeName, String receiptNo, String supplierName,

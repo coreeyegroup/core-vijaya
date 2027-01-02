@@ -30,7 +30,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 public class TenantLicensing {
 
     public static final List<String> ALL_MODULES = List.of("EYE_CARE", "BILLING", "INVENTORY", "PHARMACY", "OPTICAL", "OPTICAL_LAB",
-            "LABORATORY", "RADIOLOGY");
+            "LABORATORY", "RADIOLOGY", "INSURANCE", "MESSAGES");
     private static final String VENDOR = "platform operator (server console)";
 
     public record TenantSummary(UUID tenantId, String code, String name, boolean demo, String status, String licenceNo,
