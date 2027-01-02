@@ -319,5 +319,374 @@
     "how": "Branch reports."
    }
   ]
+ },
+ {
+  "code": "READY",
+  "title": "Ready to open",
+  "scope": "CENTRE",
+  "roles": [],
+  "guide": [],
+  "items": [
+   {
+    "code": "COMPUTERS",
+    "section": "Equipment",
+    "title": "Every desk has a computer that opens the login page",
+    "how": "Reception, optometry, each doctor, counselling, OT, accounts."
+   },
+   {
+    "code": "PRINT_TOKEN",
+    "section": "Equipment",
+    "title": "Token slip printed with the right size",
+    "how": "Centres, this branch, Edit printing. Print one test token."
+   },
+   {
+    "code": "PRINT_SHEET",
+    "section": "Equipment",
+    "title": "Prescription and bill printed with the right size",
+    "how": "Print one of each with a test patient."
+   },
+   {
+    "code": "INTERNET",
+    "section": "Equipment",
+    "title": "Second internet connection tried",
+    "how": "Switch the main internet off and use a phone hotspot."
+   },
+   {
+    "code": "PAPER",
+    "section": "Equipment",
+    "title": "50 paper forms and a receipt book are at the desk",
+    "how": "Reception desk, Paper forms."
+   },
+   {
+    "code": "UPI",
+    "section": "Equipment",
+    "title": "UPI and card machine ready",
+    "how": "The reference number is typed into the payment."
+   },
+   {
+    "code": "GST",
+    "section": "Agreed by the right person",
+    "title": "Accountant has confirmed GST, bill numbers and refunds",
+    "how": "Show the accountant a test bill and a test credit note."
+   },
+   {
+    "code": "CONSENT",
+    "section": "Agreed by the right person",
+    "title": "Doctor and lawyer have approved the consent wording",
+    "how": "Print the consent form of a test patient."
+   },
+   {
+    "code": "PRESCRIPTION",
+    "section": "Agreed by the right person",
+    "title": "Each doctor has seen and accepted the printed prescription",
+    "how": "Registration number, medicines, glasses."
+   },
+   {
+    "code": "OFFSITE",
+    "section": "Safety of the data",
+    "title": "Backups are also copied outside this server",
+    "how": "On the server: core-vijaya offsite"
+   },
+   {
+    "code": "RECOVERY",
+    "section": "Safety of the data",
+    "title": "Recovery key is on paper in a safe place",
+    "how": "Shown once by core-vijaya offsite setup."
+   },
+   {
+    "code": "ALERTS",
+    "section": "Safety of the data",
+    "title": "Alerts reach a phone",
+    "how": "On the server: core-vijaya alerts"
+   },
+   {
+    "code": "SECURITY",
+    "section": "Safety of the data",
+    "title": "Security check has no open point",
+    "how": "On the server: core-vijaya security"
+   },
+   {
+    "code": "TESTLIST",
+    "section": "Last steps",
+    "title": "The test list is done",
+    "how": "Tab Test list."
+   },
+   {
+    "code": "CLEAR",
+    "section": "Last steps",
+    "title": "Test patients are deleted",
+    "how": "On the server: core-vijaya test-data clear"
+   },
+   {
+    "code": "CONTACT",
+    "section": "Last steps",
+    "title": "Everybody knows whom to call when something does not work",
+    "how": "Put the name and number on each desk."
+   }
+  ]
+ },
+ {
+  "code": "DAILY",
+  "title": "Every day in the first weeks",
+  "scope": "CENTRE_DAY",
+  "roles": [],
+  "guide": [],
+  "items": [
+   {
+    "code": "SIGNIN",
+    "section": "Morning",
+    "title": "Everybody could sign in",
+    "how": "Before the first patient."
+   },
+   {
+    "code": "PRINTERS",
+    "section": "Morning",
+    "title": "Printers work and have paper",
+    "how": ""
+   },
+   {
+    "code": "PRICES",
+    "section": "Morning",
+    "title": "Prices checked on the first bill",
+    "how": ""
+   },
+   {
+    "code": "CHECKOUT",
+    "section": "Evening",
+    "title": "No visit is left open",
+    "how": "Reception desk: everybody is completed or cancelled."
+   },
+   {
+    "code": "CASH",
+    "section": "Evening",
+    "title": "Cash counted and day close submitted",
+    "how": "Accounts, Day close."
+   },
+   {
+    "code": "PAPER",
+    "section": "Evening",
+    "title": "Paper of today is typed in",
+    "how": "Check in, This visit was written on paper."
+   },
+   {
+    "code": "SURGERY",
+    "section": "Evening",
+    "title": "Surgery list of tomorrow is complete",
+    "how": "Consent, lens power, checklist."
+   },
+   {
+    "code": "PROBLEMS",
+    "section": "Evening",
+    "title": "Problems of today are written down",
+    "how": "Tab Problems."
+   }
+  ]
+ },
+ {
+  "code": "ACCEPTANCE",
+  "title": "Test list",
+  "scope": "TENANT",
+  "roles": [],
+  "guide": [],
+  "items": [
+   {
+    "code": "A1",
+    "section": "Logins and branches",
+    "title": "Sign in with a test login of each job",
+    "how": "The menu shows only what the job needs."
+   },
+   {
+    "code": "A2",
+    "section": "Logins and branches",
+    "title": "Switch a branch off for a test login",
+    "how": "Staff and access. The person loses the branch at once."
+   },
+   {
+    "code": "A3",
+    "section": "Logins and branches",
+    "title": "A test login cannot find a real patient",
+    "how": "Search a real name with a T login."
+   },
+   {
+    "code": "A4",
+    "section": "Logins and branches",
+    "title": "Reset a forgotten password",
+    "how": "Staff and access, Reset login."
+   },
+   {
+    "code": "A5",
+    "section": "Logins and branches",
+    "title": "Leave a computer alone until it signs out",
+    "how": "A warning shows one minute before."
+   },
+   {
+    "code": "B1",
+    "section": "Reception",
+    "title": "Register, check in and print a token",
+    "how": ""
+   },
+   {
+    "code": "B2",
+    "section": "Reception",
+    "title": "Register the same person again",
+    "how": "The program warns about a possible duplicate."
+   },
+   {
+    "code": "B3",
+    "section": "Reception",
+    "title": "Book, move and cancel an appointment",
+    "how": ""
+   },
+   {
+    "code": "B4",
+    "section": "Reception",
+    "title": "Join two records of the same person",
+    "how": "Patient database, the patient, Same person twice."
+   },
+   {
+    "code": "B5",
+    "section": "Reception",
+    "title": "Type in a visit written on paper",
+    "how": ""
+   },
+   {
+    "code": "C1",
+    "section": "Eye test and doctor",
+    "title": "Complete an eye test for both eyes",
+    "how": ""
+   },
+   {
+    "code": "C2",
+    "section": "Eye test and doctor",
+    "title": "Write a consultation with medicines and glasses",
+    "how": ""
+   },
+   {
+    "code": "C3",
+    "section": "Eye test and doctor",
+    "title": "Print the prescription on the real printer",
+    "how": "Size, heading, registration number."
+   },
+   {
+    "code": "C4",
+    "section": "Eye test and doctor",
+    "title": "Correct a completed note and print again",
+    "how": "The paper says Corrected copy."
+   },
+   {
+    "code": "C5",
+    "section": "Eye test and doctor",
+    "title": "Read the visit of the same patient at the other branch",
+    "how": ""
+   },
+   {
+    "code": "D1",
+    "section": "Surgery",
+    "title": "Advise, counsel and schedule a surgery",
+    "how": ""
+   },
+   {
+    "code": "D2",
+    "section": "Surgery",
+    "title": "Print the consent form",
+    "how": ""
+   },
+   {
+    "code": "D3",
+    "section": "Surgery",
+    "title": "Fill the checklist and finish the surgery",
+    "how": ""
+   },
+   {
+    "code": "E1",
+    "section": "Money",
+    "title": "Bill and collect cash, card and UPI",
+    "how": ""
+   },
+   {
+    "code": "E2",
+    "section": "Money",
+    "title": "Ask for a discount and approve it with another login",
+    "how": ""
+   },
+   {
+    "code": "E3",
+    "section": "Money",
+    "title": "Refund a bill",
+    "how": "Request, approval, return of the money, credit note."
+   },
+   {
+    "code": "E4",
+    "section": "Money",
+    "title": "Submit and approve a day close",
+    "how": ""
+   },
+   {
+    "code": "E5",
+    "section": "Money",
+    "title": "Compare the branch report with your own addition",
+    "how": ""
+   },
+   {
+    "code": "F1",
+    "section": "Lists and training",
+    "title": "Bring in a price list with one wrong line",
+    "how": "The wrong line is named, the others are saved."
+   },
+   {
+    "code": "F2",
+    "section": "Lists and training",
+    "title": "Take the price list back",
+    "how": ""
+   },
+   {
+    "code": "F3",
+    "section": "Lists and training",
+    "title": "Find an old patient by the old file number",
+    "how": ""
+   },
+   {
+    "code": "F4",
+    "section": "Lists and training",
+    "title": "Confirm one person as trained",
+    "how": ""
+   },
+   {
+    "code": "G1",
+    "section": "Both branches",
+    "title": "A doctor with both branches sees two lists",
+    "how": "Change the working centre in the top bar."
+   },
+   {
+    "code": "G2",
+    "section": "Both branches",
+    "title": "Copy the settings of the first branch to the second",
+    "how": "Opening, Both branches."
+   },
+   {
+    "code": "G3",
+    "section": "Both branches",
+    "title": "Both branches have their own bill numbers",
+    "how": "VJN/... and NDH/..."
+   },
+   {
+    "code": "H1",
+    "section": "Server",
+    "title": "Take a backup and restore it",
+    "how": "core-vijaya backup, then core-vijaya restore."
+   },
+   {
+    "code": "H2",
+    "section": "Server",
+    "title": "Update the program",
+    "how": "core-vijaya update"
+   },
+   {
+    "code": "H3",
+    "section": "Server",
+    "title": "An alert arrives on the phone",
+    "how": "core-vijaya alerts"
+   }
+  ]
  }
 ]
