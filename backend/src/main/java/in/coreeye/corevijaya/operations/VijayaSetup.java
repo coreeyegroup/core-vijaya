@@ -95,15 +95,15 @@ class VijayaSetup {
         role(DEVELOPER, "Developer (full access)", Arrays.stream(Permission.values()).map(Permission::code).toArray(String[]::new));
         // Runs the branches and approves money. Medical notes are a separate role (CLINICAL_VIEW), given per person and branch.
         role(ADMIN, "Administrator",
-                "org.structure.read", "org.centre.read", "org.centre.configure",
+                "org.structure.read", "org.centre.read", "org.centre.configure", "org.golive.manage",
                 "workforce.read", "workforce.establish", "workforce.person.manage",
                 "iam.user.manage", "iam.assignment.read", "iam.assignment.request", "iam.assignment.approve", "iam.assignment.revoke",
-                "audit.read", "patient.read", "patient.register", "patient.merge", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
+                "audit.read", "patient.read", "patient.register", "patient.merge", "patient.import", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
                 "billing.read", "billing.discount.approve", "billing.tariff.manage", "billing.report.read", "billing.dayclose.approve",
                 "eye.surgery.list");
         // No iam.user.manage (it would cover an administrator posted at the branch): managers add and close logins through the access levels below.
         role(MANAGER, "Branch manager",
-                "org.centre.read", "workforce.read", "iam.assignment.read", "iam.assignment.request",
+                "org.centre.read", "org.golive.manage", "workforce.read", "iam.assignment.read", "iam.assignment.request",
                 "patient.read", "patient.register", "patient.merge", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
                 "billing.read", "billing.discount.approve", "billing.report.read", "eye.surgery.list");
         role("VIJAYA_RECEPTION", "Reception",

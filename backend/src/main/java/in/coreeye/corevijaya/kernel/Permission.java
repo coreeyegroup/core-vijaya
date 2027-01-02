@@ -14,6 +14,7 @@ public enum Permission {
     ORG_CENTRE_CREATE("org.centre.create", false),
     ORG_CENTRE_READ("org.centre.read", false),
     ORG_CENTRE_CONFIGURE("org.centre.configure", false),
+    ORG_GOLIVE_MANAGE("org.golive.manage", false),
     WORKFORCE_POSITION_DEFINE("workforce.position.define", true),
     WORKFORCE_READ("workforce.read", false),
     WORKFORCE_ESTABLISH("workforce.establish", false),
@@ -33,6 +34,7 @@ public enum Permission {
     PATIENT_READ("patient.read", false),
     PATIENT_REGISTER("patient.register", false),
     PATIENT_MERGE("patient.merge", false),
+    PATIENT_IMPORT("patient.import", false),
     // Outpatient flow: appointments, check-in, queue, checkout
     OPD_QUEUE_READ("opd.queue.read", false),
     OPD_APPOINTMENT_MANAGE("opd.appointment.manage", false),

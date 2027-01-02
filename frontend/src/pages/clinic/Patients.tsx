@@ -46,7 +46,7 @@ export function Patients() {
         empty="No patients found."
         onRowClick={(p) => navigate(`/patients/${p.id}`)}
         columns={[
-          { key: 'uhid', header: 'UHID', render: (p) => p.uhid, value: (p) => p.uhid },
+          { key: 'uhid', header: 'UHID', render: (p) => <>{p.uhid}{p.oldNumber ? ` (old ${p.oldNumber})` : ''}</>, value: (p) => `${p.uhid} ${p.oldNumber ?? ''}` },
           { key: 'name', header: 'Name', render: (p) => <Typography variant="body2" sx={{ fontWeight: 600 }}>{p.fullName}</Typography>, value: (p) => p.fullName },
           { key: 'age', header: 'Age / sex', render: (p) => ageSex(p.ageYears, p.sex), value: (p) => p.ageYears ?? -1 },
           { key: 'mobile', header: 'Mobile', render: (p) => p.mobile ?? '—' },
@@ -105,7 +105,7 @@ export function PatientRecord() {
         <Grid size={{ xs: 12, lg: 4 }}>
           <Section title="Details">
             <KeyValue items={[
-              ['UHID', p.uhid], ['Mobile', p.mobile], ['Email', p.email], ['Address', [p.addressLine, p.city, p.state, p.pincode].filter(Boolean).join(', ')],
+              ['UHID', p.uhid], ['Old file number', p.oldNumber], ['Mobile', p.mobile], ['Email', p.email], ['Address', [p.addressLine, p.city, p.state, p.pincode].filter(Boolean).join(', ')],
               ['ABHA number', p.abhaNumber], ['Guardian', p.guardianName], ['Emergency contact', [p.emergencyContactName, p.emergencyContactPhone].filter(Boolean).join(' · ')],
               ['Registered at', p.registeredCentreName], ['Registered on', dateLabel(p.createdAt?.slice(0, 10))],
             ]} />
