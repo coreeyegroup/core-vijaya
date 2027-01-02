@@ -39,6 +39,17 @@ public final class PatientModels {
                                 @NotBlank @Pattern(regexp = "SIGNED_PAPER|VERBAL") String method, @Size(max = 200) String givenBy) {
     }
 
+    /** {@code kind}: ALLERGY, CONDITION (for example asthma) or NONE_KNOWN (asked, and the patient said no). */
+    public record AllergyView(UUID id, String kind, String name, String reaction, String notedByName, OffsetDateTime notedAt) {
+    }
+
+    public record NoteAllergy(@NotBlank @Pattern(regexp = "ALLERGY|CONDITION|NONE_KNOWN") String kind, @Size(max = 200) String name,
+                              @Size(max = 300) String reaction) {
+    }
+
+    public record EndAllergy(@NotBlank @Size(max = 300) String reason) {
+    }
+
     public record RegisterPatient(
             @NotNull UUID centreId,
             @NotBlank @Size(max = 100) String givenName,

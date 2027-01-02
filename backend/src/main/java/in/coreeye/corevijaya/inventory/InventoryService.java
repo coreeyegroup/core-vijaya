@@ -285,11 +285,33 @@ public class InventoryService implements StockLedger {
                     .param("q", line.quantity()).param("c", line.unitCost()).param("m", line.mrp()).update();
             total = total.add(line.unitCost().multiply(BigDecimal.valueOf(line.quantity())));
         }
+        if (cmd.purchaseOrderId() != null) {
+            receivedOnOrder(cmd, store.id(), receiptId);
+        }
         jdbc.sql("update inventory.receipt set total_cost = :t where id = :id").param("t", total).param("id", receiptId).update();
         audit.record(AuditEntry.success(actor, "inventory.receipt.create", "receipt", receiptId, scope,
                 Map.of("receiptNo", receiptNo, "store", store.code(), "supplier", cmd.supplierName(), "invoice", cmd.supplierInvoiceNo(),
                         "lines", cmd.lines().size(), "totalCost", total.toPlainString())));
         return receiptRows("r.id = :id", Map.of("id", receiptId)).getFirst();
+    }
+
+    /** Counts the goods on the purchase order. More or other goods than ordered are received too; the order shows the difference. */
+    private void receivedOnOrder(InventoryModels.CreateReceipt cmd, UUID store, UUID receipt) {
+        String status = jdbc.sql("select status from inventory.purchase_order where id = :o and store_id = :s for update")
+                .param("o", cmd.purchaseOrderId()).param("s", store).query(String.class).optional()
+                .orElseThrow(() -> new NotFoundException("Purchase order not found for this store"));
+        if (!List.of("APPROVED", "PARTLY_RECEIVED").contains(status)) {
+            throw new RuleViolationException("inventory.purchase.not-approved", "Goods can be received on an approved order only");
+        }
+        for (InventoryModels.ReceiptLineInput line : cmd.lines()) {
+            jdbc.sql("update inventory.purchase_order_line set received_qty = received_qty + :q where order_id = :o and item_id = :i")
+                    .param("q", line.quantity()).param("o", cmd.purchaseOrderId()).param("i", line.itemId()).update();
+        }
+        jdbc.sql("""
+                update inventory.purchase_order o set version = version + 1,
+                    status = case when exists (select 1 from inventory.purchase_order_line l where l.order_id = o.id and l.received_qty < l.quantity)
+                                  then 'PARTLY_RECEIVED' else 'RECEIVED' end where id = :o""").param("o", cmd.purchaseOrderId()).update();
+        jdbc.sql("update inventory.receipt set purchase_order_id = :o where id = :r").param("o", cmd.purchaseOrderId()).param("r", receipt).update();
     }
 
     public List<ReceiptView> receipts(Actor actor, UUID centreId) {

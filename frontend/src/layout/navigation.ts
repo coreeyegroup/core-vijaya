@@ -17,6 +17,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/consultation', label: 'Consultation', permission: 'eye.consultation.record', group: 'Clinic' },
   { to: '/counselling', label: 'Surgery counselling', anyOf: ['eye.counselling.record', 'eye.surgery.schedule'], group: 'Clinic' },
   { to: '/ot', label: 'Operation theatre', anyOf: ['eye.surgery.prepare', 'eye.surgery.operate'], group: 'Clinic' },
+  { to: '/reminders', label: 'Reminders', permission: 'messages.send', group: 'Clinic' },
+  { to: '/insurance', label: 'Insurance claims', permission: 'insurance.read', group: 'Clinic' },
   { to: '/accounts', label: 'Accounts', anyOf: ['billing.report.read', 'billing.dayclose.submit', 'billing.dayclose.approve', 'billing.tariff.manage'], group: 'Clinic' },
   { to: '/reports', label: 'Branch reports', permission: 'billing.report.read', group: 'Clinic' },
   { to: '/laboratory', label: 'Laboratory', anyOf: ['lab.read', 'lab.collect', 'lab.process', 'lab.validate'], group: 'Diagnostics' },

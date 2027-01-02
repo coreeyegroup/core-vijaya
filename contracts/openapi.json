@@ -275,6 +275,31 @@
         ],
         "type": "object"
       },
+      "AllergyView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "notedByName": {
+            "type": "string"
+          },
+          "reaction": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AmountRow": {
         "properties": {
           "amount": {
@@ -1425,6 +1450,111 @@
         ],
         "type": "object"
       },
+      "ClaimDetail": {
+        "properties": {
+          "claim": {
+            "$ref": "#/components/schemas/ClaimView"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimEventView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ClaimEventView": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ClaimView": {
+        "properties": {
+          "actOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "approvedAmount": {
+            "type": "number"
+          },
+          "askedAmount": {
+            "type": "number"
+          },
+          "billNo": {
+            "type": "string"
+          },
+          "billRef": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "claimNo": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "patientId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "patientUhid": {
+            "type": "string"
+          },
+          "payerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "policyNo": {
+            "type": "string"
+          },
+          "settledAmount": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "treatment": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ClinicBoard": {
         "properties": {
           "appointmentsArrived": {
@@ -2331,6 +2461,37 @@
         ],
         "type": "object"
       },
+      "CreatePurchaseOrder": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLineInput"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "storeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "supplierId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "storeId",
+          "supplierId"
+        ],
+        "type": "object"
+      },
       "CreateReceipt": {
         "properties": {
           "invoiceDate": {
@@ -2344,6 +2505,10 @@
             "maxItems": 200,
             "minItems": 0,
             "type": "array"
+          },
+          "purchaseOrderId": {
+            "format": "uuid",
+            "type": "string"
           },
           "storeId": {
             "format": "uuid",
@@ -2746,6 +2911,27 @@
         ],
         "type": "object"
       },
+      "DecidePurchaseOrder": {
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "approve",
+          "expectedVersion"
+        ],
+        "type": "object"
+      },
       "Decision": {
         "properties": {
           "expectedVersion": {
@@ -3136,6 +3322,19 @@
         },
         "required": [
           "departmentId"
+        ],
+        "type": "object"
+      },
+      "EndAllergy": {
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -4091,6 +4290,30 @@
         },
         "type": "object"
       },
+      "MarkSent": {
+        "properties": {
+          "channel": {
+            "minLength": 1,
+            "pattern": "WHATSAPP|SMS|CALL",
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "pattern": "APPOINTMENT|FOLLOW_UP",
+            "type": "string"
+          },
+          "sourceRef": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "kind",
+          "sourceRef"
+        ],
+        "type": "object"
+      },
       "Me": {
         "properties": {
           "centres": {
@@ -4187,6 +4410,25 @@
         ],
         "type": "object"
       },
+      "MessageTemplate": {
+        "properties": {
+          "body": {
+            "maxLength": 600,
+            "minLength": 10,
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "pattern": "APPOINTMENT|FOLLOW_UP",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body",
+          "kind"
+        ],
+        "type": "object"
+      },
       "ModuleInfo": {
         "properties": {
           "code": {
@@ -4200,6 +4442,47 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "MoveClaim": {
+        "properties": {
+          "actOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "amount": {
+            "maximum": 99999999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "billId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "claimNo": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "status": {
+            "minLength": 1,
+            "pattern": "PREAUTH_SENT|QUERY|PREAUTH_APPROVED|PREAUTH_REFUSED|CLAIM_SENT|SETTLED|REFUSED|CANCELLED",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "status"
+        ],
         "type": "object"
       },
       "MovementView": {
@@ -4328,6 +4611,29 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "NoteAllergy": {
+        "properties": {
+          "kind": {
+            "minLength": 1,
+            "pattern": "ALLERGY|CONDITION|NONE_KNOWN",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "reaction": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
         "type": "object"
       },
       "Operation": {
@@ -4828,6 +5134,31 @@
             "type": "string"
           },
           "uhid": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PayerView": {
+        "properties": {
+          "contact": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
             "type": "string"
           },
           "version": {
@@ -5459,6 +5790,125 @@
         },
         "type": "object"
       },
+      "PurchaseLineInput": {
+        "properties": {
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "maximum": 100000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unitCost": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "itemId",
+          "quantity",
+          "unitCost"
+        ],
+        "type": "object"
+      },
+      "PurchaseLineView": {
+        "properties": {
+          "itemCode": {
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "receivedQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrderView": {
+        "properties": {
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedByName": {
+            "type": "string"
+          },
+          "decisionNote": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLineView"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedByName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "storeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "supplierId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "totalCost": {
+            "type": "number"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "QualityCheck": {
         "properties": {
           "expectedVersion": {
@@ -5735,6 +6185,52 @@
           "givenName",
           "sex"
         ],
+        "type": "object"
+      },
+      "Reminder": {
+        "properties": {
+          "consent": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lastChannel": {
+            "type": "string"
+          },
+          "lastSentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "mobile": {
+            "type": "string"
+          },
+          "patientId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "patientUhid": {
+            "type": "string"
+          },
+          "sourceRef": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "time": {
+            "format": "time-local",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "RemoveLine": {
@@ -6771,6 +7267,87 @@
         },
         "type": "object"
       },
+      "SavePayer": {
+        "properties": {
+          "contact": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "minLength": 1,
+            "pattern": "INSURER|TPA|CORPORATE|GOVERNMENT",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "type": "string"
+          },
+          "status": {
+            "minLength": 1,
+            "pattern": "ACTIVE|RETIRED",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "status"
+        ],
+        "type": "object"
+      },
+      "SaveSupplier": {
+        "properties": {
+          "address": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "drugLicence": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gstin": {
+            "pattern": "^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "type": "string"
+          },
+          "phone": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "status": {
+            "minLength": 1,
+            "pattern": "ACTIVE|RETIRED",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "type": "object"
+      },
       "Schedule": {
         "properties": {
           "expectedVersion": {
@@ -7026,6 +7603,64 @@
         },
         "type": "object"
       },
+      "StartClaim": {
+        "properties": {
+          "actOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "askedAmount": {
+            "maximum": 99999999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "billId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "claimNo": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "patientId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "policyNo": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "status": {
+            "minLength": 1,
+            "pattern": "PREAUTH_SENT|CLAIM_SENT",
+            "type": "string"
+          },
+          "treatment": {
+            "maxLength": 300,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "askedAmount",
+          "patientId",
+          "payerId",
+          "status",
+          "treatment"
+        ],
+        "type": "object"
+      },
       "StartVisit": {
         "properties": {
           "chiefComplaint": {
@@ -7169,6 +7804,40 @@
           "businessDate",
           "countedCash"
         ],
+        "type": "object"
+      },
+      "SupplierView": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "drugLicence": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "gstin": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "SurgeryView": {
@@ -9226,6 +9895,79 @@
         ]
       }
     },
+    "/v1/centres/{centreId}/claims": {
+      "get": {
+        "operationId": "claims",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "insurance-controller"
+        ]
+      },
+      "post": {
+        "operationId": "startClaim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartClaim"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "insurance-controller"
+        ]
+      }
+    },
     "/v1/centres/{centreId}/clinic-board": {
       "get": {
         "operationId": "clinicBoard",
@@ -10036,6 +10778,82 @@
         ]
       }
     },
+    "/v1/centres/{centreId}/message-templates": {
+      "get": {
+        "operationId": "messageTemplates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MessageTemplate"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "message-controller"
+        ]
+      },
+      "put": {
+        "operationId": "saveMessageTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageTemplate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MessageTemplate"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "message-controller"
+        ]
+      }
+    },
     "/v1/centres/{centreId}/pharmacy-sales": {
       "get": {
         "operationId": "sales",
@@ -10344,6 +11162,40 @@
         ]
       }
     },
+    "/v1/centres/{centreId}/purchase-orders": {
+      "get": {
+        "operationId": "purchaseOrders",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseOrderView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-controller"
+        ]
+      }
+    },
     "/v1/centres/{centreId}/readiness": {
       "get": {
         "operationId": "readiness",
@@ -10409,6 +11261,83 @@
         },
         "tags": [
           "inventory-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/reminders": {
+      "get": {
+        "operationId": "reminders",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Reminder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "message-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/reminders/sent": {
+      "post": {
+        "operationId": "reminderSent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkSent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "message-controller"
         ]
       }
     },
@@ -10989,6 +11918,78 @@
         },
         "tags": [
           "checklist-controller"
+        ]
+      }
+    },
+    "/v1/claims/{claimId}": {
+      "get": {
+        "operationId": "claim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claimId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "insurance-controller"
+        ]
+      }
+    },
+    "/v1/claims/{claimId}/move": {
+      "post": {
+        "operationId": "moveClaim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claimId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveClaim"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "insurance-controller"
         ]
       }
     },
@@ -11900,6 +12901,98 @@
         ]
       }
     },
+    "/v1/insurance/payers": {
+      "get": {
+        "operationId": "payers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayerView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "insurance-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createPayer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePayer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "insurance-controller"
+        ]
+      }
+    },
+    "/v1/insurance/payers/{payerId}": {
+      "put": {
+        "operationId": "updatePayer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePayer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "insurance-controller"
+        ]
+      }
+    },
     "/v1/inventory/adjustments": {
       "post": {
         "operationId": "requestAdjustment",
@@ -12099,6 +13192,117 @@
         ]
       }
     },
+    "/v1/inventory/purchase-orders": {
+      "post": {
+        "operationId": "createPurchaseOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchaseOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "purchase-controller"
+        ]
+      }
+    },
+    "/v1/inventory/purchase-orders/{orderId}/cancel": {
+      "post": {
+        "operationId": "cancelPurchaseOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expectedVersion",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-controller"
+        ]
+      }
+    },
+    "/v1/inventory/purchase-orders/{orderId}/decide": {
+      "post": {
+        "operationId": "decidePurchaseOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidePurchaseOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-controller"
+        ]
+      }
+    },
     "/v1/inventory/receipts": {
       "post": {
         "operationId": "receive",
@@ -12126,6 +13330,98 @@
         },
         "tags": [
           "inventory-controller"
+        ]
+      }
+    },
+    "/v1/inventory/suppliers": {
+      "get": {
+        "operationId": "suppliers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SupplierView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createSupplier",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSupplier"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "purchase-controller"
+        ]
+      }
+    },
+    "/v1/inventory/suppliers/{supplierId}": {
+      "put": {
+        "operationId": "updateSupplier",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "supplierId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSupplier"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-controller"
         ]
       }
     },
@@ -12765,6 +14061,135 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PatientView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "patient-controller"
+        ]
+      }
+    },
+    "/v1/patients/{patientId}/allergies": {
+      "get": {
+        "operationId": "patientAllergies",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AllergyView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "patient-controller"
+        ]
+      },
+      "post": {
+        "operationId": "noteAllergy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteAllergy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AllergyView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "patient-controller"
+        ]
+      }
+    },
+    "/v1/patients/{patientId}/allergies/{allergyId}/end": {
+      "post": {
+        "operationId": "endAllergy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "allergyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndAllergy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AllergyView"
+                  },
+                  "type": "array"
                 }
               }
             },

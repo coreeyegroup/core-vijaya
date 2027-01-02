@@ -31,6 +31,7 @@ class TestDataCleaner {
             "delete from eyecare.consultation", "delete from eyecare.optometry_record",
             "update eyecare.appointment set visit_id = null where visit_id is not null", "delete from eyecare.visit", "delete from eyecare.appointment",
             "delete from eyecare.daily_counter",
+            "delete from insurance.claim_event", "delete from insurance.claim", "delete from messages.sent", "delete from patient.allergy",
             "delete from patient.consent", "delete from patient.merge", "delete from patient.patient", "delete from patient.uhid_counter");
 
     private final JdbcClient jdbc;

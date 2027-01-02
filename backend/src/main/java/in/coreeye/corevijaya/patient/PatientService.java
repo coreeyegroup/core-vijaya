@@ -124,6 +124,69 @@ public class PatientService implements PatientDirectory {
                 """).params(p).query(UUID.class).single();
     }
 
+    // ---------------------------------------------------------------- allergies (ADR-0025)
+
+    private static final List<Permission> CLINICAL = List.of(Permission.EYE_CLINICAL_READ, Permission.PHARMACY_DISPENSE, Permission.EYE_OPTOMETRY_RECORD,
+            Permission.EYE_CONSULTATION_RECORD, Permission.EYE_SURGERY_PREPARE);
+
+    /** For everybody who gives or prepares medicine, at any branch: an allergy does not end at the door of one branch. */
+    @Transactional(readOnly = true)
+    public List<PatientModels.AllergyView> allergies(Actor actor, UUID patientId) {
+        if (CLINICAL.stream().allMatch(p -> access.centresWhere(actor, p).isEmpty())) {
+            access.requireAnywhere(actor, Permission.EYE_CLINICAL_READ, "patient.allergy.list", "patient");
+        }
+        row(patientId);
+        return jdbc.sql("""
+                select a.id, a.kind, a.name, a.reaction,
+                       (select trim(p.given_name || ' ' || p.family_name) from iam.user_account u join workforce.person p on p.id = u.person_id where u.id = a.noted_by) as noted_by_name,
+                       a.noted_at
+                from patient.allergy a where a.patient_id = :p and a.ended_at is null order by a.kind, a.noted_at
+                """).param("p", patientId).query(PatientModels.AllergyView.class).list();
+    }
+
+    @Transactional
+    public List<PatientModels.AllergyView> noteAllergy(Actor actor, UUID patientId, PatientModels.NoteAllergy cmd) {
+        requireRecords(actor, "patient.allergy.note");
+        requireActive(row(patientId));
+        boolean none = "NONE_KNOWN".equals(cmd.kind());
+        if (!none && (cmd.name() == null || cmd.name().isBlank())) {
+            throw new RuleViolationException("patient.allergy.name", "Write the medicine, substance or condition");
+        }
+        var known = allergies(actor, patientId);
+        if (none && known.stream().anyMatch(a -> "ALLERGY".equals(a.kind()))) {
+            throw new RuleViolationException("patient.allergy.known", "An allergy is written down. End it first if it was a mistake");
+        }
+        // "No known allergy" is replaced by a later answer.
+        known.stream().filter(a -> "NONE_KNOWN".equals(a.kind()) && (none || "ALLERGY".equals(cmd.kind()))).forEach(a -> end(actor, a.id(), "Asked again"));
+        UUID id = jdbc.sql("insert into patient.allergy (tenant_id, patient_id, kind, name, reaction, noted_by) values (:t, :p, :k, :n, :r, :by) returning id")
+                .param("t", actor.tenantId()).param("p", patientId).param("k", cmd.kind()).param("n", none ? "No known allergy" : cmd.name().trim())
+                .param("r", blank(cmd.reaction())).param("by", actor.userId()).query(UUID.class).single();
+        audit.record(AuditEntry.success(actor, "patient.allergy.note", "patient", patientId, null, Map.of("allergy", id.toString(), "kind", cmd.kind())));
+        return allergies(actor, patientId);
+    }
+
+    @Transactional
+    public List<PatientModels.AllergyView> endAllergy(Actor actor, UUID patientId, UUID allergyId, PatientModels.EndAllergy cmd) {
+        requireRecords(actor, "patient.allergy.end");
+        if (allergies(actor, patientId).stream().noneMatch(a -> a.id().equals(allergyId))) {
+            throw new NotFoundException("Allergy not found");
+        }
+        end(actor, allergyId, cmd.reason());
+        audit.record(AuditEntry.success(actor, "patient.allergy.end", "patient", patientId, null, Map.of("allergy", allergyId.toString(), "reason", cmd.reason())));
+        return allergies(actor, patientId);
+    }
+
+    private void end(Actor actor, UUID allergy, String reason) {
+        jdbc.sql("update patient.allergy set ended_at = now(), ended_by = :by, end_reason = :r where id = :id").param("by", actor.userId()).param("r", reason)
+                .param("id", allergy).update();
+    }
+
+    private void requireRecords(Actor actor, String action) {
+        if (access.centresWhere(actor, Permission.EYE_OPTOMETRY_RECORD).isEmpty() && access.centresWhere(actor, Permission.EYE_SURGERY_PREPARE).isEmpty()) {
+            access.requireAnywhere(actor, Permission.EYE_CONSULTATION_RECORD, action, "patient");
+        }
+    }
+
     // ---------------------------------------------------------------- patients from before this system (ADR-0024)
 
     /** The record that is already here for this old patient: same old number at the branch, or the same person. */
@@ -246,6 +309,7 @@ public class PatientService implements PatientDirectory {
         Map<String, List<UUID>> moved = new java.util.TreeMap<>();
         movers.forEach(m -> moved.putAll(m.move(goneId, keepId)));
         moved.put("patient.consent", PatientRecordMover.moveRows(jdbc, "patient.consent", goneId, keepId));
+        moved.put("patient.allergy", PatientRecordMover.moveRows(jdbc, "patient.allergy", goneId, keepId));
         moved.values().removeIf(List::isEmpty);
         jdbc.sql("""
                 insert into patient.merge (tenant_id, from_id, into_id, reason, before_from, before_into, moved, merged_by)

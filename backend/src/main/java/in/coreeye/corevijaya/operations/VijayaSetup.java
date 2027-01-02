@@ -100,27 +100,32 @@ class VijayaSetup {
                 "iam.user.manage", "iam.assignment.read", "iam.assignment.request", "iam.assignment.approve", "iam.assignment.revoke",
                 "audit.read", "patient.read", "patient.register", "patient.merge", "patient.import", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
                 "billing.read", "billing.discount.approve", "billing.tariff.manage", "billing.report.read", "billing.dayclose.approve",
-                "eye.surgery.list");
+                "eye.surgery.list", "inventory.read", "inventory.store.manage", "inventory.adjust.approve", "inventory.purchase.approve",
+                "insurance.read", "messages.send");
         // No iam.user.manage (it would cover an administrator posted at the branch): managers add and close logins through the access levels below.
         role(MANAGER, "Branch manager",
                 "org.centre.read", "org.golive.manage", "workforce.read", "iam.assignment.read", "iam.assignment.request",
                 "patient.read", "patient.register", "patient.merge", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
-                "billing.read", "billing.discount.approve", "billing.report.read", "eye.surgery.list");
+                "billing.read", "billing.discount.approve", "billing.report.read", "eye.surgery.list",
+                "inventory.read", "inventory.adjust.approve", "inventory.purchase.approve", "insurance.read", "messages.send");
         role("VIJAYA_RECEPTION", "Reception",
                 "org.centre.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "opd.checkin",
-                "billing.read", "billing.charge", "billing.collect");
+                "billing.read", "billing.charge", "billing.collect", "messages.send");
         role("VIJAYA_OPTOMETRIST", "Optometrist",
                 "org.centre.read", "patient.read", "opd.queue.read", "eye.clinical.read", "eye.optometry.record");
         role("VIJAYA_DOCTOR", "Doctor",
                 "org.centre.read", "patient.read", "opd.queue.read", "eye.clinical.read", "eye.optometry.record",
-                "eye.consultation.record", "eye.surgery.prepare", "eye.surgery.operate");
+                "eye.consultation.record", "eye.surgery.prepare", "eye.surgery.operate",
+                // Work only while the module is switched on (ADR-0025).
+                "pharmacy.prescribe", "pharmacy.read", "lab.order", "lab.read", "radiology.order", "radiology.read");
         role("VIJAYA_COUNSELLOR", "Counselling",
                 "org.centre.read", "patient.read", "patient.register", "opd.queue.read", "opd.appointment.manage", "eye.clinical.read",
-                "eye.counselling.record", "eye.surgery.schedule", "billing.read");
+                "eye.counselling.record", "eye.surgery.schedule", "billing.read", "insurance.read", "insurance.manage");
         role("VIJAYA_OT_NURSE", "OT nurse",
                 "org.centre.read", "patient.read", "opd.queue.read", "eye.clinical.read", "eye.surgery.prepare");
         role("VIJAYA_ACCOUNTS", "Accounts",
-                "org.centre.read", "billing.read", "billing.charge", "billing.collect", "billing.report.read", "billing.dayclose.submit");
+                "org.centre.read", "billing.read", "billing.charge", "billing.collect", "billing.report.read", "billing.dayclose.submit",
+                "insurance.read", "insurance.manage");
     }
 
     /** Optional, for an administrator or manager who should also read medical notes. Only the developer or owner can give it. */
@@ -144,6 +149,44 @@ class VijayaSetup {
     static final Map<String, String> POSITION_OF_ROLE = Map.of(ADMIN, "CLINIC_ADMIN", MANAGER, "BRANCH_MANAGER", "VIJAYA_RECEPTION", "RECEPTIONIST",
             "VIJAYA_OPTOMETRIST", "OPTOMETRIST", "VIJAYA_DOCTOR", "DOCTOR", "VIJAYA_COUNSELLOR", "COUNSELLOR", "VIJAYA_OT_NURSE", "OT_NURSE",
             "VIJAYA_ACCOUNTS", "ACCOUNTANT");
+
+    /** One job of an optional module: role, its name, position code and title, and what it may do. */
+    record ModuleRole(String role, String name, String position, String title, String category, List<String> permissions) {
+    }
+
+    /** An optional module: what is licensed, and the department, jobs and store that come with it. */
+    record Module(List<String> licences, String department, String departmentName, String departmentCategory, List<ModuleRole> roles, String[] store) {
+    }
+
+    static final String LISTS = "VIJAYA_LISTS";
+    static final Map<String, Module> MODULES = new LinkedHashMap<>();
+
+    static {
+        MODULES.put("pharmacy", new Module(List.of("INVENTORY", "PHARMACY"), "PHARMACY", "Pharmacy", "CLINICAL_SUPPORT", List.of(
+                new ModuleRole("VIJAYA_PHARMACY", "Pharmacy", "PHARMACIST", "Pharmacist", "ALLIED_HEALTH", List.of("org.centre.read", "patient.read", "pharmacy.read",
+                        "pharmacy.dispense", "pharmacy.return", "inventory.read", "inventory.receive", "inventory.adjust.request", "inventory.purchase.request",
+                        "billing.read", "billing.collect"))), new String[] {"PHARM", "Pharmacy", "PHARMACY"}));
+        MODULES.put("optical", new Module(List.of("INVENTORY", "OPTICAL"), "OPTICAL_RETAIL", "Optical shop", "CLINICAL_SUPPORT", List.of(
+                new ModuleRole("VIJAYA_OPTICAL", "Optical shop", "OPTICAL_SALES_EXECUTIVE", "Optical sales executive", "ADMINISTRATIVE", List.of("org.centre.read", "patient.read",
+                        "eye.clinical.read", "optical.read", "optical.order", "optical.deliver", "inventory.read", "inventory.receive", "inventory.adjust.request",
+                        "inventory.purchase.request", "billing.read", "billing.collect"))), new String[] {"OPTICAL", "Optical shop", "OPTICAL"}));
+        MODULES.put("optical-lab", new Module(List.of("INVENTORY", "OPTICAL_LAB"), "OPTICAL_MANUFACTURING", "Optical lab", "CLINICAL_SUPPORT", List.of(
+                new ModuleRole("VIJAYA_OPTICAL_LAB", "Optical lab", "FITTING_TECHNICIAN", "Edging and fitting technician", "TECHNICAL",
+                        List.of("org.centre.read", "opticallab.read", "opticallab.process", "inventory.read", "inventory.receive", "inventory.adjust.request", "inventory.purchase.request")),
+                new ModuleRole("VIJAYA_OPTICAL_QC", "Optical lab quality check", "OPTICAL_QUALITY_INSPECTOR", "Optical quality inspector", "TECHNICAL",
+                        List.of("org.centre.read", "opticallab.read", "opticallab.qc", "inventory.read"))), new String[] {"OPTLAB", "Optical lab", "OPTICAL_LAB"}));
+        MODULES.put("laboratory", new Module(List.of("LABORATORY"), "LABORATORY", "Laboratory", "CLINICAL_SUPPORT", List.of(
+                new ModuleRole("VIJAYA_LAB", "Laboratory", "LAB_TECHNICIAN", "Laboratory technician", "TECHNICAL",
+                        List.of("org.centre.read", "patient.read", "lab.read", "lab.collect", "lab.process")),
+                new ModuleRole("VIJAYA_LAB_APPROVAL", "Laboratory report approval", "PATHOLOGIST", "Consultant pathologist", "CLINICAL",
+                        List.of("org.centre.read", "patient.read", "lab.read", "lab.validate"))), null));
+        MODULES.put("imaging", new Module(List.of("RADIOLOGY"), "RADIOLOGY", "Imaging", "CLINICAL_SUPPORT", List.of(
+                new ModuleRole("VIJAYA_IMAGING", "Imaging", "RADIOGRAPHER", "Radiographer", "TECHNICAL", List.of("org.centre.read", "patient.read", "radiology.read", "radiology.perform")),
+                new ModuleRole("VIJAYA_IMAGING_REPORT", "Imaging reports", "RADIOLOGIST", "Consultant radiologist", "CLINICAL",
+                        List.of("org.centre.read", "patient.read", "radiology.read", "radiology.report", "radiology.verify"))), null));
+        MODULES.put("insurance", new Module(List.of("INSURANCE"), null, null, null, List.of(), null));
+        MODULES.put("messages", new Module(List.of("MESSAGES"), null, null, null, List.of(), null));
+    }
 
     /** A job at one branch: position code and role code. */
     record Job(String branch, String position, String role) {
@@ -204,10 +247,12 @@ class VijayaSetup {
     private final UserService users;
     private final BillingService billing;
     private final StaffAccessService staffAccess;
+    private final in.coreeye.corevijaya.inventory.InventoryService inventory;
 
     VijayaSetup(JdbcClient jdbc, OrgDirectory directory, BootstrapService bootstrap, TenantLicensing licensing, OrgService org,
                 WorkforceService workforce, RoleService roles, AssignmentService assignments, UserService users, BillingService billing,
-                StaffAccessService staffAccess) {
+                StaffAccessService staffAccess, in.coreeye.corevijaya.inventory.InventoryService inventory) {
+        this.inventory = inventory;
         this.staffAccess = staffAccess;
         this.jdbc = jdbc;
         this.directory = directory;
@@ -234,7 +279,7 @@ class VijayaSetup {
             for (int i = 0; i < created.credentials().size(); i++) {
                 logins.add(new CredentialsFile.Entry(created.credentials().get(i).username(), created.credentials().get(i).temporaryPassword(), who[i]));
             }
-            // Other modules stay installed and can be switched on later with ops/tenant.sh.
+            // Other modules stay installed and are switched on later with: core-vijaya module
             licensing.setLicence(tenantCode, new TenantLicensing.LicenceChange("LIC-" + tenantCode.toUpperCase(Locale.ROOT), TENANT_NAME,
                     "CLINIC", LocalDate.now(), null, null, List.of("EYE_CARE", "BILLING"), "Phase 1: eye care and billing only"));
         }
@@ -358,17 +403,7 @@ class VijayaSetup {
                 roleIds.put(code, publish(a, b, code, spec));
             }
         });
-        roleIds.forEach((code, role) -> {
-            List<String> gives = switch (code) {
-                case BootstrapService.SYSTEM_ROLE_CODE, DEVELOPER -> OWNER_MAY_GIVE;
-                case ADMIN -> ADMIN_MAY_GIVE;
-                case MANAGER -> MANAGER_MAY_GIVE;
-                default -> List.of();
-            };
-            if (ROLES.containsKey(code) || !gives.isEmpty()) {
-                staffAccess.defineLevel(a, role, POSITION_OF_ROLE.get(code), gives.stream().map(roleIds::get).collect(Collectors.toSet()));
-            }
-        });
+        levels(a, roleIds);
 
         // ---- top-level access: the developer for the whole organisation, and the owner's view of the branches
         int before = logins.size();
@@ -396,6 +431,91 @@ class VijayaSetup {
         sampleStaff(a, b, tenantCode, roleIds, establishments, centres, city, logins);
         samplePrices(dev, centres);
         return new Summary(BRANCHES.size(), DEPARTMENTS.length, POSITIONS.length, ROLES.size(), logins.size() - before);
+    }
+
+    /** Who gives which role. Roles of optional modules: the developer, the owner and the administrator. */
+    private void levels(Actor a, Map<String, UUID> roleIds) {
+        Map<String, String> moduleRoles = new HashMap<>();
+        MODULES.values().forEach(m -> m.roles().stream().filter(r -> roleIds.containsKey(r.role())).forEach(r -> moduleRoles.put(r.role(), r.position())));
+        roleIds.forEach((code, role) -> {
+            List<String> gives = new ArrayList<>(switch (code) {
+                case BootstrapService.SYSTEM_ROLE_CODE, DEVELOPER -> OWNER_MAY_GIVE;
+                case ADMIN -> ADMIN_MAY_GIVE;
+                case MANAGER -> MANAGER_MAY_GIVE;
+                default -> List.<String>of();
+            });
+            if (!gives.isEmpty() && !code.equals(MANAGER)) {
+                gives.addAll(moduleRoles.keySet());
+            }
+            if (ROLES.containsKey(code) || moduleRoles.containsKey(code) || !gives.isEmpty()) {
+                staffAccess.defineLevel(a, role, POSITION_OF_ROLE.getOrDefault(code, moduleRoles.get(code)), gives.stream().map(roleIds::get).collect(Collectors.toSet()));
+            }
+        });
+    }
+
+    /**
+     * Switches an optional module on or off for the clinic (ADR-0025). On: the licence, the department, jobs and store at
+     * every branch, and the roles to give. Off: nobody can use it; everything that was written stays and comes back with "on".
+     */
+    List<String> setModule(String tenantCode, String name, boolean on) {
+        Module module = MODULES.get(name);
+        if (module == null) {
+            throw new IllegalArgumentException("Unknown module " + name + ". Modules: " + String.join(", ", MODULES.keySet()));
+        }
+        TenantLicensing.TenantSummary now = licensing.tenants().stream().filter(t -> t.code().equals(tenantCode)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("The organisation does not exist yet"));
+        Set<String> licences = new TreeSet<>(now.modules());
+        if (on) {
+            licences.addAll(module.licences());
+        } else {
+            licences.removeAll(module.licences());
+            // Stock stays on while another module still needs it.
+            if (MODULES.values().stream().anyMatch(m -> m != module && m.licences().contains("INVENTORY") && licences.containsAll(
+                    m.licences().stream().filter(l -> !l.equals("INVENTORY")).toList()))) {
+                licences.add("INVENTORY");
+            }
+        }
+        licensing.setLicence(tenantCode, new TenantLicensing.LicenceChange(now.licenceNo(), now.licenseeName(), now.plan(), now.validFrom(), now.validTo(),
+                now.maxCentres(), List.copyOf(licences), "Module " + name + (on ? " switched on" : " switched off")));
+        if (on && module.department() != null) {
+            TenantContext.callAs(now.tenantId(), () -> {
+                openModule(now.tenantId(), module);
+                return null;
+            });
+        }
+        return MODULES.entrySet().stream().filter(m -> licences.containsAll(m.getValue().licences())).map(Map.Entry::getKey).toList();
+    }
+
+    private void openModule(UUID tenant, Module module) {
+        List<UUID> first = jdbc.sql("select user_id from iam.role_assignment where via_bootstrap and kind = 'ACCESS' order by requested_at, id").query(UUID.class).list();
+        Actor a = new Actor(first.get(0), tenant, null, "vijaya-setup (as owner)", 0);
+        Actor b = new Actor(first.get(1), tenant, null, "vijaya-setup (as standby approver)", 0);
+        UUID department = org.departments(a).stream().filter(d -> d.code().equals(module.department())).map(OrgModels.DepartmentView::id).findFirst()
+                .orElseGet(() -> org.createDepartment(a, new OrgModels.CreateDepartment(module.department(), module.departmentName(), module.departmentCategory())).id());
+        Map<String, UUID> positions = new HashMap<>();
+        workforce.positions(a).forEach(p -> positions.put(p.code(), p.id()));
+        Map<String, UUID> roleIds = new HashMap<>();
+        roles.roles(a).forEach(r -> roleIds.put(r.code(), r.id()));
+        for (ModuleRole r : module.roles()) {
+            positions.computeIfAbsent(r.position(), k -> workforce.definePosition(a, new WorkforceModels.DefinePosition(r.position(), r.title(), r.category(), null)).id());
+            roleIds.computeIfAbsent(r.role(), k -> publish(a, b, r.role(), new RoleSpec(r.name(), Set.copyOf(r.permissions()))));
+        }
+        UUID lists = roleIds.computeIfAbsent(LISTS, k -> publish(a, b, LISTS, new RoleSpec("Item and test lists (whole organisation)",
+                Set.of("inventory.item.manage", "lab.catalogue.manage", "radiology.catalogue.manage"))));
+        levels(a, roleIds);
+        Actor developer = jdbc.sql("""
+                select ra.user_id from iam.role_assignment ra where ra.role_id = :r and ra.kind = 'ACCESS' and ra.status = 'ACTIVE' order by ra.requested_at limit 1""")
+                .param("r", roleIds.get(DEVELOPER)).query(UUID.class).optional().map(this::actor).orElse(a);
+        // The lists of medicines, frames and tests are one for both branches; the owner keeps them, like the developer.
+        give(b, developer, first.get(0), "ACCESS", lists, "TENANT", tenant, null, "Keeps the item and test lists");
+        for (Branch branch : BRANCHES) {
+            UUID centre = org.centres(a).stream().filter(c -> c.code().equals(branch.code())).map(OrgModels.CentreView::id).findFirst().orElseThrow();
+            UUID centreDepartment = centreDepartment(a, centre, department, module.departmentName());
+            module.roles().forEach(r -> establishment(a, centre, centreDepartment, positions.get(r.position())));
+            if (module.store() != null && inventory.stores(developer, centre).stream().noneMatch(s -> s.code().equals(module.store()[0]))) {
+                inventory.createStore(developer, centre, new in.coreeye.corevijaya.inventory.InventoryModels.CreateStore(module.store()[0], module.store()[1], module.store()[2]));
+            }
+        }
     }
 
     private Summary sampleStaff(Actor a, Actor b, String tenantCode, Map<String, UUID> roleIds, Map<String, UUID> establishments,

@@ -12,6 +12,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { ProblemAlert } from '../../components/ProblemAlert';
 import { StatusChip } from '../../components/StatusChip';
 import { clock, dateLabel, money, MyPositions, NeedPermission, StatCard, StatRow, todayIst, useWorkingCentre } from '../clinic/common';
+import { PurchaseOrders, Suppliers } from './Purchases';
 import { CATEGORY_LABEL, expiryTone, ItemPicker, STORE_TYPE_LABEL, StoreSelect, useStores } from './common';
 
 /** Stores, stock by batch and expiry, goods receipts, transfers, adjustments and the stock ledger, at the working centre. */
@@ -23,6 +24,7 @@ export function Inventory() {
   const [storeId, setStoreId] = useState('');
   const [tab, setTab] = useState('stock');
   const [dialog, setDialog] = useState<'receive' | 'transfer' | 'adjust' | 'store' | 'item' | undefined>();
+  const [order, setOrder] = useState<api.PurchaseOrderView | undefined>();
   const [editItem, setEditItem] = useState<api.ItemView | undefined>();
   const stores = useStores(centreId, ok);
   const store = (stores.data ?? []).find((s) => s.id === storeId);
@@ -46,7 +48,7 @@ export function Inventory() {
       <PageHeader title="Inventory" subtitle={<>{centreName} · stores, stock by batch and expiry, receipts, transfers and adjustments</>}
         actions={
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
-            {at('inventory.receive') && <Button variant="contained" onClick={() => setDialog('receive')} disabled={!storeId}>Receive goods</Button>}
+            {at('inventory.receive') && <Button variant="contained" onClick={() => { setOrder(undefined); setDialog('receive'); }} disabled={!storeId}>Receive goods</Button>}
             {at('inventory.transfer') && <Button onClick={() => setDialog('transfer')} disabled={!storeId}>Send to another store</Button>}
             {at('inventory.adjust.request') && <Button onClick={() => setDialog('adjust')} disabled={!storeId}>Request adjustment</Button>}
             {at('inventory.store.manage') && <Button onClick={() => setDialog('store')}>New store</Button>}
@@ -74,6 +76,8 @@ export function Inventory() {
           {ok && <Tab value="stock" label="Stock" />}
           {ok && <Tab value="batches" label="Batches" />}
           {ok && <Tab value="expiry" label="Expiry" />}
+          {ok && <Tab value="orders" label="Purchase orders" />}
+          {ok && <Tab value="suppliers" label="Suppliers" />}
           {ok && <Tab value="receipts" label="Goods receipts" />}
           {ok && <Tab value="transfers" label="Transfers" />}
           {ok && <Tab value="adjustments" label={`Adjustments (${pending.length})`} />}
@@ -94,6 +98,8 @@ export function Inventory() {
         )}
         {tab === 'batches' && ok && <BatchTable rows={batches.data} loading={batches.isLoading} />}
         {tab === 'expiry' && ok && <BatchTable rows={expiring.data} loading={expiring.isLoading} empty="Nothing expires in the next 90 days." />}
+        {tab === 'orders' && ok && centreId && <PurchaseOrders centreId={centreId} centreName={centreName} storeId={storeId} onReceive={(o) => { setOrder(o); setDialog('receive'); }} />}
+        {tab === 'suppliers' && ok && <Suppliers manage={session.hasAnywhere('inventory.purchase.request')} />}
         {tab === 'receipts' && ok && (
           <DataTable rows={receipts.data} rowKey={(r) => r.id ?? ''} loading={receipts.isLoading} empty="No goods received yet."
             columns={[
@@ -160,7 +166,7 @@ export function Inventory() {
           </>
         )}
       </NeedPermission>
-      {dialog === 'receive' && storeId && <ReceiveDialog storeId={storeId} onClose={() => setDialog(undefined)} />}
+      {dialog === 'receive' && storeId && <ReceiveDialog storeId={order?.storeId ?? storeId} order={order} onClose={() => setDialog(undefined)} />}
       {dialog === 'transfer' && storeId && centreId && <TransferDialog centreId={centreId} fromStoreId={storeId} onClose={() => setDialog(undefined)} />}
       {dialog === 'adjust' && storeId && <AdjustDialog storeId={storeId} onClose={() => setDialog(undefined)} />}
       {dialog === 'store' && centreId && <StoreDialog centreId={centreId} onClose={() => setDialog(undefined)} />}
@@ -185,18 +191,23 @@ function BatchTable({ rows, loading, empty = 'No stock.' }: { rows?: api.BatchVi
 
 type ReceiveLine = { key: number; item?: api.ItemView; batchNo: string; expiryDate: string; quantity: string; unitCost: string; mrp: string };
 
-function ReceiveDialog({ storeId, onClose }: { storeId: string; onClose: () => void }) {
-  const [supplier, setSupplier] = useState('');
+function ReceiveDialog({ storeId, order, onClose }: { storeId: string; order?: api.PurchaseOrderView; onClose: () => void }) {
+  const [supplier, setSupplier] = useState(order?.supplierName ?? '');
   const [invoice, setInvoice] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(todayIst());
-  const [lines, setLines] = useState<ReceiveLine[]>([{ key: 1, batchNo: '', expiryDate: '', quantity: '', unitCost: '', mrp: '' }]);
+  const [lines, setLines] = useState<ReceiveLine[]>(() => {
+    const open = (order?.lines ?? []).filter((l) => (l.receivedQty ?? 0) < (l.quantity ?? 0));
+    return open.length
+      ? open.map((l, i) => ({ key: i + 1, item: { id: l.itemId, code: l.itemCode, name: l.itemName }, batchNo: '', expiryDate: '', quantity: String((l.quantity ?? 0) - (l.receivedQty ?? 0)), unitCost: String(l.unitCost ?? ''), mrp: '' }))
+      : [{ key: 1, batchNo: '', expiryDate: '', quantity: '', unitCost: '', mrp: '' }];
+  });
   const set = (k: number, patch: Partial<ReceiveLine>) => setLines((ls) => ls.map((l) => (l.key === k ? { ...l, ...patch } : l)));
   const save = useAction(() => api.receive({
-    storeId, supplierName: supplier, supplierInvoiceNo: invoice, invoiceDate,
+    storeId, supplierName: supplier, supplierInvoiceNo: invoice, invoiceDate, purchaseOrderId: order?.id,
     lines: lines.filter((l) => l.item).map((l) => ({ itemId: l.item!.id!, batchNo: l.batchNo, expiryDate: l.expiryDate || undefined, quantity: Number(l.quantity), unitCost: Number(l.unitCost), mrp: Number(l.mrp) })),
-  }), { invalidate: [['stock'], ['batches'], ['receipts'], ['expiring'], ['movements']], success: (r) => `Goods receipt ${r.receiptNo} posted`, onDone: onClose });
+  }), { invalidate: [['stock'], ['batches'], ['receipts'], ['expiring'], ['movements'], ['purchase-orders']], success: (r) => `Goods receipt ${r.receiptNo} posted`, onDone: onClose });
   return (
-    <FormDialog open title="Receive goods from a supplier" submitLabel="Post goods receipt" onClose={onClose} onSubmit={() => save.mutate(undefined)}
+    <FormDialog open title={order ? `Receive goods of order ${order.orderNo}` : 'Receive goods from a supplier'} submitLabel="Post goods receipt" onClose={onClose} onSubmit={() => save.mutate(undefined)}
       busy={save.isPending} error={save.error} maxWidth="lg"
       intro={<Typography variant="body2" color="text.secondary">Enter what arrived, batch by batch, from the supplier&apos;s invoice. Medicines need the expiry date; expired goods are refused.</Typography>}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

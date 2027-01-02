@@ -66,6 +66,21 @@ class PatientController {
         return patients.recordConsent(actor.require(), patientId, body);
     }
 
+    @GetMapping("/{patientId}/allergies")
+    List<PatientModels.AllergyView> patientAllergies(@PathVariable UUID patientId) {
+        return patients.allergies(actor.require(), patientId);
+    }
+
+    @PostMapping("/{patientId}/allergies")
+    List<PatientModels.AllergyView> noteAllergy(@PathVariable UUID patientId, @Valid @RequestBody PatientModels.NoteAllergy body) {
+        return patients.noteAllergy(actor.require(), patientId, body);
+    }
+
+    @PostMapping("/{patientId}/allergies/{allergyId}/end")
+    List<PatientModels.AllergyView> endAllergy(@PathVariable UUID patientId, @PathVariable UUID allergyId, @Valid @RequestBody PatientModels.EndAllergy body) {
+        return patients.endAllergy(actor.require(), patientId, allergyId, body);
+    }
+
     @PutMapping("/{patientId}")
     PatientView updatePatient(@PathVariable UUID patientId, @Valid @RequestBody PatientModels.UpdatePatient body) {
         return patients.update(actor.require(), patientId, body);

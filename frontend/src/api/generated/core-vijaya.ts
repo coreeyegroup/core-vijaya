@@ -192,6 +192,15 @@ export interface AdvanceJob {
   toStatus: string;
 }
 
+export interface AllergyView {
+  id?: string;
+  kind?: string;
+  name?: string;
+  notedAt?: string;
+  notedByName?: string;
+  reaction?: string;
+}
+
 export interface AmountRow {
   amount?: number;
   count?: number;
@@ -712,6 +721,41 @@ export interface Checkout {
      * @maxLength 500
      */
   noChargeReason?: string;
+}
+
+export interface ClaimView {
+  actOn?: string;
+  approvedAmount?: number;
+  askedAmount?: number;
+  billNo?: string;
+  billRef?: string;
+  centreId?: string;
+  claimNo?: string;
+  id?: string;
+  patientId?: string;
+  patientName?: string;
+  patientUhid?: string;
+  payerId?: string;
+  payerName?: string;
+  policyNo?: string;
+  settledAmount?: number;
+  status?: string;
+  treatment?: string;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface ClaimEventView {
+  amount?: number;
+  at?: string;
+  byName?: string;
+  note?: string;
+  status?: string;
+}
+
+export interface ClaimDetail {
+  claim?: ClaimView;
+  events?: ClaimEventView[];
 }
 
 export interface ClinicBoard {
@@ -1347,6 +1391,32 @@ export interface CreatePrescription {
   visitRef?: string;
 }
 
+export interface PurchaseLineInput {
+  itemId: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  quantity: number;
+  /** @minimum 0 */
+  unitCost: number;
+}
+
+export interface CreatePurchaseOrder {
+  /**
+     * @minItems 0
+     * @maxItems 200
+     */
+  lines: PurchaseLineInput[];
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
+  storeId: string;
+  supplierId: string;
+}
+
 export interface ReceiptLineInput {
   /**
      * @minLength 0
@@ -1373,6 +1443,7 @@ export interface CreateReceipt {
      * @maxItems 200
      */
   lines: ReceiptLineInput[];
+  purchaseOrderId?: string;
   storeId: string;
   /**
      * @minLength 0
@@ -1532,6 +1603,16 @@ export interface DecideAdjustment {
 
 export interface DecideCreditNote {
   approve: boolean;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
+}
+
+export interface DecidePurchaseOrder {
+  approve: boolean;
+  expectedVersion: number;
   /**
      * @minLength 0
      * @maxLength 500
@@ -1747,6 +1828,14 @@ export interface EnableDepartment {
      */
   localName?: string;
   validFrom?: string;
+}
+
+export interface EndAllergy {
+  /**
+     * @minLength 0
+     * @maxLength 300
+     */
+  reason: string;
 }
 
 export interface EndPosting {
@@ -2069,6 +2158,20 @@ export interface LoginReset {
   username?: string;
 }
 
+export interface MarkSent {
+  /**
+     * @minLength 1
+     * @pattern WHATSAPP|SMS|CALL
+     */
+  channel: string;
+  /**
+     * @minLength 1
+     * @pattern APPOINTMENT|FOLLOW_UP
+     */
+  kind: string;
+  sourceRef: string;
+}
+
 export interface MyPosting {
   centreId?: string;
   centreName?: string;
@@ -2112,6 +2215,45 @@ export interface MergePatient {
   reason: string;
 }
 
+export interface MessageTemplate {
+  /**
+     * @minLength 10
+     * @maxLength 600
+     */
+  body: string;
+  /**
+     * @minLength 1
+     * @pattern APPOINTMENT|FOLLOW_UP
+     */
+  kind: string;
+}
+
+export interface MoveClaim {
+  actOn?: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999
+     */
+  amount?: number;
+  billId?: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  claimNo?: string;
+  expectedVersion: number;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
+  /**
+     * @minLength 1
+     * @pattern PREAUTH_SENT|QUERY|PREAUTH_APPROVED|PREAUTH_REFUSED|CLAIM_SENT|SETTLED|REFUSED|CANCELLED
+     */
+  status: string;
+}
+
 export interface MovementView {
   balanceAfter?: number;
   batchNo?: string;
@@ -2140,6 +2282,24 @@ export interface NodeView {
   path?: string;
   status?: string;
   version?: number;
+}
+
+export interface NoteAllergy {
+  /**
+     * @minLength 1
+     * @pattern ALLERGY|CONDITION|NONE_KNOWN
+     */
+  kind: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  name?: string;
+  /**
+     * @minLength 0
+     * @maxLength 300
+     */
+  reaction?: string;
 }
 
 export interface Operation {
@@ -2362,6 +2522,15 @@ export interface PatientView {
   version?: number;
 }
 
+export interface PayerView {
+  contact?: string;
+  id?: string;
+  kind?: string;
+  name?: string;
+  status?: string;
+  version?: number;
+}
+
 export interface PermissionView {
   code?: string;
   description?: string;
@@ -2521,6 +2690,36 @@ export interface ProblemView {
   urgency?: string;
 }
 
+export interface PurchaseLineView {
+  itemCode?: string;
+  itemId?: string;
+  itemName?: string;
+  quantity?: number;
+  receivedQty?: number;
+  unit?: string;
+  unitCost?: number;
+}
+
+export interface PurchaseOrderView {
+  centreId?: string;
+  decidedAt?: string;
+  decidedByName?: string;
+  decisionNote?: string;
+  id?: string;
+  lines?: PurchaseLineView[];
+  note?: string;
+  orderNo?: string;
+  requestedAt?: string;
+  requestedByName?: string;
+  status?: string;
+  storeId?: string;
+  storeName?: string;
+  supplierId?: string;
+  supplierName?: string;
+  totalCost?: number;
+  version?: number;
+}
+
 export interface QualityCheck {
   expectedVersion: number;
   /**
@@ -2668,6 +2867,21 @@ export interface RegisterPatient {
      * @maxLength 100
      */
   state?: string;
+}
+
+export interface Reminder {
+  consent?: string;
+  date?: string;
+  kind?: string;
+  lastChannel?: string;
+  lastSentAt?: string;
+  mobile?: string;
+  patientId?: string;
+  patientName?: string;
+  patientUhid?: string;
+  sourceRef?: string;
+  text?: string;
+  time?: string;
 }
 
 export interface RemoveLine {
@@ -3007,6 +3221,66 @@ export interface SaveItem {
   unit: string;
 }
 
+export interface SavePayer {
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  contact?: string;
+  expectedVersion?: number;
+  /**
+     * @minLength 1
+     * @pattern INSURER|TPA|CORPORATE|GOVERNMENT
+     */
+  kind: string;
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @pattern ACTIVE|RETIRED
+     */
+  status: string;
+}
+
+export interface SaveSupplier {
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  address?: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  drugLicence?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  email?: string;
+  expectedVersion?: number;
+  /** @pattern ^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$ */
+  gstin?: string;
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  phone?: string;
+  /**
+     * @minLength 1
+     * @pattern ACTIVE|RETIRED
+     */
+  status: string;
+}
+
 export interface Schedule {
   expectedVersion: number;
   scheduledAt: string;
@@ -3082,6 +3356,43 @@ export interface StaffAccess {
   staff?: StaffMember[];
 }
 
+export interface StartClaim {
+  actOn?: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999
+     */
+  askedAmount: number;
+  billId?: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  claimNo?: string;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
+  patientId: string;
+  payerId: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  policyNo?: string;
+  /**
+     * @minLength 1
+     * @pattern PREAUTH_SENT|CLAIM_SENT
+     */
+  status: string;
+  /**
+     * @minLength 2
+     * @maxLength 300
+     */
+  treatment: string;
+}
+
 export interface StartVisit {
   /**
      * @minLength 0
@@ -3141,6 +3452,18 @@ export interface SubmitDayClose {
      * @maxLength 1000
      */
   notes?: string;
+}
+
+export interface SupplierView {
+  address?: string;
+  drugLicence?: string;
+  email?: string;
+  gstin?: string;
+  id?: string;
+  name?: string;
+  phone?: string;
+  status?: string;
+  version?: number;
 }
 
 export interface SwitchAccess {
@@ -3549,6 +3872,10 @@ export type PrescriptionsParams = {
 status?: string;
 };
 
+export type RemindersParams = {
+day: string;
+};
+
 export type SpectacleOrdersParams = {
 status?: string;
 };
@@ -3581,6 +3908,10 @@ includeRetired?: boolean;
 
 export type UpdateItemParams = {
 retire?: boolean;
+};
+
+export type CancelPurchaseOrderParams = {
+expectedVersion: number;
 };
 
 export type SearchPatientsParams = {
@@ -4472,6 +4803,63 @@ return apiFetch<BillDetail>(getCreateBillUrl(centreId),
 
 
 
+export const getClaimsUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/claims`
+}
+
+export const claims = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ClaimView[]> => {
+
+  return apiFetch<ClaimView[]>(getClaimsUrl(centreId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStartClaimUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/claims`
+}
+
+export const startClaim = async (centreId: string,
+    startClaimBody: StartClaim, options?: Parameters<typeof apiFetch>[1]): Promise<ClaimDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ClaimDetail>(getStartClaimUrl(centreId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(startClaimBody)
+  }
+);}
+
+
+
 export const getClinicBoardUrl = (centreId: string,
     params?: ClinicBoardParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -5058,6 +5446,63 @@ export const labJobs = async (centreId: string,
 
 
 
+export const getMessageTemplatesUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/message-templates`
+}
+
+export const messageTemplates = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<MessageTemplate[]> => {
+
+  return apiFetch<MessageTemplate[]>(getMessageTemplatesUrl(centreId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSaveMessageTemplateUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/message-templates`
+}
+
+export const saveMessageTemplate = async (centreId: string,
+    messageTemplate: MessageTemplate, options?: Parameters<typeof apiFetch>[1]): Promise<MessageTemplate[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<MessageTemplate[]>(getSaveMessageTemplateUrl(centreId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(messageTemplate)
+  }
+);}
+
+
+
 export const getSalesUrl = (centreId: string,
     params?: SalesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -5304,6 +5749,27 @@ return apiFetch<CentreProfile>(getUpdateCentreProfileUrl(centreId),
 
 
 
+export const getPurchaseOrdersUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/purchase-orders`
+}
+
+export const purchaseOrders = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseOrderView[]> => {
+
+  return apiFetch<PurchaseOrderView[]>(getPurchaseOrdersUrl(centreId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export const getReadinessUrl = (centreId: string,) => {
 
 
@@ -5341,6 +5807,72 @@ export const receipts = async (centreId: string, options?: Parameters<typeof api
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getRemindersUrl = (centreId: string,
+    params: RemindersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/centres/${centreId}/reminders?${stringifiedParams}` : `/v1/centres/${centreId}/reminders`
+}
+
+export const reminders = async (centreId: string,
+    params: RemindersParams, options?: Parameters<typeof apiFetch>[1]): Promise<Reminder[]> => {
+
+  return apiFetch<Reminder[]>(getRemindersUrl(centreId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getReminderSentUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/reminders/sent`
+}
+
+export const reminderSent = async (centreId: string,
+    markSent: MarkSent, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getReminderSentUrl(centreId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(markSent)
   }
 );}
 
@@ -5757,6 +6289,63 @@ return apiFetch<CheckMark[]>(getSetCheckMarkUrl(code),
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(setCheckMarkBody)
+  }
+);}
+
+
+
+export const getClaimUrl = (claimId: string,) => {
+
+
+
+
+  return `/v1/claims/${claimId}`
+}
+
+export const claim = async (claimId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ClaimDetail> => {
+
+  return apiFetch<ClaimDetail>(getClaimUrl(claimId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getMoveClaimUrl = (claimId: string,) => {
+
+
+
+
+  return `/v1/claims/${claimId}/move`
+}
+
+export const moveClaim = async (claimId: string,
+    moveClaimBody: MoveClaim, options?: Parameters<typeof apiFetch>[1]): Promise<ClaimDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ClaimDetail>(getMoveClaimUrl(claimId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(moveClaimBody)
   }
 );}
 
@@ -6600,6 +7189,98 @@ export const undoImport = async (batchId: string, options?: Parameters<typeof ap
 
 
 
+export const getPayersUrl = () => {
+
+
+
+
+  return `/v1/insurance/payers`
+}
+
+export const payers = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PayerView[]> => {
+
+  return apiFetch<PayerView[]>(getPayersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCreatePayerUrl = () => {
+
+
+
+
+  return `/v1/insurance/payers`
+}
+
+export const createPayer = async (savePayer: SavePayer, options?: Parameters<typeof apiFetch>[1]): Promise<PayerView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<PayerView>(getCreatePayerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(savePayer)
+  }
+);}
+
+
+
+export const getUpdatePayerUrl = (payerId: string,) => {
+
+
+
+
+  return `/v1/insurance/payers/${payerId}`
+}
+
+export const updatePayer = async (payerId: string,
+    savePayer: SavePayer, options?: Parameters<typeof apiFetch>[1]): Promise<PayerView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<PayerView>(getUpdatePayerUrl(payerId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(savePayer)
+  }
+);}
+
+
+
 export const getRequestAdjustmentUrl = () => {
 
 
@@ -6779,6 +7460,107 @@ return apiFetch<ItemView>(getUpdateItemUrl(itemId,params),
 
 
 
+export const getCreatePurchaseOrderUrl = () => {
+
+
+
+
+  return `/v1/inventory/purchase-orders`
+}
+
+export const createPurchaseOrder = async (createPurchaseOrderBody: CreatePurchaseOrder, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseOrderView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<PurchaseOrderView>(getCreatePurchaseOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createPurchaseOrderBody)
+  }
+);}
+
+
+
+export const getCancelPurchaseOrderUrl = (orderId: string,
+    params: CancelPurchaseOrderParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/inventory/purchase-orders/${orderId}/cancel?${stringifiedParams}` : `/v1/inventory/purchase-orders/${orderId}/cancel`
+}
+
+export const cancelPurchaseOrder = async (orderId: string,
+    params: CancelPurchaseOrderParams, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseOrderView> => {
+
+  return apiFetch<PurchaseOrderView>(getCancelPurchaseOrderUrl(orderId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getDecidePurchaseOrderUrl = (orderId: string,) => {
+
+
+
+
+  return `/v1/inventory/purchase-orders/${orderId}/decide`
+}
+
+export const decidePurchaseOrder = async (orderId: string,
+    decidePurchaseOrderBody: DecidePurchaseOrder, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseOrderView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<PurchaseOrderView>(getDecidePurchaseOrderUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decidePurchaseOrderBody)
+  }
+);}
+
+
+
 export const getReceiveUrl = () => {
 
 
@@ -6809,6 +7591,98 @@ return apiFetch<ReceiptView>(getReceiveUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(createReceipt)
+  }
+);}
+
+
+
+export const getSuppliersUrl = () => {
+
+
+
+
+  return `/v1/inventory/suppliers`
+}
+
+export const suppliers = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SupplierView[]> => {
+
+  return apiFetch<SupplierView[]>(getSuppliersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCreateSupplierUrl = () => {
+
+
+
+
+  return `/v1/inventory/suppliers`
+}
+
+export const createSupplier = async (saveSupplier: SaveSupplier, options?: Parameters<typeof apiFetch>[1]): Promise<SupplierView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<SupplierView>(getCreateSupplierUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveSupplier)
+  }
+);}
+
+
+
+export const getUpdateSupplierUrl = (supplierId: string,) => {
+
+
+
+
+  return `/v1/inventory/suppliers/${supplierId}`
+}
+
+export const updateSupplier = async (supplierId: string,
+    saveSupplier: SaveSupplier, options?: Parameters<typeof apiFetch>[1]): Promise<SupplierView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<SupplierView>(getUpdateSupplierUrl(supplierId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveSupplier)
   }
 );}
 
@@ -7411,6 +8285,101 @@ return apiFetch<PatientView>(getUpdatePatientUrl(patientId),
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(updatePatientBody)
+  }
+);}
+
+
+
+export const getPatientAllergiesUrl = (patientId: string,) => {
+
+
+
+
+  return `/v1/patients/${patientId}/allergies`
+}
+
+export const patientAllergies = async (patientId: string, options?: Parameters<typeof apiFetch>[1]): Promise<AllergyView[]> => {
+
+  return apiFetch<AllergyView[]>(getPatientAllergiesUrl(patientId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getNoteAllergyUrl = (patientId: string,) => {
+
+
+
+
+  return `/v1/patients/${patientId}/allergies`
+}
+
+export const noteAllergy = async (patientId: string,
+    noteAllergyBody: NoteAllergy, options?: Parameters<typeof apiFetch>[1]): Promise<AllergyView[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AllergyView[]>(getNoteAllergyUrl(patientId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(noteAllergyBody)
+  }
+);}
+
+
+
+export const getEndAllergyUrl = (patientId: string,
+    allergyId: string,) => {
+
+
+
+
+  return `/v1/patients/${patientId}/allergies/${allergyId}/end`
+}
+
+export const endAllergy = async (patientId: string,
+    allergyId: string,
+    endAllergyBody: EndAllergy, options?: Parameters<typeof apiFetch>[1]): Promise<AllergyView[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AllergyView[]>(getEndAllergyUrl(patientId,allergyId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(endAllergyBody)
   }
 );}
 

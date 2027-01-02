@@ -41,6 +41,8 @@ const MODULE_NAMES: Record<string, [string, string]> = {
   OPTICAL: ['Optical shop', 'Spectacle orders, delivery'],
   OPTICAL_LAB: ['Optical manufacturing', 'Surfacing, edging, fitting, quality check'],
   LABORATORY: ['Laboratory', 'Test orders, samples, results, validation'],
+  INSURANCE: ['Insurance claims', 'Approvals, claims and payments of insurers'],
+  MESSAGES: ['Reminders', 'Reminders for appointments and next visits'],
   RADIOLOGY: ['Radiology and imaging', 'Imaging orders, studies, image viewer, reports'],
 };
 
@@ -57,6 +59,7 @@ const TWO_PERSON: [string, string, string][] = [
   ['Role assignment', 'Requests (never for themselves)', 'Approves'],
   ['Discount on a bill', 'Requests', 'Approves or rejects'],
   ['Daily cash close', 'Submits', 'Approves or rejects'],
+  ['Purchase order', 'Requests', 'Approves or refuses'],
   ['Stock adjustment', 'Requests', 'Approves or rejects'],
   ['Optical lab job', 'Fits the lenses', 'Passes quality check and dispatches'],
   ['Laboratory result', 'Enters the results', 'Validates and releases'],
