@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Specialities | Vijaya Eye Clinic, Bengaluru</title>
   <meta name="description" content="Cataract surgery, LASIK, retina and diabetic eye care, glaucoma, children's eye care and squint, cornea and dry eye at Vijaya Eye Clinic, Bengaluru.">
-  <meta name="theme-color" content="#071d35">
+  <meta property="og:title" content="Specialities | Vijaya Eye Clinic, Bengaluru">
+  <meta property="og:description" content="Cataract surgery, LASIK, retina and diabetic eye care, glaucoma, children's eye care and squint, cornea and dry eye at Vijaya Eye Clinic, Bengaluru.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vijaya Eye Clinic">
+  <meta property="og:locale" content="en_IN">
+  <meta name="theme-color" content="#0b1a3b">
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="./fonts/source-serif-4-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/site.css">
   <script src="./assets/site-config.js" defer></script>
+  <script src="./assets/search-index.js" defer></script>
   <script src="./assets/site.js" defer></script>
 </head>
 <body>
@@ -19,297 +25,159 @@
       <span data-site-optional>Appointments <a href="#" data-site="phone"></a></span>
       <span data-site-optional class="hide-small">WhatsApp <a href="#" data-site="whatsapp"></a></span>
       <span data-site-optional class="hide-small" data-site="hoursShort"></span>
-      <a class="push" href="./staff/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Staff login</a>
+      <a class="push emergency" href="./contact#emergency">Eye emergency</a>
     </div>
   </div>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="./"><img class="logo" src="./assets/logo-mark.png" alt="" width="44" height="44"><span><span class="name">Vijaya Eye Clinic</span><span class="tag">Super-speciality eye hospital, Vijayanagar, Bengaluru. Since 1985.</span></span></a>
+      <a class="brand" href="./" aria-label="Vijaya Eye Clinic"><img class="logo" src="./assets/logo-mark.png" alt="" width="50" height="50"><span><span class="name">Vijaya Eye Clinic</span><span class="tag">Super-speciality eye hospital · Since 1985</span></span></a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="nav" id="site-nav" aria-label="Main">
-        <a href="./about">About</a>
-        <a href="./specialities" aria-current="page">Specialities</a>
-        <a href="./doctors">Doctors</a>
-        <a href="./patients">Patients and visitors</a>
-        <a href="./contact">Contact</a>
+        <div class="item has-menu"><a class="top" href="./specialities" aria-current="page">Specialities</a><div class="menu wide"><a href="./care-cataract">Cataract surgery</a><a href="./care-lasik">LASIK and refractive surgery</a><a href="./care-retina">Retina and diabetic eye care</a><a href="./care-glaucoma">Glaucoma</a><a href="./care-children">Children&#x27;s eye care and squint</a><a href="./care-cornea">Cornea, dry eye and eye examinations</a><a href="./care-oculoplasty">Oculoplasty: eyelids and tear ducts</a><a href="./care-myopia">Myopia control</a><a href="./care-vitrectomy">Vitrectomy surgery</a><a href="./care-optometry">Optometry and contact lenses</a><a href="./specialities" class="all">All specialities and conditions</a></div></div>
+        <div class="item"><a class="top" href="./doctors">Doctors</a></div>
+        <div class="item has-menu"><a class="top" href="./contact">Locations</a><div class="menu "><a href="./branch-vijayanagar">Vijayanagar (main hospital)</a><a href="./branch-nagadevanahalli">Nagadevanahalli (branch hospital)</a><a href="./contact">Contact and directions</a></div></div>
+        <div class="item has-menu"><a class="top" href="./patients">Patients</a><div class="menu "><a href="./patients">Your visit</a><a href="./patients#insurance">Cashless Mediclaim</a><a href="./patients#faq">Questions</a><a href="./opticals">Neha Opticals</a><a href="./international">International patients</a></div></div>
+        <div class="item"><a class="top" href="./about">About</a></div>
+        <button class="search-button" type="button" data-search-open aria-label="Search the website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
         <a class="button" href="./contact" data-site="bookingUrl">Book appointment</a>
       </nav>
     </div>
   </header>
   <main id="main">
-    <div class="page-head">
+    <div class="page-head ph-theatre">
       <div class="wrap">
         <p class="crumbs"><a href="./">Home</a> / Specialities</p>
         <h1>Specialities</h1>
-        <p>What each condition is, the signs to watch for, and how it is diagnosed and treated. Your doctor will advise what is right for your eyes.</p>
-        <nav class="toc" aria-label="On this page"><a href="#cataract">Cataract surgery</a><a href="#lasik">LASIK and refractive surgery</a><a href="#retina">Retina and diabetic eye care</a><a href="#glaucoma">Glaucoma</a><a href="#children">Children's eye care and squint</a><a href="#cornea">Cornea, dry eye and eye examinations</a><a href="#oculoplasty">Oculoplasty: eyelids and tear ducts</a><a href="#myopia">Myopia control</a><a href="#vitrectomy">Vitrectomy surgery</a><a href="#optometry">Optometry and contact lenses</a><a href="#technology">Technology</a></nav>
+        <p>Ten specialities, each with its own page: what the condition is, how it is diagnosed and treated, and which of our doctors you will see.</p>
       </div>
     </div>
-    <section class="section">
+    <section class="section" aria-label="All specialities">
       <div class="wrap">
-        <article class="topic" id="cataract">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.6"/><path d="M10.4 10.6a2 2 0 0 1 2-1"/></svg></div>
-          <div>
+        <div class="specialities">
+          <article class="speciality" id="cataract">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.6"/><path d="M10.4 10.6a2 2 0 0 1 2-1"/></svg></div>
             <h2>Cataract surgery</h2>
-            <div class="topic-body">
-              <div>
-                <p>A cataract is a clouding of the eye's natural lens, most often with age. Vision becomes dim or hazy, colours fade, and lights cause glare, especially at night.</p>
-                <ul>
-              <li><strong>Assessment:</strong> vision, a slit-lamp examination of the lens, and optical biometry to calculate the power of the lens implant.</li>
-              <li><strong>Surgery:</strong> stitchless, blade-free micro-incision phacoemulsification as day-care surgery. The cloudy lens is replaced with a clear intraocular lens.</li>
-              <li><strong>Lens choices:</strong> monofocal lenses for clear distance vision, toric lenses that also correct astigmatism, and multifocal lenses for distance and near, from Zeiss and Alcon. The counsellor explains each option and its cost.</li>
-              <li><strong>Recovery:</strong> eye drops for a few weeks, a review the next day, and new glasses once the eye has settled.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Optical biometry</li>
-              <li>Day-care phacoemulsification</li>
-              <li>Monofocal, toric and multifocal lenses</li>
-              <li>Cashless Mediclaim</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="lasik">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>
-          <div>
+            <p>Stitchless micro-incision phacoemulsification as day-care surgery, with monofocal, toric and multifocal lens choices.</p>
+            <a href="./care-cataract">About cataract surgery</a>
+          </article>
+          <article class="speciality" id="lasik">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>
             <h2>LASIK and refractive surgery</h2>
-            <div class="topic-body">
-              <div>
-                <p>Laser vision correction reshapes the cornea to correct short sight, long sight and astigmatism, for adults whose glasses power has been stable.</p>
-                <ul>
-              <li><strong>Suitability tests:</strong> corneal topography, corneal thickness (pachymetry) and a dilated retina examination.</li>
-              <li><strong>Contact lens wearers:</strong> stop wearing them for the period advised before the tests.</li>
-              <li><strong>Procedure:</strong> a few minutes for each eye under numbing drops; vision usually improves within a day or two.</li>
-              <li><strong>If LASIK is not suitable:</strong> surface laser (PRK) or an implantable lens (ICL) may be advised instead.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Corneal topography</li>
-              <li>Pachymetry</li>
-              <li>Dilated retina check</li>
-              <li>Same-day procedure</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="retina">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="15.5" cy="12" r="1.6"/><path d="M14 12c-3 0-4.5-2-6.5-4.5M14 12c-3 0-4.5 2-6.5 4.5M10.5 9.6 7 11.2M10.5 14.4 7 12.8"/></svg></div>
-          <div>
+            <p>Laser vision correction planned from corneal topography and thickness, for adults who want to be free of glasses.</p>
+            <a href="./care-lasik">About LASIK</a>
+          </article>
+          <article class="speciality" id="retina">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="15.5" cy="12" r="1.6"/><path d="M14 12c-3 0-4.5-2-6.5-4.5M14 12c-3 0-4.5 2-6.5 4.5M10.5 9.6 7 11.2M10.5 14.4 7 12.8"/></svg></div>
             <h2>Retina and diabetic eye care</h2>
-            <div class="topic-body">
-              <div>
-                <p>The retina is the light-sensitive layer at the back of the eye. Many of its diseases need prompt, specialist care.</p>
-                <ul>
-              <li><strong>Diabetic retinopathy:</strong> diabetes can damage the retina's blood vessels without symptoms. Everyone with diabetes should have a dilated retina examination every year.</li>
-              <li><strong>Macular degeneration:</strong> a blurred or distorted patch in the centre of vision, usually after 50.</li>
-              <li><strong>Retinal tears and detachment:</strong> new floaters, flashes of light or a curtain over vision need to be examined the same day.</li>
-              <li><strong>Diagnostics and treatment:</strong> OCT scans, fundus fluorescein angiography, retinal laser and vitreo-retinal surgery.</li>
-              <li><strong>Treatment:</strong> retinal laser, injections into the eye (anti-VEGF) for swelling at the macula, and vitrectomy surgery when needed.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>HD OCT</li>
-              <li>Fundus fluorescein angiography</li>
-              <li>Retinal laser</li>
-              <li>Vitreo-retinal surgery</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="glaucoma">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0"/><path d="m12 13.5 4-5"/><circle cx="12" cy="13.5" r="1.4"/><path d="M6.5 12h1M16.5 12h1M12 6.5v1"/></svg></div>
-          <div>
+            <p>Diabetic retinopathy, macular degeneration and retinal detachment, with OCT, angiography and retinal laser.</p>
+            <a href="./care-retina">About retina care</a>
+          </article>
+          <article class="speciality" id="glaucoma">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0"/><path d="m12 13.5 4-5"/><circle cx="12" cy="13.5" r="1.4"/><path d="M6.5 12h1M16.5 12h1M12 6.5v1"/></svg></div>
             <h2>Glaucoma</h2>
-            <div class="topic-body">
-              <div>
-                <p>Glaucoma damages the optic nerve, usually because the pressure inside the eye is too high. Side vision is lost first, slowly and painlessly. Lost vision cannot be restored, but further loss can usually be prevented.</p>
-                <ul>
-              <li><strong>Who should be checked:</strong> everyone over 40, and earlier with a family history of glaucoma, diabetes, high myopia or long-term steroid use.</li>
-              <li><strong>Tests:</strong> eye pressure, examination of the optic nerve, automated visual fields and OCT.</li>
-              <li><strong>Treatment:</strong> daily eye drops for most people, laser or surgery when needed, and regular reviews for life.</li>
-              <li><strong>Laser and surgery:</strong> laser treatment (SLT) or glaucoma surgery (trabeculectomy) when drops alone do not control the pressure.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Non-contact tonometry</li>
-              <li>Humphrey visual fields</li>
-              <li>Optic nerve OCT</li>
-              <li>Lifelong follow-up</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="children">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="14" r="3.6"/><circle cx="17" cy="14" r="3.6"/><path d="M10.6 13.4c.8-.6 2-.6 2.8 0M3.4 13 2 9.5M20.6 13 22 9.5"/></svg></div>
-          <div>
+            <p>Early detection with pressure, optic nerve and visual field tests, and careful lifelong management.</p>
+            <a href="./care-glaucoma">About glaucoma</a>
+          </article>
+          <article class="speciality" id="children">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="14" r="3.6"/><circle cx="17" cy="14" r="3.6"/><path d="M10.6 13.4c.8-.6 2-.6 2.8 0M3.4 13 2 9.5M20.6 13 22 9.5"/></svg></div>
             <h2>Children's eye care and squint</h2>
-            <div class="topic-body">
-              <div>
-                <p>Children rarely complain about their eyesight. Early examination protects their vision for life.</p>
-                <ul>
-              <li><strong>Bring your child if they</strong> hold books close, squint or tilt their head, have a turning eye, rub their eyes often, or have headaches after school or screen time.</li>
-              <li><strong>We assess</strong> refractive errors, lazy eye (amblyopia), squint and digital eye strain.</li>
-              <li><strong>Treatment</strong> includes glasses, patching and exercises for amblyopia, and squint correction when needed.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Vision screening</li>
-              <li>Amblyopia therapy</li>
-              <li>Squint evaluation</li>
-              <li>Spectacles for children</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="cornea">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.5"/></svg></div>
-          <div>
+            <p>Refractive errors, lazy eye (amblyopia), squint and digital eye strain, assessed in a child-friendly way.</p>
+            <a href="./care-children">About children's eye care</a>
+          </article>
+          <article class="speciality" id="cornea">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.5"/></svg></div>
             <h2>Cornea, dry eye and eye examinations</h2>
-            <div class="topic-body">
-              <div>
-                <p>A complete eye examination checks your vision, glasses power, eye pressure, and the health of the front and back of the eye.</p>
-                <ul>
-              <li><strong>Dry eye:</strong> tear-film assessment and treatment for gritty, burning or watering eyes.</li>
-              <li><strong>Cornea:</strong> pterygium management and treatment of corneal infections.</li>
-              <li><strong>Spectacles:</strong> your prescription after the doctor's examination, with in-house optical dispensing.</li>
-              <li><strong>Keratoconus:</strong> corneal topography to detect it early, corneal cross-linking (C3R) to stop it progressing, and corneal transplant surgery when needed.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Comprehensive examination</li>
-              <li>Dry eye assessment</li>
-              <li>Keratoconus and cross-linking</li>
-              <li>In-house optical</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="oculoplasty">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13c2.5-4 5.5-6 9-6s6.5 2 9 6"/><path d="M5 15c2 2 4.4 3 7 3s5-1 7-3"/><circle cx="12" cy="13" r="2.4"/></svg></div>
-          <div>
+            <p>Complete eye examinations, dry eye care, keratoconus, pterygium and corneal infections.</p>
+            <a href="./care-cornea">About eye examinations</a>
+          </article>
+          <article class="speciality" id="oculoplasty">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13c2.5-4 5.5-6 9-6s6.5 2 9 6"/><path d="M5 15c2 2 4.4 3 7 3s5-1 7-3"/><circle cx="12" cy="13" r="2.4"/></svg></div>
             <h2>Oculoplasty: eyelids and tear ducts</h2>
-            <div class="topic-body">
-              <div>
-                <p>Oculoplasty is the care of the eyelids, the tear drainage system and the tissues around the eye, for both function and appearance.</p>
-                <ul>
-              <li><strong>Drooping eyelid (ptosis):</strong> surgery to lift a lid that covers part of the pupil.</li>
-              <li><strong>Watering eyes:</strong> tests of the tear duct, and tear-duct surgery (DCR) when the duct is blocked, for adults and children.</li>
-              <li><strong>Eyelid lumps and styes:</strong> minor procedures in the clinic for a chalazion or a recurrent stye.</li>
-              <li><strong>Eyelid surgery:</strong> removal of excess or loose eyelid skin (blepharoplasty), and repair after injury.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Ptosis surgery</li>
-              <li>Tear-duct (DCR) surgery</li>
-              <li>Chalazion and stye care</li>
-              <li>Eyelid surgery</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="myopia">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="13" r="4"/><circle cx="16.5" cy="13" r="4"/><path d="M11.5 13h1M3.5 12 2 9.5M20.5 12 22 9.5"/></svg></div>
-          <div>
+            <p>Drooping eyelids, watering eyes from a blocked tear duct, eyelid lumps and eyelid surgery.</p>
+            <a href="./care-oculoplasty">About oculoplasty</a>
+          </article>
+          <article class="speciality" id="myopia">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="13" r="4"/><circle cx="16.5" cy="13" r="4"/><path d="M11.5 13h1M3.5 12 2 9.5M20.5 12 22 9.5"/></svg></div>
             <h2>Myopia control</h2>
-            <div class="topic-body">
-              <div>
-                <p>Myopia, or short sight, happens when the eye grows too long, so distant objects blur. In children it often increases year by year.</p>
-                <ul>
-              <li><strong>Assessment:</strong> refraction with drops, and measurement of the length of the eye to track how fast it is changing.</li>
-              <li><strong>Slowing the increase:</strong> low-dose atropine eye drops, special spectacle lenses, and overnight reshaping contact lenses (orthokeratology) where suitable.</li>
-              <li><strong>Who should come:</strong> children whose glasses power changes often or who cannot read the board, and young adults whose short sight is still increasing.</li>
-              <li><strong>Screen work:</strong> advice on habits, and glasses made for the working distance of a computer.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Eye-length measurement</li>
-              <li>Low-dose atropine</li>
-              <li>Myopia-control lenses</li>
-              <li>Orthokeratology</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="vitrectomy">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 4.5 3.5 6M17 4.5l-3.5 6"/><circle cx="12" cy="14.5" r="2"/></svg></div>
-          <div>
+            <p>Slowing the increase of short sight in children and teenagers, and comfortable glasses for screen work.</p>
+            <a href="./care-myopia">About myopia control</a>
+          </article>
+          <article class="speciality" id="vitrectomy">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 4.5 3.5 6M17 4.5l-3.5 6"/><circle cx="12" cy="14.5" r="2"/></svg></div>
             <h2>Vitrectomy surgery</h2>
-            <div class="topic-body">
-              <div>
-                <p>Vitrectomy is microsurgery to remove the vitreous gel from inside the eye when it is cloudy, filled with blood, or pulling on the retina.</p>
-                <ul>
-              <li><strong>When it is needed:</strong> retinal detachment, bleeding into the eye from diabetic retinopathy, a macular hole or membrane, lens fragments left after cataract surgery, and serious eye injury.</li>
-              <li><strong>Before surgery:</strong> OCT scans, B-scan ultrasound and wide-field pictures of the retina.</li>
-              <li><strong>Surgery:</strong> micro-incision vitrectomy through 23G or 25G openings that seal without stitches, with laser and a gas or oil fill when required, as day-care surgery under local anaesthesia.</li>
-              <li><strong>Afterwards:</strong> the surgeon explains head positioning, drops and review visits, which vary with the condition treated.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Micro-incision vitrectomy</li>
-              <li>OCT and B-scan</li>
-              <li>Retinal laser</li>
-              <li>Day-care surgery</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
-        <article class="topic" id="optometry">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v3H4zM6 11h12M8 14.5h8M10 18h4"/></svg></div>
-          <div>
+            <p>Micro-incision surgery inside the eye for retinal detachment, bleeding into the eye and macular holes.</p>
+            <a href="./care-vitrectomy">About vitrectomy</a>
+          </article>
+          <article class="speciality" id="optometry">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v3H4zM6 11h12M8 14.5h8M10 18h4"/></svg></div>
             <h2>Optometry and contact lenses</h2>
-            <div class="topic-body">
-              <div>
-                <p>Optometry is the first step of eye care: measuring how well you see, prescribing glasses or contact lenses, and finding problems that need a doctor.</p>
-                <ul>
-              <li><strong>Eyesight test:</strong> computerised refraction, eye pressure measured without contact, and a slit-lamp check of the front of the eye.</li>
-              <li><strong>Contact lenses:</strong> fitting of soft, toric, rigid gas-permeable and scleral lenses, with training in wear and care.</li>
-              <li><strong>Screen users:</strong> tear-film tests for dry eye and lenses made for your working distance.</li>
-              <li><strong>Who should come:</strong> anyone with blurred vision, frequent headaches, glare when driving at night, or discomfort with contact lenses.</li>
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-              <li>Computerised eye testing</li>
-              <li>Contact lens fitting</li>
-              <li>Dry eye screening</li>
-              <li>Spectacles at Neha Opticals</li>
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>
+            <p>Eyesight testing, glasses prescriptions and contact lens fitting by qualified optometrists.</p>
+            <a href="./care-optometry">About optometry</a>
+          </article>
+        </div>
       </div>
     </section>
-    <section class="section dark" id="technology" aria-labelledby="tech-title">
+    <section class="section dark" aria-labelledby="map-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="map-title">The eye, part by part</h2></div>
+          <p>Light passes through each part of the eye on its way to the retina. Choose a part to see who treats it here.</p>
+        </div>
+        <div class="eye-map" data-eye-map>
+          <svg viewBox="0 0 720 460" role="img" aria-label="A side view of the eye. Light enters through the cornea on the left, passes the lens, crosses the vitreous and lands on the retina at the back.">
+            <circle class="globe" cx="390" cy="230" r="170"/>
+            <path class="iris" d="M288 112 L296 158M288 348 L296 302"/>
+            <path class="ray" d="M20 170 L318 214 L556 230M20 230 L556 230M20 290 L318 246 L556 230"/>
+            <a href="./care-oculoplasty" data-part="lids"><path class="part" d="M150 128 Q196 58 292 40M150 332 Q196 402 292 420"/><text x="96" y="104">Eyelids</text></a>
+            <a href="./care-cornea" data-part="cornea"><path class="part" d="M272 108 Q158 230 272 352"/><text x="96" y="236">Cornea</text></a>
+            <a href="./care-cataract" data-part="lens"><ellipse class="part fill" cx="322" cy="230" rx="27" ry="72"/><text x="302" y="336">Lens</text></a>
+            <a href="./care-vitrectomy" data-part="vitreous"><circle class="part fill" cx="440" cy="230" r="82"/><text x="408" y="206">Vitreous</text></a>
+            <a href="./care-retina" data-part="retina"><path class="part" d="M430 76 A158 158 0 0 1 430 384"/><text x="574" y="118">Retina</text></a>
+            <a href="./care-glaucoma" data-part="nerve"><path class="part" d="M546 268 L668 318"/><text x="600" y="356">Optic nerve</text></a>
+          </svg>
+          <ol>
+            <li><a href="./care-oculoplasty" data-part="lids"><b>Eyelids and tear ducts</b><span>Oculoplasty</span><i aria-hidden="true">→</i></a></li>
+            <li><a href="./care-cornea" data-part="cornea"><b>Cornea</b><span>Cornea and dry eye</span><i aria-hidden="true">→</i></a></li>
+            <li><a href="./care-cataract" data-part="lens"><b>Lens</b><span>Cataract surgery</span><i aria-hidden="true">→</i></a></li>
+            <li><a href="./care-vitrectomy" data-part="vitreous"><b>Vitreous</b><span>Vitrectomy surgery</span><i aria-hidden="true">→</i></a></li>
+            <li><a href="./care-retina" data-part="retina"><b>Retina and macula</b><span>Retina and diabetic eye care</span><i aria-hidden="true">→</i></a></li>
+            <li><a href="./care-glaucoma" data-part="nerve"><b>Optic nerve</b><span>Glaucoma</span><i aria-hidden="true">→</i></a></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="conditions" aria-labelledby="az-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="az-title">Conditions, A to Z</h2></div>
+          <p>Look for the name your doctor used, or the problem you have noticed.</p>
+        </div>
+        <ul class="az">
+          <li><a href="./care-children">Amblyopia (lazy eye)<span>Children's eye care and squint</span></a></li>
+          <li><a href="./care-lasik">Astigmatism<span>LASIK and refractive surgery</span></a></li>
+          <li><a href="./care-vitrectomy">Bleeding into the eye<span>Vitrectomy surgery</span></a></li>
+          <li><a href="./care-oculoplasty">Blocked tear duct (watering eye)<span>Oculoplasty: eyelids and tear ducts</span></a></li>
+          <li><a href="./care-cataract">Cataract<span>Cataract surgery</span></a></li>
+          <li><a href="./care-optometry">Contact lens fitting<span>Optometry and contact lenses</span></a></li>
+          <li><a href="./care-cornea">Corneal infection<span>Cornea, dry eye and eye examinations</span></a></li>
+          <li><a href="./care-retina">Diabetic retinopathy<span>Retina and diabetic eye care</span></a></li>
+          <li><a href="./care-children">Digital eye strain<span>Children's eye care and squint</span></a></li>
+          <li><a href="./care-oculoplasty">Drooping eyelid<span>Oculoplasty: eyelids and tear ducts</span></a></li>
+          <li><a href="./care-cornea">Dry eye<span>Cornea, dry eye and eye examinations</span></a></li>
+          <li><a href="./care-oculoplasty">Eyelid lumps<span>Oculoplasty: eyelids and tear ducts</span></a></li>
+          <li><a href="./care-glaucoma">Glaucoma<span>Glaucoma</span></a></li>
+          <li><a href="./care-cornea">Keratoconus<span>Cornea, dry eye and eye examinations</span></a></li>
+          <li><a href="./care-retina">Macular degeneration<span>Retina and diabetic eye care</span></a></li>
+          <li><a href="./care-vitrectomy">Macular hole<span>Vitrectomy surgery</span></a></li>
+          <li><a href="./care-cornea">Pterygium<span>Cornea, dry eye and eye examinations</span></a></li>
+          <li><a href="./care-vitrectomy">Retinal detachment<span>Vitrectomy surgery</span></a></li>
+          <li><a href="./care-myopia">Short sight (myopia) in children<span>Myopia control</span></a></li>
+          <li><a href="./care-lasik">Short sight and long sight in adults<span>LASIK and refractive surgery</span></a></li>
+          <li><a href="./care-children">Squint<span>Children's eye care and squint</span></a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="section tint" id="technology" aria-labelledby="tech-title">
       <div class="wrap tech">
         <div class="intro">
           <span class="rule"></span>
@@ -339,17 +207,30 @@
       </div>
     </section>
   </main>
+  <div class="search" data-search hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-label="Search the website">
+      <div class="field"><input type="search" placeholder="Search doctors, conditions and pages" aria-label="Search" autocomplete="off"><button class="close" type="button" data-search-close>Close</button></div>
+      <ul></ul>
+      <p class="none" hidden>Nothing found. Call the clinic and we will help you.</p>
+    </div>
+  </div>
+  <div class="mobile-bar">
+    <a class="button light" href="./contact" data-site="bookingUrl">Book a visit</a>
+    <a class="button ghost" href="./contact" data-site="phone" data-keep-text>Call</a>
+    <a class="button ghost" href="./contact" data-site="whatsapp" data-keep-text>WhatsApp</a>
+  </div>
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <p class="fbrand"><img class="logo" src="./assets/logo-mark.png" alt="" width="44" height="44">Vijaya Eye Clinic</p>
+        <p class="fbrand"><img class="logo" src="./assets/logo-mark.png" alt="" width="46" height="46">Vijaya Eye Clinic</p>
         <p>Super-speciality eye care in Vijayanagar, Bengaluru, since 1985.</p>
         <p data-site="address"></p>
+        <a class="cert" href="./about">ISO 9001:2015 certified quality management</a>
       </div>
       <div>
         <h4>Care</h4>
         <ul>
-          <li><a href="./specialities">Specialities</a></li>
+          <li><a href="./specialities">Specialities and conditions</a></li>
           <li><a href="./doctors">Doctors</a></li>
           <li><a href="./specialities#technology">Technology</a></li>
           <li><a href="./opticals">Neha Opticals</a></li>
@@ -362,7 +243,8 @@
           <li><a href="./patients">Your visit</a></li>
           <li><a href="./patients#insurance">Cashless Mediclaim</a></li>
           <li><a href="./patients#faq">Questions</a></li>
-          <li><a href="./contact">Contact and directions</a></li>
+          <li><a href="./branch-vijayanagar">Vijayanagar hospital</a></li>
+          <li><a href="./branch-nagadevanahalli">Nagadevanahalli branch</a></li>
           <li><a href="./about">About the clinic</a></li>
           <li><a href="./about#careers">Careers</a></li>
         </ul>
@@ -377,7 +259,7 @@
           <li><a href="./staff/">Staff login</a></li>
         </ul>
       </div>
-      <p class="legal"><a href="./privacy">Privacy</a> · <a href="./terms">Terms</a> · <a href="./refund">Refunds</a><br>© <span id="year">2026</span> Vijaya Eye Clinic, Bengaluru. The information on this website is general and does not replace an examination by an eye doctor.</p>
+      <p class="legal"><a href="./privacy">Privacy</a> · <a href="./terms">Terms</a> · <a href="./refund">Refunds</a><br>© <span id="year">2027</span> Vijaya Eye Clinic, Bengaluru. The information on this website is general and does not replace an examination by an eye doctor.</p>
     </div>
   </footer>
 </body>
