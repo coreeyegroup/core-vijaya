@@ -796,6 +796,32 @@
         ],
         "type": "object"
       },
+      "BookingClash": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "doctorName": {
+            "type": "string"
+          },
+          "firstCentre": {
+            "type": "string"
+          },
+          "firstTime": {
+            "format": "time-local",
+            "type": "string"
+          },
+          "secondCentre": {
+            "type": "string"
+          },
+          "secondTime": {
+            "format": "time-local",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Branch": {
         "properties": {
           "centreId": {
@@ -898,6 +924,31 @@
           "to": {
             "format": "date",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BranchesTogether": {
+        "properties": {
+          "clashes": {
+            "items": {
+              "$ref": "#/components/schemas/BookingClash"
+            },
+            "type": "array"
+          },
+          "patientsSeenAtBoth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "possibleDuplicates": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/SharedPerson"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -1102,6 +1153,10 @@
           "legalEntityName": {
             "type": "string"
           },
+          "letterheadMm": {
+            "format": "int32",
+            "type": "integer"
+          },
           "main": {
             "type": "boolean"
           },
@@ -1126,10 +1181,16 @@
           "registrationNo": {
             "type": "string"
           },
+          "sheetPaper": {
+            "type": "string"
+          },
           "state": {
             "type": "string"
           },
           "timings": {
+            "type": "string"
+          },
+          "tokenPaper": {
             "type": "string"
           },
           "version": {
@@ -1516,6 +1577,19 @@
         ],
         "type": "object"
       },
+      "CloseProblem": {
+        "properties": {
+          "answer": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "type": "object"
+      },
       "CollectPayment": {
         "properties": {
           "amount": {
@@ -1728,6 +1802,40 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CopiedSettings": {
+        "properties": {
+          "pricesSame": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pricesSaved": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CopySettings": {
+        "properties": {
+          "fromCentreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "prices": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fromCentreId"
+        ],
         "type": "object"
       },
       "CorrectConsultation": {
@@ -5250,6 +5358,77 @@
         },
         "type": "object"
       },
+      "PrintSettings": {
+        "properties": {
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "letterheadMm": {
+            "format": "int32",
+            "maximum": 90,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sheetPaper": {
+            "pattern": "A4|A5",
+            "type": "string"
+          },
+          "tokenPaper": {
+            "pattern": "MM58|MM80|A5|A4",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "letterheadMm",
+          "sheetPaper",
+          "tokenPaper"
+        ],
+        "type": "object"
+      },
+      "ProblemView": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedByName": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reportedByName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "urgency": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ProcedureView": {
         "properties": {
           "bodyPart": {
@@ -5332,6 +5511,26 @@
           "note",
           "pass"
         ],
+        "type": "object"
+      },
+      "ReadyCheck": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ReceiptLineInput": {
@@ -5576,6 +5775,30 @@
           "expectedVersion",
           "findings",
           "impression"
+        ],
+        "type": "object"
+      },
+      "ReportProblem": {
+        "properties": {
+          "details": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "urgency": {
+            "minLength": 1,
+            "pattern": "STOPS_WORK|SLOWS_WORK|WISH",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "urgency"
         ],
         "type": "object"
       },
@@ -6670,6 +6893,23 @@
           "active",
           "reason"
         ],
+        "type": "object"
+      },
+      "SharedPerson": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "StaffAccess": {
@@ -8661,6 +8901,26 @@
         ]
       }
     },
+    "/v1/branches-together": {
+      "get": {
+        "operationId": "branchesTogether",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchesTogether"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
+        ]
+      }
+    },
     "/v1/centres": {
       "get": {
         "operationId": "centres",
@@ -9094,6 +9354,47 @@
         },
         "tags": [
           "billing-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/copy-settings": {
+      "post": {
+        "operationId": "copySettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopySettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopiedSettings"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
         ]
       }
     },
@@ -9859,6 +10160,120 @@
         ]
       }
     },
+    "/v1/centres/{centreId}/print-settings": {
+      "put": {
+        "operationId": "updatePrintSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CentreProfile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "org-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/problems": {
+      "get": {
+        "operationId": "problems",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
+        ]
+      },
+      "post": {
+        "operationId": "reportProblem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportProblem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "opening-controller"
+        ]
+      }
+    },
     "/v1/centres/{centreId}/profile": {
       "get": {
         "operationId": "centreProfile",
@@ -9926,6 +10341,40 @@
         },
         "tags": [
           "org-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/readiness": {
+      "get": {
+        "operationId": "readiness",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReadyCheck"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
         ]
       }
     },
@@ -13124,6 +13573,47 @@
         },
         "tags": [
           "pharmacy-controller"
+        ]
+      }
+    },
+    "/v1/problems/{problemId}/close": {
+      "post": {
+        "operationId": "closeProblem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "problemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseProblem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
         ]
       }
     },

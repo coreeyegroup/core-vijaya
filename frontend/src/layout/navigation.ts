@@ -39,6 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/approvals', label: 'Approvals', anyOf: ['iam.assignment.approve', 'iam.role.approve'], group: 'Access', advanced: true },
   { to: '/audit', label: 'Audit trail', permission: 'audit.read', group: 'Organisation' },
   { to: '/help/developer/overview', label: 'Developer guide', permission: 'iam.role.approve', group: 'Help', advanced: true },
+  { to: '/opening', label: 'Opening and problems', permission: 'org.centre.read', group: 'Help' },
   { to: '/training', label: 'Training', group: 'Help' },
   { to: '/help', label: 'Help centre', group: 'Help' },
   { to: '/help/access', label: 'Access guide', group: 'Help', advanced: true },

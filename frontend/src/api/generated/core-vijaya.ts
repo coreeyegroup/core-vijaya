@@ -408,6 +408,15 @@ export interface BookAppointment {
   visitType: string;
 }
 
+export interface BookingClash {
+  date?: string;
+  doctorName?: string;
+  firstCentre?: string;
+  firstTime?: string;
+  secondCentre?: string;
+  secondTime?: string;
+}
+
 export interface Branch {
   centreId?: string;
   code?: string;
@@ -451,6 +460,19 @@ export interface BranchReport {
   from?: string;
   gst?: GstRow[];
   to?: string;
+}
+
+export interface SharedPerson {
+  jobs?: string[];
+  name?: string;
+  username?: string;
+}
+
+export interface BranchesTogether {
+  clashes?: BookingClash[];
+  patientsSeenAtBoth?: number;
+  possibleDuplicates?: number;
+  staff?: SharedPerson[];
 }
 
 export interface CancelAppointment {
@@ -574,6 +596,7 @@ export interface CentreProfile {
   idleMinutes?: number;
   landmark?: string;
   legalEntityName?: string;
+  letterheadMm?: number;
   main?: boolean;
   mobile?: string;
   name?: string;
@@ -582,8 +605,10 @@ export interface CentreProfile {
   pincode?: string;
   printNote?: string;
   registrationNo?: string;
+  sheetPaper?: string;
   state?: string;
   timings?: string;
+  tokenPaper?: string;
   version?: number;
 }
 
@@ -748,6 +773,14 @@ export interface CloseFollowUp {
   reason: string;
 }
 
+export interface CloseProblem {
+  /**
+     * @minLength 0
+     * @maxLength 1000
+     */
+  answer: string;
+}
+
 export interface CollectPayment {
   /** @minimum 0.01 */
   amount: number;
@@ -826,6 +859,17 @@ export interface ConsultationView {
   surgeryUrgency?: string;
   version?: number;
   visitId?: string;
+}
+
+export interface CopiedSettings {
+  pricesSame?: number;
+  pricesSaved?: number;
+  problems?: string[];
+}
+
+export interface CopySettings {
+  fromCentreId: string;
+  prices?: boolean;
 }
 
 export interface SaveConsultation {
@@ -2450,6 +2494,33 @@ export interface PrescriptionView {
   visitRef?: string;
 }
 
+export interface PrintSettings {
+  expectedVersion: number;
+  /**
+     * @minimum 0
+     * @maximum 90
+     */
+  letterheadMm: number;
+  /** @pattern A4|A5 */
+  sheetPaper: string;
+  /** @pattern MM58|MM80|A5|A4 */
+  tokenPaper: string;
+}
+
+export interface ProblemView {
+  answer?: string;
+  centreId?: string;
+  closedAt?: string;
+  closedByName?: string;
+  details?: string;
+  id?: string;
+  reportedAt?: string;
+  reportedByName?: string;
+  status?: string;
+  title?: string;
+  urgency?: string;
+}
+
 export interface QualityCheck {
   expectedVersion: number;
   /**
@@ -2488,6 +2559,14 @@ export interface QualityCheck {
      */
   note: string;
   pass: boolean;
+}
+
+export interface ReadyCheck {
+  code?: string;
+  detail?: string;
+  link?: string;
+  state?: string;
+  title?: string;
 }
 
 export interface ReceiptView {
@@ -2608,6 +2687,24 @@ export interface Report {
      * @maxLength 2000
      */
   impression: string;
+}
+
+export interface ReportProblem {
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  details?: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @pattern STOPS_WORK|SLOWS_WORK|WISH
+     */
+  urgency: string;
 }
 
 export interface RequestAdjustment {
@@ -4115,6 +4212,27 @@ return apiFetch<BillDetail>(getRemoveBillLineUrl(billId),
 
 
 
+export const getBranchesTogetherUrl = () => {
+
+
+
+
+  return `/v1/branches-together`
+}
+
+export const branchesTogether = async ( options?: Parameters<typeof apiFetch>[1]): Promise<BranchesTogether> => {
+
+  return apiFetch<BranchesTogether>(getBranchesTogetherUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export const getCentresUrl = () => {
 
 
@@ -4439,6 +4557,42 @@ export const collections = async (centreId: string,
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getCopySettingsUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/copy-settings`
+}
+
+export const copySettings = async (centreId: string,
+    copySettingsBody: CopySettings, options?: Parameters<typeof apiFetch>[1]): Promise<CopiedSettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CopiedSettings>(getCopySettingsUrl(centreId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(copySettingsBody)
   }
 );}
 
@@ -5000,6 +5154,99 @@ return apiFetch<PrescriptionView>(getPrescribeUrl(centreId),
 
 
 
+export const getUpdatePrintSettingsUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/print-settings`
+}
+
+export const updatePrintSettings = async (centreId: string,
+    printSettings: PrintSettings, options?: Parameters<typeof apiFetch>[1]): Promise<CentreProfile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CentreProfile>(getUpdatePrintSettingsUrl(centreId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(printSettings)
+  }
+);}
+
+
+
+export const getProblemsUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/problems`
+}
+
+export const problems = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ProblemView[]> => {
+
+  return apiFetch<ProblemView[]>(getProblemsUrl(centreId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getReportProblemUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/problems`
+}
+
+export const reportProblem = async (centreId: string,
+    reportProblemBody: ReportProblem, options?: Parameters<typeof apiFetch>[1]): Promise<ProblemView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ProblemView>(getReportProblemUrl(centreId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reportProblemBody)
+  }
+);}
+
+
+
 export const getCentreProfileUrl = (centreId: string,) => {
 
 
@@ -5052,6 +5299,27 @@ return apiFetch<CentreProfile>(getUpdateCentreProfileUrl(centreId),
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(updateCentre)
+  }
+);}
+
+
+
+export const getReadinessUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/readiness`
+}
+
+export const readiness = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ReadyCheck[]> => {
+
+  return apiFetch<ReadyCheck[]>(getReadinessUrl(centreId),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 
@@ -7794,6 +8062,42 @@ return apiFetch<PrescriptionView>(getCancelPrescriptionUrl(prescriptionId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(cancelPrescriptionBody)
+  }
+);}
+
+
+
+export const getCloseProblemUrl = (problemId: string,) => {
+
+
+
+
+  return `/v1/problems/${problemId}/close`
+}
+
+export const closeProblem = async (problemId: string,
+    closeProblemBody: CloseProblem, options?: Parameters<typeof apiFetch>[1]): Promise<ProblemView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ProblemView>(getCloseProblemUrl(problemId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(closeProblemBody)
   }
 );}
 

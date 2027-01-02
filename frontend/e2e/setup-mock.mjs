@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 const lists = JSON.parse(readFileSync(new URL('../../backend/src/main/resources/setup/checklists.json', import.meta.url), 'utf8'));
 const marks = new Map();
 let batches = [];
+const problems = new Map();
 const column = (key, label, required, example, ...aliases) => ({ key, label, required, example, aliases });
 const templates = [
   { kind: 'PRICES', name: 'Price list', columns: [column('name', 'Name', true, 'Consultation', 'service'), column('price', 'Price', true, '600', 'rate'), column('gst', 'GST %', false, '0')] },
@@ -37,5 +38,18 @@ export function setupRoute(method, path, query, body, who, agent) {
     }
     return [...marks].filter(([x]) => x.startsWith(key)).map(([, v]) => v);
   }
+  if (/\/readiness$/.test(path)) return [{ code: 'PRICES', title: 'Price list', state: 'MISSING', detail: 'No price yet, so nobody can be billed', link: '/import' }, { code: 'STAFF', title: 'A login for every job', state: 'OK', detail: 'Every job has a person', link: '/staff-access' }];
+  if (/\/centres\/[^/]+\/problems$/.test(path)) {
+    const mine = problems.get(agent) ?? [];
+    if (method === 'GET') return mine;
+    const p = { ...body, id: `p${mine.length + 1}`, status: 'OPEN', reportedByName: 'Priya Sharma', reportedAt: '2027-01-02T10:00:00Z' };
+    problems.set(agent, [p, ...mine]);
+    return p;
+  }
+  if ((m = path.match(/^\/v1\/problems\/([^/]+)\/close$/))) {
+    problems.set(agent, (problems.get(agent) ?? []).map((p) => (p.id === m[1] ? { ...p, status: 'CLOSED', answer: body.answer } : p)));
+    return problems.get(agent)[0];
+  }
+  if (path === '/v1/branches-together') return { patientsSeenAtBoth: 3, possibleDuplicates: 1, staff: [{ name: 'Meera Nair', username: 'e10007', jobs: ['Doctor, Vijayanagar', 'Doctor, Nagadevanahalli'] }], clashes: [{ doctorName: 'Meera Nair', date: '2027-02-01', firstTime: '10:00:00', firstCentre: 'Vijayanagar', secondTime: '10:30:00', secondCentre: 'Nagadevanahalli' }] };
   return undefined;
 }

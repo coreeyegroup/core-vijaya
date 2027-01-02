@@ -1,4 +1,4 @@
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Box, Button, GlobalStyles, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 
 import { centreAddress, useCentreProfile } from '../centreProfile';
@@ -21,9 +21,24 @@ export function Heading({ centreId, small, legal }: { centreId?: string; small?:
   if (!p) {
     return null;
   }
+  // Only sizes that differ from the usual A4 and 80 mm roll: a fixed size would fight with the printer's own setting.
+  const size = small ? { MM58: '58mm 130mm', A5: 'A5' }[p.tokenPaper as 'MM58' | 'A5'] : p.sheetPaper === 'A5' ? 'A5' : undefined;
+  const page = size && <GlobalStyles styles={{ '@media print': { '@page': { size, margin: size.startsWith('58') ? '3mm' : '10mm' } } }} />;
+  if (!small && p.letterheadMm) {
+    return (
+      <Box sx={{ textAlign: 'center' }}>
+        {page}
+        <Box sx={{ height: `${Math.max(p.letterheadMm - 10, 0)}mm`, display: 'grid', placeItems: 'center', border: 1, borderStyle: 'dashed', borderColor: 'divider', '@media print': { border: 0 } }}>
+          <Typography variant="body2" color="text.secondary" sx={{ displayPrint: 'none' }}>Your printed letterhead, {p.letterheadMm} mm</Typography>
+        </Box>
+        {legal && p.legalEntityName && <Typography variant="body2">{p.legalEntityName}{p.gstin ? `, GSTIN: ${p.gstin}` : ''}</Typography>}
+      </Box>
+    );
+  }
   const phones = [p.phone, p.mobile].filter(Boolean).join(', ');
   return (
     <Box sx={{ textAlign: 'center' }}>
+      {page}
       <Typography variant={small ? 'h3' : 'h1'} component="p">{p.name}</Typography>
       <Typography variant="body2">{centreAddress(p)}</Typography>
       {phones && <Typography variant="body2">Phone: {phones}</Typography>}

@@ -43,7 +43,8 @@ test('a receptionist practises, the administrator confirms', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Reception: how to work' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Who is ready' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Data from Excel' })).toHaveCount(0);
-  await page.getByLabel('Register a new test patient').check();
+  await page.getByLabel('Register a new test patient').click();
+  await expect(page.getByLabel('Register a new test patient')).toBeChecked();
   await page.reload();
   await expect(page.getByLabel('Register a new test patient')).toBeChecked();
   await as(page, 'kavya.admin');
