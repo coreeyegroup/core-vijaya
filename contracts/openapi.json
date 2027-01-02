@@ -2461,6 +2461,37 @@
         ],
         "type": "object"
       },
+      "CreatePurchaseOrder": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLineInput"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "storeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "supplierId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "storeId",
+          "supplierId"
+        ],
+        "type": "object"
+      },
       "CreateReceipt": {
         "properties": {
           "invoiceDate": {
@@ -2880,7 +2911,7 @@
         ],
         "type": "object"
       },
-      "DecideOrder": {
+      "DecidePurchaseOrder": {
         "properties": {
           "approve": {
             "type": "boolean"
@@ -5755,6 +5786,125 @@
           },
           "status": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseLineInput": {
+        "properties": {
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "maximum": 100000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unitCost": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "itemId",
+          "quantity",
+          "unitCost"
+        ],
+        "type": "object"
+      },
+      "PurchaseLineView": {
+        "properties": {
+          "itemCode": {
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "receivedQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrderView": {
+        "properties": {
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedByName": {
+            "type": "string"
+          },
+          "decisionNote": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLineView"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedByName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "storeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "supplierId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "totalCost": {
+            "type": "number"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -11032,7 +11182,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/OrderView"
+                    "$ref": "#/components/schemas/PurchaseOrderView"
                   },
                   "type": "array"
                 }
@@ -13049,7 +13199,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateOrder"
+                "$ref": "#/components/schemas/CreatePurchaseOrder"
               }
             }
           },
@@ -13060,7 +13210,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderView"
+                  "$ref": "#/components/schemas/PurchaseOrderView"
                 }
               }
             },
@@ -13100,7 +13250,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderView"
+                  "$ref": "#/components/schemas/PurchaseOrderView"
                 }
               }
             },
@@ -13130,7 +13280,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DecideOrder"
+                "$ref": "#/components/schemas/DecidePurchaseOrder"
               }
             }
           },
@@ -13141,7 +13291,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderView"
+                  "$ref": "#/components/schemas/PurchaseOrderView"
                 }
               }
             },

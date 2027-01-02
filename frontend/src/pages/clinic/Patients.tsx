@@ -13,6 +13,7 @@ import { ProblemAlert } from '../../components/ProblemAlert';
 import { KeyValue, Section } from '../../components/Section';
 import { StatusChip } from '../../components/StatusChip';
 import { ageSex, dateLabel, eyeLabel, hhmm, money, StageChip, useWorkingCentre } from './common';
+import { AllergyBar } from './Allergies';
 import { ConsentSection } from './Consent';
 import { BookAppointmentDialog, RegisterPatientDialog, WalkInDialog } from './dialogs';
 import { MergeDialog } from './PatientMerge';
@@ -100,6 +101,7 @@ export function PatientRecord() {
             {centreId && session.hasAtCentre('opd.checkin', centreId) && <Button variant="contained" onClick={() => setDialog('walkin')}>Check in now</Button>}
           </>
         } />
+      <AllergyBar patientId={patientId} />
       {p.demo && <Alert severity="info" sx={{ mb: 2 }}>Synthetic demonstration patient.</Alert>}
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 4 }}>

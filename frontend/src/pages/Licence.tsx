@@ -13,6 +13,8 @@ const MODULES: [string, string, string][] = [
   ['OPTICAL', 'Optical shop', 'Spectacle orders, frames and lenses, delivery'],
   ['OPTICAL_LAB', 'Optical manufacturing', 'Lens surfacing, edging, fitting and quality check'],
   ['LABORATORY', 'Laboratory', 'Test orders, samples, results, validation, reports'],
+  ['INSURANCE', 'Insurance claims', 'Approvals, claims and payments of insurers'],
+  ['MESSAGES', 'Reminders', 'Reminders for appointments and next visits'],
   ['RADIOLOGY', 'Radiology and imaging', 'Imaging orders, studies, image viewer, reports'],
 ];
 

@@ -1391,6 +1391,32 @@ export interface CreatePrescription {
   visitRef?: string;
 }
 
+export interface PurchaseLineInput {
+  itemId: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  quantity: number;
+  /** @minimum 0 */
+  unitCost: number;
+}
+
+export interface CreatePurchaseOrder {
+  /**
+     * @minItems 0
+     * @maxItems 200
+     */
+  lines: PurchaseLineInput[];
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
+  storeId: string;
+  supplierId: string;
+}
+
 export interface ReceiptLineInput {
   /**
      * @minLength 0
@@ -1584,7 +1610,7 @@ export interface DecideCreditNote {
   note?: string;
 }
 
-export interface DecideOrder {
+export interface DecidePurchaseOrder {
   approve: boolean;
   expectedVersion: number;
   /**
@@ -2662,6 +2688,36 @@ export interface ProblemView {
   status?: string;
   title?: string;
   urgency?: string;
+}
+
+export interface PurchaseLineView {
+  itemCode?: string;
+  itemId?: string;
+  itemName?: string;
+  quantity?: number;
+  receivedQty?: number;
+  unit?: string;
+  unitCost?: number;
+}
+
+export interface PurchaseOrderView {
+  centreId?: string;
+  decidedAt?: string;
+  decidedByName?: string;
+  decisionNote?: string;
+  id?: string;
+  lines?: PurchaseLineView[];
+  note?: string;
+  orderNo?: string;
+  requestedAt?: string;
+  requestedByName?: string;
+  status?: string;
+  storeId?: string;
+  storeName?: string;
+  supplierId?: string;
+  supplierName?: string;
+  totalCost?: number;
+  version?: number;
 }
 
 export interface QualityCheck {
@@ -5701,9 +5757,9 @@ export const getPurchaseOrdersUrl = (centreId: string,) => {
   return `/v1/centres/${centreId}/purchase-orders`
 }
 
-export const purchaseOrders = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<OrderView[]> => {
+export const purchaseOrders = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseOrderView[]> => {
 
-  return apiFetch<OrderView[]>(getPurchaseOrdersUrl(centreId),
+  return apiFetch<PurchaseOrderView[]>(getPurchaseOrdersUrl(centreId),
   {
     ...options,
     method: 'GET'
@@ -7412,7 +7468,7 @@ export const getCreatePurchaseOrderUrl = () => {
   return `/v1/inventory/purchase-orders`
 }
 
-export const createPurchaseOrder = async (createOrder: CreateOrder, options?: Parameters<typeof apiFetch>[1]): Promise<OrderView> => {
+export const createPurchaseOrder = async (createPurchaseOrderBody: CreatePurchaseOrder, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseOrderView> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -7428,12 +7484,12 @@ export const createPurchaseOrder = async (createOrder: CreateOrder, options?: Pa
     }
     return headers;
   };
-return apiFetch<OrderView>(getCreatePurchaseOrderUrl(),
+return apiFetch<PurchaseOrderView>(getCreatePurchaseOrderUrl(),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(createOrder)
+    body: JSON.stringify(createPurchaseOrderBody)
   }
 );}
 
@@ -7456,9 +7512,9 @@ export const getCancelPurchaseOrderUrl = (orderId: string,
 }
 
 export const cancelPurchaseOrder = async (orderId: string,
-    params: CancelPurchaseOrderParams, options?: Parameters<typeof apiFetch>[1]): Promise<OrderView> => {
+    params: CancelPurchaseOrderParams, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseOrderView> => {
 
-  return apiFetch<OrderView>(getCancelPurchaseOrderUrl(orderId,params),
+  return apiFetch<PurchaseOrderView>(getCancelPurchaseOrderUrl(orderId,params),
   {
     ...options,
     method: 'POST'
@@ -7478,7 +7534,7 @@ export const getDecidePurchaseOrderUrl = (orderId: string,) => {
 }
 
 export const decidePurchaseOrder = async (orderId: string,
-    decideOrder: DecideOrder, options?: Parameters<typeof apiFetch>[1]): Promise<OrderView> => {
+    decidePurchaseOrderBody: DecidePurchaseOrder, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseOrderView> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -7494,12 +7550,12 @@ export const decidePurchaseOrder = async (orderId: string,
     }
     return headers;
   };
-return apiFetch<OrderView>(getDecidePurchaseOrderUrl(orderId),
+return apiFetch<PurchaseOrderView>(getDecidePurchaseOrderUrl(orderId),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(decideOrder)
+    body: JSON.stringify(decidePurchaseOrderBody)
   }
 );}
 

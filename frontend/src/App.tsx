@@ -37,9 +37,11 @@ import { PatientRecord, Patients } from './pages/clinic/Patients';
 import { BillPaper, CreditNotePaper } from './pages/clinic/BillPaper';
 import { BranchReports } from './pages/clinic/BranchReports';
 import { PatientConsentForm, SurgeryConsentForm } from './pages/clinic/Consent';
+import { Insurance } from './pages/clinic/Insurance';
 import { PaperForms } from './pages/clinic/PaperForms';
 import { PrintPage } from './pages/clinic/PrintPage';
 import { ReceptionDesk } from './pages/clinic/ReceptionDesk';
+import { Reminders } from './pages/clinic/Reminders';
 import { CounsellingDesk, OtDesk, SurgeryPage } from './pages/clinic/Surgery';
 import { VisitChartPage } from './pages/clinic/VisitChart';
 import { ImportData } from './pages/setup/ImportData';
@@ -66,6 +68,8 @@ const router = createBrowserRouter(
         { path: 'consultation', element: <ConsultationDesk /> },
         { path: 'counselling', element: <CounsellingDesk /> },
         { path: 'ot', element: <OtDesk /> },
+        { path: 'insurance', element: <Insurance /> },
+        { path: 'reminders', element: <Reminders /> },
         { path: 'accounts', element: <AccountsDesk /> },
         { path: 'patients', element: <Patients /> },
         { path: 'patients/:patientId', element: <PatientRecord /> },

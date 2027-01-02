@@ -13,6 +13,7 @@ import { ProblemAlert } from '../../components/ProblemAlert';
 import { StatusChip } from '../../components/StatusChip';
 import { clock, dateLabel, eyeLabel, money, MyPositions, NeedPermission, StatCard, StatRow, todayIst, useWorkingCentre } from '../clinic/common';
 import { CollectPaymentDialog, PatientPicker } from '../clinic/dialogs';
+import { MedicineWarnings } from '../clinic/Allergies';
 import { ItemPicker, ScheduleChip, StoreSelect } from './common';
 
 /** Pharmacy counter: prescriptions waiting, dispensing against a prescription or over the counter, the day's sales and returns. */
@@ -115,6 +116,9 @@ function DispenseDialog({ storeId, prescription, onClose, onDone }: { storeId: s
     storeId, patientId: patientId!, prescriptionId: prescription?.id,
     lines: lines.filter((l) => l.item && Number(l.quantity) > 0).map((l) => ({ itemId: l.item!.id!, quantity: Number(l.quantity), prescriptionLineId: l.prescriptionLineId })),
   }), { invalidate: [['prescriptions'], ['pharmacy-sales'], ['stock'], ['batches']], success: (s) => `Dispensed: sale ${s.saleNo}, bill ${s.billNo} for ${money(s.totalAmount)}`, onDone: (s) => { onClose(); onDone(s); } });
+  const named = lines.filter((l) => l.item).map((l) => ({
+    name: [(items.data ?? []).find((i) => i.id === l.item!.id)?.genericName, l.item!.name].filter(Boolean).join(' · '), eye: prescription?.lines?.find((x) => x.id === l.prescriptionLineId)?.eye,
+  }));
   const rxOnly = lines.filter((l) => !l.prescriptionLineId && ['H', 'H1', 'X'].includes(l.item?.schedule ?? (items.data ?? []).find((i) => i.id === l.item?.id)?.schedule ?? ''));
   return (
     <FormDialog open title={prescription ? `Dispense ${prescription.prescriptionNo}` : 'Over-the-counter sale'} submitLabel="Dispense and bill" onClose={onClose}
@@ -143,6 +147,7 @@ function DispenseDialog({ storeId, prescription, onClose, onDone }: { storeId: s
         );
       })}
       {!prescription && <Box><Button onClick={() => setLines((ls) => [...ls, { key: Date.now(), quantity: '1' }])}>Add medicine</Button></Box>}
+      <MedicineWarnings patientId={patientId} medicines={named} />
       {rxOnly.length > 0 && <Alert severity="warning">{rxOnly.map((l) => l.item?.name).join(', ')}: Schedule H, H1 and X medicines are dispensed only against the doctor&apos;s prescription.</Alert>}
     </FormDialog>
   );
@@ -178,6 +183,7 @@ export function PrescribeDialog({ centreId, patientId, patientName, visitId, onC
     patientId, visitRef: visitId, notes: notes || undefined,
     lines: lines.filter((l) => l.item).map((l) => ({ itemId: l.item!.id!, dose: l.dose, frequency: l.frequency, durationDays: Number(l.days), eye: l.eye || undefined, route: l.item?.dosageForm === 'Tablet' ? 'ORAL' : 'TOPICAL', quantity: Number(l.quantity), instructions: l.instructions || undefined })),
   }), { invalidate: [['prescriptions'], ['patient-prescriptions']], success: (r) => `Prescription ${r.prescriptionNo} sent to the pharmacy`, onDone: onClose });
+  const named = lines.filter((l) => l.item).map((l) => ({ name: [l.item!.genericName, l.item!.name].filter(Boolean).join(' · '), eye: l.eye }));
   return (
     <FormDialog open title={`Prescribe medicines${patientName ? ` for ${patientName}` : ''}`} submitLabel="Send to pharmacy" onClose={onClose} onSubmit={() => save.mutate(undefined)} busy={save.isPending} error={save.error} maxWidth="lg">
       {lines.map((l) => (
@@ -194,6 +200,7 @@ export function PrescribeDialog({ centreId, patientId, patientName, visitId, onC
         </Stack>
       ))}
       <Box><Button onClick={() => setLines((ls) => [...ls, blank(Math.max(0, ...ls.map((l) => l.key)) + 1)])}>Add medicine</Button></Box>
+      <MedicineWarnings patientId={patientId} medicines={named} />
       <TextField label="Notes for the patient or pharmacist" value={notes} onChange={(e) => setNotes(e.target.value)} multiline minRows={2} />
     </FormDialog>
   );

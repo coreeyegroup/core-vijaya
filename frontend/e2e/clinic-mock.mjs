@@ -8,16 +8,16 @@ const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 export const VEC = { id: id(150), code: 'VEC', name: 'Vijaya Eye Clinic' };
 
 const ROLE_PERMISSIONS = {
-  reception: ['org.centre.read', 'patient.read', 'patient.register', 'opd.queue.read', 'opd.appointment.manage', 'opd.checkin', 'billing.read', 'billing.charge', 'billing.collect'],
+  reception: ['org.centre.read', 'patient.read', 'patient.register', 'opd.queue.read', 'opd.appointment.manage', 'opd.checkin', 'billing.read', 'billing.charge', 'billing.collect', 'messages.send'],
   optometry: ['org.centre.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'eye.optometry.record'],
   doctor: ['org.centre.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'eye.optometry.record', 'eye.consultation.record'],
-  counselling: ['org.centre.read', 'patient.read', 'opd.queue.read', 'opd.appointment.manage', 'eye.clinical.read', 'eye.counselling.record', 'eye.surgery.schedule', 'billing.read'],
+  counselling: ['org.centre.read', 'patient.read', 'opd.queue.read', 'opd.appointment.manage', 'eye.clinical.read', 'eye.counselling.record', 'eye.surgery.schedule', 'billing.read', 'insurance.read', 'insurance.manage'],
   surgeon: ['org.centre.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'eye.surgery.prepare', 'eye.surgery.operate'],
-  director: ['org.centre.read', 'patient.register', 'patient.merge', 'workforce.read', 'iam.assignment.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'billing.read', 'billing.report.read', 'billing.discount.approve', 'billing.dayclose.approve', 'audit.read'],
+  director: ['org.centre.read', 'inventory.read', 'inventory.purchase.approve', 'patient.register', 'patient.merge', 'workforce.read', 'iam.assignment.read', 'patient.read', 'opd.queue.read', 'eye.clinical.read', 'billing.read', 'billing.report.read', 'billing.discount.approve', 'billing.dayclose.approve', 'audit.read'],
   pharmacist: ['org.centre.read', 'patient.read', 'pharmacy.read', 'pharmacy.dispense', 'pharmacy.return', 'inventory.read', 'billing.read', 'billing.collect'],
   opticalsales: ['org.centre.read', 'patient.read', 'eye.clinical.read', 'optical.read', 'optical.order', 'optical.deliver', 'inventory.read', 'billing.read', 'billing.collect'],
   labtech: ['org.centre.read', 'opticallab.read', 'opticallab.process', 'inventory.read'],
-  storekeeper: ['org.centre.read', 'inventory.read', 'inventory.receive', 'inventory.transfer', 'inventory.adjust.request'],
+  storekeeper: ['org.centre.read', 'inventory.read', 'inventory.receive', 'inventory.transfer', 'inventory.adjust.request', 'inventory.purchase.request'],
   pathologist: ['org.centre.read', 'patient.read', 'lab.read', 'lab.process', 'lab.validate'],
   radiologist: ['org.centre.read', 'patient.read', 'radiology.read', 'radiology.report', 'radiology.verify'],
   clinicadmin: ['org.centre.read', 'org.centre.configure', 'org.golive.manage', 'workforce.read', 'workforce.person.manage', 'iam.user.manage', 'iam.assignment.read', 'iam.assignment.request',
@@ -144,6 +144,42 @@ export function diagnosticsRoute(method, path, query) {
   if (method === 'GET' && (m = path.match(/^\/v1\/diagnostic-orders\/([^/]+)$/))) return dxOrders.find((o) => o.id === m[1]) ?? dxOrders[0];
   if (method === 'POST' && (m = path.match(/^\/v1\/diagnostic-orders\/([^/]+)\/validate$/))) return { ...(dxOrders.find((o) => o.id === m[1]) ?? dxOrders[0]), status: 'VALIDATED', released: true };
   if (method === 'GET' && path === '/v1/diagnostics/catalogue') return { labTests: [], procedures: [] };
+  return undefined;
+}
+
+// Phase 10: kept in memory per browser
+const extra = new Map();
+const mine = (agent) => { if (!extra.has(agent)) extra.set(agent, { allergies: [], suppliers: [], orders: [], payers: [], claims: [], events: [], sent: [] }); return extra.get(agent); };
+export function extraRoute(method, path, query, body, agent) {
+  const x = mine(agent);
+  let m;
+  if (/\/allergies$/.test(path)) {
+    if (method === 'POST') x.allergies = [...x.allergies.filter((a) => a.kind !== 'NONE_KNOWN'), { id: `al${x.allergies.length}`, name: 'No known allergy', ...body }];
+    return x.allergies;
+  }
+  if ((m = path.match(/\/allergies\/([^/]+)\/end$/))) return (x.allergies = x.allergies.filter((a) => a.id !== m[1]));
+  if (path === '/v1/inventory/suppliers') { if (method === 'GET') return x.suppliers; x.suppliers = [...x.suppliers, { id: id(8800 + x.suppliers.length), version: 0, ...body }]; return x.suppliers.at(-1); }
+  if (/\/purchase-orders$/.test(path)) {
+    if (method === 'GET') return x.orders;
+    x.orders = [{ id: id(8850), storeId: body.storeId, storeName: 'Pharmacy', supplierName: x.suppliers[0]?.name, orderNo: 'VJN/PO/000001', status: 'PENDING', requestedByName: 'Nagaraj Hegde', requestedAt: ago(1), version: 0,
+      totalCost: body.lines.reduce((n, l) => n + l.quantity * l.unitCost, 0), lines: body.lines.map((l) => ({ ...l, receivedQty: 0, unit: 'bottle', itemCode: 'MOXI-ED', itemName: items.find((i) => i.id === l.itemId)?.name })) }];
+    return x.orders[0];
+  }
+  if (/\/purchase-orders\/[^/]+\/decide$/.test(path)) { x.orders = x.orders.map((o) => ({ ...o, status: body.approve ? 'APPROVED' : 'REJECTED', version: 1 })); return x.orders[0]; }
+  if (path === '/v1/inventory/receipts') { if (body?.purchaseOrderId) x.orders = x.orders.map((o) => ({ ...o, status: 'RECEIVED', lines: o.lines.map((l) => ({ ...l, receivedQty: l.quantity })) })); return { receiptNo: 'VJN/GRN/000001' }; }
+  if (path === '/v1/insurance/payers') { if (method === 'GET') return x.payers; x.payers = [...x.payers, { id: id(8900 + x.payers.length), version: 0, ...body }]; return x.payers.at(-1); }
+  if (/\/centres\/[^/]+\/claims$/.test(path)) {
+    if (method === 'GET') return x.claims;
+    x.claims = [{ id: id(8950), patientName: patients[0].fullName, patientUhid: patients[0].uhid, payerName: x.payers[0]?.name, version: 0, ...body }]; x.events = [{ status: body.status, byName: 'Lata Menon', at: ago(1), amount: body.askedAmount }];
+    return { claim: x.claims[0], events: x.events };
+  }
+  if (/^\/v1\/claims\/[^/]+\/move$/.test(path)) { x.claims = [{ ...x.claims[0], status: body.status, approvedAmount: body.status === 'PREAUTH_APPROVED' ? body.amount : x.claims[0].approvedAmount, version: 1 }]; x.events.push({ status: body.status, amount: body.amount, byName: 'Lata Menon', at: ago(0) }); }
+  if (/^\/v1\/claims\//.test(path)) return { claim: x.claims[0], events: x.events };
+  if (/\/reminders$/.test(path)) return [
+    { kind: 'APPOINTMENT', sourceRef: 'r1', ...P(0), patientName: patients[0].fullName, mobile: '98450 00001', date: query.get('day'), time: '17:30', consent: 'YES', text: 'Dear Lakshmi, see you tomorrow.', ...(x.sent.includes('r1') ? { lastChannel: 'WHATSAPP', lastSentAt: ago(0) } : {}) },
+    { kind: 'FOLLOW_UP', sourceRef: 'r2', ...P(1), patientName: patients[1].fullName, mobile: '9845000002', date: query.get('day'), consent: 'NOT_ASKED', text: 'Dear patient' }];
+  if (/\/reminders\/sent$/.test(path)) { x.sent.push(body.sourceRef); return {}; }
+  if (/\/message-templates$/.test(path)) return [{ kind: 'APPOINTMENT', body: 'Dear {name}, {date}' }, { kind: 'FOLLOW_UP', body: 'Dear {name}, {date}' }];
   return undefined;
 }
 

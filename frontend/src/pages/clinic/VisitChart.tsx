@@ -29,6 +29,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { ProblemAlert } from '../../components/ProblemAlert';
 import { KeyValue, Section } from '../../components/Section';
 import { StatusChip } from '../../components/StatusChip';
+import { AllergyBar, MedicineWarnings } from './Allergies';
 import { BillActions } from './BillActions';
 import { ageSex, clock, dateLabel, eyeLabel, money, StageChip, VisitStepper, tokenLabel } from './common';
 import { Corrections } from './Corrections';
@@ -95,6 +96,7 @@ export function VisitChartPage() {
       )}
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
+          {c.clinicalVisible && <AllergyBar patientId={v.patientId!} />}
           {c.clinicalVisible && <OptometrySection chart={c} />}
           {c.clinicalVisible && <ConsultationSection chart={c} />}
           {c.clinicalVisible && (c.corrections ?? []).length > 0 && <Corrections list={c.corrections ?? []} />}
@@ -378,6 +380,7 @@ function ConsultationSection({ chart }: { chart: api.VisitChart }) {
             </TextField>
           </Box>
           <MedicineEditor value={medicines} onChange={setMedicines} disabled={!canEdit} />
+          {canEdit && <MedicineWarnings patientId={v.patientId} medicines={medicines} />}
           {nameless && <Alert severity="warning">Write the name of every medicine, or remove the empty row, before saving.</Alert>}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '3fr 1fr' }, gap: 2 }}>
             {t('advice', 'Advice')}

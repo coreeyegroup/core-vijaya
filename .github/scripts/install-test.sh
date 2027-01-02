@@ -82,6 +82,15 @@ has "$(staff $live "$dev" --test find Early)" "found: nobody"
 core-vijaya test-data clear -y | tee /tmp/td.txt; has "$(cat /tmp/td.txt)" "Test patients deleted: 16"
 has "$(staff $live "$dev" --test find Savitha)" "found: nobody"; has "$(staff $live "$dev" find Early)" "NH00000001"
 
+step "Optional modules: all off, one on, off again"
+if core-vijaya module | grep -q "  on "; then fail "an optional module is on by itself"; fi
+core-vijaya module pharmacy on | tee /tmp/mod.txt; has "$(cat /tmp/mod.txt)" "Modules switched on: pharmacy"
+has "$(core-vijaya module)" "on   pharmacy"
+core-vijaya module messages on > /dev/null; has "$(core-vijaya module)" "on   messages"
+core-vijaya module pharmacy off > /dev/null; has "$(core-vijaya module)" "off  pharmacy"
+if core-vijaya module everything on > /dev/null 2>&1; then fail "an unknown module must be refused"; fi
+has "$(staff $live "$dev" find Early)" "NH00000001"
+
 step "Backup, encrypted copy, restore test, download file"
 printf '3\n/tmp/outside\n' | "$L/offsite.sh"
 has "$("$L/offsite.sh" list)" core-vijaya
