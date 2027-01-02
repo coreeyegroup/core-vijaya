@@ -119,6 +119,11 @@ class OrgController {
         return org.updateCentre(actor.require(), centreId, body);
     }
 
+    @PutMapping("/centres/{centreId}/print-settings")
+    CentreProfile updatePrintSettings(@PathVariable UUID centreId, @Valid @RequestBody OrgModels.PrintSettings body) {
+        return org.updatePrintSettings(actor.require(), centreId, body);
+    }
+
     @GetMapping("/centres/{centreId}/departments")
     List<CentreDepartmentView> centreDepartments(@PathVariable UUID centreId,
                                                  @RequestParam(defaultValue = "false") boolean includeRetired) {

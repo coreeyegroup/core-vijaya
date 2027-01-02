@@ -29,6 +29,7 @@ jobs:
       - name: Build and test
         run: mvn -B -ntp -f backend/pom.xml verify
       - name: OpenAPI contract matches contracts/openapi.json
+        if: ${{ !cancelled() && hashFiles('backend/target/openapi.json') != '' }}
         run: |
           python3 -m json.tool --sort-keys backend/target/openapi.json > /tmp/exported.json
           if [ -f contracts/openapi.json ] && python3 -c "import json,sys; sys.exit(0 if json.load(open('/tmp/exported.json')) == json.load(open('contracts/openapi.json')) else 1)"; then
@@ -39,6 +40,7 @@ jobs:
             exit 1
           fi
       - name: OpenAPI contract artifact
+        if: ${{ !cancelled() && hashFiles('backend/target/openapi.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: openapi-contract

@@ -20,3 +20,4 @@ One file per decision. A new library, infrastructure component or pattern needs 
 - [ADR-0021](0021-corrections-refunds-and-recovery.md): Corrections, refunds, GST papers, duplicate patients and recovery
 - [ADR-0022](0022-live-system-beside-the-test-system.md): Live system beside the test system
 - [ADR-0023](0023-one-system-with-test-patients.md): One system, with test patients inside it
+- [ADR-0024](0024-data-from-excel-training-and-opening.md): Data from Excel, training and opening a branch

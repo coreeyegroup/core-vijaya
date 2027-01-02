@@ -68,10 +68,11 @@ function ChartPaper({ visitId, kind }: { visitId: string; kind: 'token' | 'summa
 }
 
 function Token({ v }: { v: api.VisitView }) {
+  const narrow = useCentreProfile(v.centreId).data?.tokenPaper === 'MM58';
   return (
     <>
       <PrintBar back={`/visits/${v.id}`} label="Back to the visit" />
-      <Paper sx={{ p: 2, maxWidth: 320, textAlign: 'center', '@media print': { ...INK, maxWidth: '72mm' } }}>
+      <Paper sx={{ p: 2, maxWidth: 320, textAlign: 'center', '@media print': { ...INK, maxWidth: narrow ? '52mm' : '72mm' } }}>
         <Heading centreId={v.centreId} small />
         <Divider sx={{ my: 1 }} />
         <Typography variant="body2">Token</Typography>

@@ -20,9 +20,12 @@ const ROLE_PERMISSIONS = {
   storekeeper: ['org.centre.read', 'inventory.read', 'inventory.receive', 'inventory.transfer', 'inventory.adjust.request'],
   pathologist: ['org.centre.read', 'patient.read', 'lab.read', 'lab.process', 'lab.validate'],
   radiologist: ['org.centre.read', 'patient.read', 'radiology.read', 'radiology.report', 'radiology.verify'],
+  clinicadmin: ['org.centre.read', 'org.centre.configure', 'org.golive.manage', 'workforce.read', 'workforce.person.manage', 'iam.user.manage', 'iam.assignment.read', 'iam.assignment.request',
+    'patient.read', 'patient.register', 'patient.import', 'billing.read', 'billing.tariff.manage', 'billing.report.read'],
   accounts: ['org.centre.read', 'billing.read', 'billing.report.read', 'billing.dayclose.approve', 'billing.discount.approve', 'billing.tariff.manage', 'audit.read'],
 };
 const PERSONAS = {
+  'kavya.admin': ['Kavya Admin', 'clinicadmin', 'Administrator', undefined],
   'priya.reception': ['Priya Sharma', 'reception', 'Receptionist', 'Reception'],
   'sunita.optometry': ['Sunita Rao', 'optometry', 'Optometrist', 'Optometry'],
   'dr.vijay': ['Vijay Kumar', 'doctor', 'Consultant ophthalmologist', 'Consultation (eye specialists)'],

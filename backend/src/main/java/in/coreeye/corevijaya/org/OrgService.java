@@ -285,6 +285,23 @@ public class OrgService {
         return after;
     }
 
+    @Transactional
+    public CentreProfile updatePrintSettings(Actor actor, UUID centreId, OrgModels.PrintSettings cmd) {
+        String action = "org.centre.print-settings";
+        access.require(actor, Permission.ORG_CENTRE_CONFIGURE, Scope.centre(centreId), action, "centre", centreId.toString());
+        int updated = jdbc.sql("""
+                update org.centre set token_paper = :token, sheet_paper = :sheet, letterhead_mm = :mm, version = version + 1
+                where id = :id and version = :v
+                """).param("token", cmd.tokenPaper()).param("sheet", cmd.sheetPaper()).param("mm", cmd.letterheadMm())
+                .param("id", centreId).param("v", cmd.expectedVersion()).update();
+        if (updated == 0) {
+            throw new ConflictException("org.centre.stale", "The centre was changed by someone else; open it again");
+        }
+        audit.record(AuditEntry.success(actor, action, "centre", centreId, Scope.centre(centreId),
+                Map.of("token", cmd.tokenPaper(), "sheet", cmd.sheetPaper(), "letterheadMm", cmd.letterheadMm())));
+        return centreProfileRow(centreId);
+    }
+
     /** Whether clinical staff read their patient's earlier records from the other centres of the organisation (ADR-0020). */
     @Transactional
     public void shareClinicalHistory(Actor actor, boolean shared) {
@@ -304,7 +321,8 @@ public class OrgService {
     private CentreProfile centreProfileRow(UUID centreId) {
         return jdbc.sql("""
                 select c.id as centre_id, c.code, c.name, c.is_main as main, le.name as legal_entity_name, c.address_line1, c.address_line2,
-                       c.landmark, c.city, c.state, c.pincode, c.phone, c.mobile, c.email, c.timings, c.gstin, c.registration_no, c.payment_timing, c.print_note, c.desk_prints, c.idle_minutes, c.version
+                       c.landmark, c.city, c.state, c.pincode, c.phone, c.mobile, c.email, c.timings, c.gstin, c.registration_no, c.payment_timing, c.print_note, c.desk_prints, c.idle_minutes,
+                       c.token_paper, c.sheet_paper, c.letterhead_mm, c.version
                 from org.centre c join org.legal_entity le on le.id = c.legal_entity_id where c.id = :id
                 """).param("id", centreId).query(CentreProfile.class).optional()
                 .orElseThrow(() -> new NotFoundException("Centre not found"));

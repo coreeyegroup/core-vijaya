@@ -73,7 +73,12 @@ public final class OrgModels {
     public record CentreProfile(UUID centreId, String code, String name, boolean main, String legalEntityName, String addressLine1,
                                 String addressLine2, String landmark, String city, String state, String pincode, String phone,
                                 String mobile, String email, String timings, String gstin, String registrationNo, String paymentTiming,
-                                String printNote, boolean deskPrints, int idleMinutes, int version) {
+                                String printNote, boolean deskPrints, int idleMinutes, String tokenPaper, String sheetPaper, int letterheadMm, int version) {
+    }
+
+    /** {@code letterheadMm}: height of the clinic's own pre-printed heading; 0 = the program prints the heading. */
+    public record PrintSettings(@NotNull @Pattern(regexp = "MM58|MM80|A5|A4") String tokenPaper, @NotNull @Pattern(regexp = "A4|A5") String sheetPaper,
+                                @NotNull @Min(0) @Max(90) Integer letterheadMm, @NotNull Integer expectedVersion) {
     }
 
     /** Every field is saved as sent; an empty field is cleared. Setting {@code main} moves the mark from the previous main centre. */

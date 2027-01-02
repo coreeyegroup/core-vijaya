@@ -27,6 +27,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/inventory', label: 'Inventory and stores', anyOf: ['inventory.read', 'inventory.item.manage'], group: 'Pharmacy and optical' },
   { to: '/patients', label: 'Patient database', permission: 'patient.read', group: 'Clinic' },
   { to: '/staff-access', label: 'Staff and access', permission: 'iam.assignment.read', group: 'Organisation' },
+  { to: '/import', label: 'Data from Excel', anyOf: ['billing.tariff.manage', 'patient.import', 'iam.user.manage'], group: 'Organisation' },
   { to: '/centres', label: 'Centres', permission: 'org.centre.read', group: 'Organisation' },
   { to: '/licence', label: 'Licence', permission: 'org.structure.read', group: 'Organisation', advanced: true },
   { to: '/organisation', label: 'Hierarchy and legal entities', permission: 'org.structure.read', group: 'Organisation', advanced: true },
@@ -38,6 +39,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/approvals', label: 'Approvals', anyOf: ['iam.assignment.approve', 'iam.role.approve'], group: 'Access', advanced: true },
   { to: '/audit', label: 'Audit trail', permission: 'audit.read', group: 'Organisation' },
   { to: '/help/developer/overview', label: 'Developer guide', permission: 'iam.role.approve', group: 'Help', advanced: true },
+  { to: '/opening', label: 'Opening and problems', permission: 'org.centre.read', group: 'Help' },
+  { to: '/training', label: 'Training', group: 'Help' },
   { to: '/help', label: 'Help centre', group: 'Help' },
   { to: '/help/access', label: 'Access guide', group: 'Help', advanced: true },
 ];

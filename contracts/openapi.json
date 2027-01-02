@@ -796,6 +796,32 @@
         ],
         "type": "object"
       },
+      "BookingClash": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "doctorName": {
+            "type": "string"
+          },
+          "firstCentre": {
+            "type": "string"
+          },
+          "firstTime": {
+            "format": "time-local",
+            "type": "string"
+          },
+          "secondCentre": {
+            "type": "string"
+          },
+          "secondTime": {
+            "format": "time-local",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Branch": {
         "properties": {
           "centreId": {
@@ -898,6 +924,31 @@
           "to": {
             "format": "date",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BranchesTogether": {
+        "properties": {
+          "clashes": {
+            "items": {
+              "$ref": "#/components/schemas/BookingClash"
+            },
+            "type": "array"
+          },
+          "patientsSeenAtBoth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "possibleDuplicates": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/SharedPerson"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -1102,6 +1153,10 @@
           "legalEntityName": {
             "type": "string"
           },
+          "letterheadMm": {
+            "format": "int32",
+            "type": "integer"
+          },
           "main": {
             "type": "boolean"
           },
@@ -1126,10 +1181,16 @@
           "registrationNo": {
             "type": "string"
           },
+          "sheetPaper": {
+            "type": "string"
+          },
           "state": {
             "type": "string"
           },
           "timings": {
+            "type": "string"
+          },
+          "tokenPaper": {
             "type": "string"
           },
           "version": {
@@ -1224,6 +1285,38 @@
         ],
         "type": "object"
       },
+      "CheckImport": {
+        "properties": {
+          "centreIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          },
+          "kind": {
+            "minLength": 1,
+            "pattern": "PRICES|STAFF|PATIENTS",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRow"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "centreIds",
+          "kind",
+          "rows"
+        ],
+        "type": "object"
+      },
       "CheckInAppointment": {
         "properties": {
           "chiefComplaint": {
@@ -1243,6 +1336,76 @@
         "required": [
           "expectedVersion"
         ],
+        "type": "object"
+      },
+      "CheckMark": {
+        "properties": {
+          "byName": {
+            "type": "string"
+          },
+          "itemCode": {
+            "type": "string"
+          },
+          "markedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Checklist": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "guide": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ChecklistItem": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "how": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Checkout": {
@@ -1411,6 +1574,19 @@
         },
         "required": [
           "reason"
+        ],
+        "type": "object"
+      },
+      "CloseProblem": {
+        "properties": {
+          "answer": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
         ],
         "type": "object"
       },
@@ -1626,6 +1802,40 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CopiedSettings": {
+        "properties": {
+          "pricesSame": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pricesSaved": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CopySettings": {
+        "properties": {
+          "fromCentreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "prices": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fromCentreId"
+        ],
         "type": "object"
       },
       "CorrectConsultation": {
@@ -3328,6 +3538,173 @@
         },
         "type": "object"
       },
+      "ImportBatchView": {
+        "properties": {
+          "byName": {
+            "type": "string"
+          },
+          "centreNames": {
+            "type": "string"
+          },
+          "changed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "created": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "undoneByName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ImportColumn": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "example": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ImportDone": {
+        "properties": {
+          "batchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "logins": {
+            "items": {
+              "$ref": "#/components/schemas/ImportedLogin"
+            },
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowResult"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ImportRow": {
+        "properties": {
+          "line": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "line",
+          "values"
+        ],
+        "type": "object"
+      },
+      "ImportRowResult": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "line": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ImportTemplate": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ImportColumn"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ImportUndone": {
+        "properties": {
+          "kept": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "undone": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ImportedLogin": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "temporaryPassword": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ItemView": {
         "properties": {
           "batchTracked": {
@@ -4428,6 +4805,9 @@
           "mobile": {
             "type": "string"
           },
+          "oldNumber": {
+            "type": "string"
+          },
           "pincode": {
             "type": "string"
           },
@@ -4978,6 +5358,77 @@
         },
         "type": "object"
       },
+      "PrintSettings": {
+        "properties": {
+          "expectedVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "letterheadMm": {
+            "format": "int32",
+            "maximum": 90,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sheetPaper": {
+            "pattern": "A4|A5",
+            "type": "string"
+          },
+          "tokenPaper": {
+            "pattern": "MM58|MM80|A5|A4",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "letterheadMm",
+          "sheetPaper",
+          "tokenPaper"
+        ],
+        "type": "object"
+      },
+      "ProblemView": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedByName": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reportedByName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "urgency": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ProcedureView": {
         "properties": {
           "bodyPart": {
@@ -5060,6 +5511,26 @@
           "note",
           "pass"
         ],
+        "type": "object"
+      },
+      "ReadyCheck": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ReceiptLineInput": {
@@ -5304,6 +5775,30 @@
           "expectedVersion",
           "findings",
           "impression"
+        ],
+        "type": "object"
+      },
+      "ReportProblem": {
+        "properties": {
+          "details": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "urgency": {
+            "minLength": 1,
+            "pattern": "STOPS_WORK|SLOWS_WORK|WISH",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "urgency"
         ],
         "type": "object"
       },
@@ -5812,6 +6307,48 @@
         },
         "type": "object"
       },
+      "RunImport": {
+        "properties": {
+          "batchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "centreIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          },
+          "fileName": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "pattern": "PRICES|STAFF|PATIENTS",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRow"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "centreIds",
+          "fileName",
+          "kind",
+          "rows"
+        ],
+        "type": "object"
+      },
       "SaleLineView": {
         "properties": {
           "amount": {
@@ -6305,6 +6842,42 @@
         },
         "type": "object"
       },
+      "SetCheckMark": {
+        "properties": {
+          "centreId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "itemCode": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "personId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "minLength": 1,
+            "pattern": "DONE|PROBLEM|OPEN",
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemCode",
+          "status"
+        ],
+        "type": "object"
+      },
       "SetStaffLogin": {
         "properties": {
           "active": {
@@ -6320,6 +6893,23 @@
           "active",
           "reason"
         ],
+        "type": "object"
+      },
+      "SharedPerson": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "StaffAccess": {
@@ -6843,6 +7433,45 @@
           },
           "total": {
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Training": {
+        "properties": {
+          "checklistCode": {
+            "type": "string"
+          },
+          "done": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "jobTitle": {
+            "type": "string"
+          },
+          "personId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "trained": {
+            "type": "boolean"
+          },
+          "trainedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "trainedByName": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -8272,6 +8901,26 @@
         ]
       }
     },
+    "/v1/branches-together": {
+      "get": {
+        "operationId": "branchesTogether",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchesTogether"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
+        ]
+      }
+    },
     "/v1/centres": {
       "get": {
         "operationId": "centres",
@@ -8705,6 +9354,47 @@
         },
         "tags": [
           "billing-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/copy-settings": {
+      "post": {
+        "operationId": "copySettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopySettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopiedSettings"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
         ]
       }
     },
@@ -9470,6 +10160,120 @@
         ]
       }
     },
+    "/v1/centres/{centreId}/print-settings": {
+      "put": {
+        "operationId": "updatePrintSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CentreProfile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "org-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/problems": {
+      "get": {
+        "operationId": "problems",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
+        ]
+      },
+      "post": {
+        "operationId": "reportProblem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportProblem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "opening-controller"
+        ]
+      }
+    },
     "/v1/centres/{centreId}/profile": {
       "get": {
         "operationId": "centreProfile",
@@ -9537,6 +10341,40 @@
         },
         "tags": [
           "org-controller"
+        ]
+      }
+    },
+    "/v1/centres/{centreId}/readiness": {
+      "get": {
+        "operationId": "readiness",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReadyCheck"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
         ]
       }
     },
@@ -9872,6 +10710,40 @@
         ]
       }
     },
+    "/v1/centres/{centreId}/training": {
+      "get": {
+        "operationId": "branchTraining",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "centreId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Training"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "checklist-controller"
+        ]
+      }
+    },
     "/v1/centres/{centreId}/transfers": {
       "get": {
         "operationId": "transfers",
@@ -9993,6 +10865,130 @@
         },
         "tags": [
           "eye-controller"
+        ]
+      }
+    },
+    "/v1/checklists": {
+      "get": {
+        "operationId": "checklists",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Checklist"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "checklist-controller"
+        ]
+      }
+    },
+    "/v1/checklists/{code}/marks": {
+      "get": {
+        "operationId": "checkMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "personId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "centreId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CheckMark"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "checklist-controller"
+        ]
+      },
+      "put": {
+        "operationId": "setCheckMark",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCheckMark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CheckMark"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "checklist-controller"
         ]
       }
     },
@@ -10763,6 +11759,144 @@
         },
         "tags": [
           "diagnostics-controller"
+        ]
+      }
+    },
+    "/v1/imports": {
+      "get": {
+        "operationId": "importBatches",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportBatchView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "import-controller"
+        ]
+      },
+      "post": {
+        "operationId": "runImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDone"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "import-controller"
+        ]
+      }
+    },
+    "/v1/imports/check": {
+      "post": {
+        "operationId": "checkImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportRowResult"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "import-controller"
+        ]
+      }
+    },
+    "/v1/imports/templates": {
+      "get": {
+        "operationId": "importTemplates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportTemplate"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "import-controller"
+        ]
+      }
+    },
+    "/v1/imports/{batchId}/undo": {
+      "post": {
+        "operationId": "undoImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportUndone"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "import-controller"
         ]
       }
     },
@@ -12442,6 +13576,47 @@
         ]
       }
     },
+    "/v1/problems/{problemId}/close": {
+      "post": {
+        "operationId": "closeProblem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "problemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseProblem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-controller"
+        ]
+      }
+    },
     "/v1/reports/branch-activity": {
       "get": {
         "operationId": "branchActivity",
@@ -13540,6 +14715,29 @@
         },
         "tags": [
           "eye-controller"
+        ]
+      }
+    },
+    "/v1/training/mine": {
+      "get": {
+        "operationId": "myTraining",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Training"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "checklist-controller"
         ]
       }
     },
