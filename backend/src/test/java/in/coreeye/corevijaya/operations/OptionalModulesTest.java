@@ -71,7 +71,7 @@ class OptionalModulesTest extends ClinicTestBase {
             Actor developer = actor("developer");
             UUID store = inventory.stores(developer, vjn).getFirst().id();
             UUID item = inventory.createItem(developer, new InventoryModels.SaveItem("MOXI", "Moxifloxacin eye drops", "DRUG", "bottle", null, new BigDecimal("5"), new BigDecimal("150"),
-                    "Moxifloxacin", null, null, "H", null, null, null, null, null, null, null, null, true, true, 5)).id();
+                    "Moxifloxacin", null, null, "H", null, null, null, null, null, null, null, null, true, 5, null)).id();
             newRequest();
 
             UUID supplier = purchases.saveSupplier(pharmacist, null, new PurchaseModels.SaveSupplier("City Medicals", "080", null, null, null, null, "ACTIVE", null)).id();
