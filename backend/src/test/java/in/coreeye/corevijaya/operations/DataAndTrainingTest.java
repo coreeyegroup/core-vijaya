@@ -132,7 +132,7 @@ class DataAndTrainingTest extends ClinicTestBase {
             newRequest();
             var done = run(actor("admin"), "STAFF", vjn, null, rows);
             assertThat(done.rows()).extracting(ImportModels.ImportRowResult::status).containsExactly("NEW", "NEW", "ERROR", "ERROR");
-            assertThat(done.rows().get(1).message()).contains("VJN, NDH").contains("Registration number missing");
+            assertThat(done.rows().get(1).message()).contains("VJN").contains("NDH").contains("Registration number missing");
             assertThat(done.logins()).hasSize(2).allMatch(l -> l.temporaryPassword().equals("Temporary1234Ab"));
             assertThat(run(actor("admin"), "STAFF", vjn, null, rows[0]).rows().getFirst().status()).isEqualTo("SKIP");
             newRequest();

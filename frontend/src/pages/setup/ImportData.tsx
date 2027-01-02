@@ -23,7 +23,7 @@ const STATUS: Record<string, { label: string; color: 'success' | 'info' | 'defau
 export function ImportData() {
   const session = useSession();
   const kinds = Object.keys(RIGHT).filter((k) => session.hasAnywhere(RIGHT[k]));
-  const [kind, setKind] = useState(kinds[0]);
+  const [kind, setKind] = useState(kinds[0] ?? 'PRICES');
   const templates = useQuery({ queryKey: ['import-templates'], queryFn: () => api.importTemplates(), enabled: kinds.length > 0 });
   const template = templates.data?.find((t) => t.kind === kind);
   return (
@@ -47,7 +47,7 @@ function ImportOne({ template }: { template: api.ImportTemplate }) {
   const kind = template.kind!;
   const columns = template.columns ?? [];
   const branches = (session.me.centres ?? []).filter((c) => (c.permissions ?? []).includes(RIGHT[kind]));
-  const [centres, setCentres] = useState<string[]>(branches.length && kind !== 'PRICES' ? [branches[0].centreId!] : branches.map((c) => c.centreId!));
+  const [centres, setCentres] = useState<string[]>(branches.length && kind !== 'PRICES' ? [branches[0]!.centreId!] : branches.map((c) => c.centreId!));
   const [file, setFile] = useState<{ name: string; cells: string[][]; line: number; map: Record<string, number> }>();
   const [problem, setProblem] = useState<string>();
   const [progress, setProgress] = useState<[number, number]>();
@@ -160,7 +160,7 @@ function ImportOne({ template }: { template: api.ImportTemplate }) {
           <DataTable rows={result.filter((r) => !onlyErrors || r.status === 'ERROR').slice(0, 1000)} rowKey={(r) => `${r.line}-${r.label}`} filterPlaceholder="Filter these lines" columns={[
             { key: 'line', header: 'Line', width: 70, render: (r) => r.line, value: (r) => r.line },
             { key: 'label', header: 'Name', render: (r) => r.label, value: (r) => r.label },
-            { key: 'status', header: 'Result', width: 140, render: (r) => <Chip size="small" color={STATUS[r.status!].color} label={STATUS[r.status!].label} />, value: (r) => STATUS[r.status!].label },
+            { key: 'status', header: 'Result', width: 140, render: (r) => <Chip size="small" color={STATUS[r.status!]?.color} label={STATUS[r.status!]?.label} />, value: (r) => STATUS[r.status!]?.label },
             { key: 'message', header: 'Note', render: (r) => r.message ?? '', value: (r) => r.message },
           ]} />
           {result.length > 1000 && <Typography variant="body2" sx={{ mt: 1 }}>The first 1000 lines are shown; the numbers above count all.</Typography>}

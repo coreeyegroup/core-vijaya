@@ -13,7 +13,7 @@ import { useWorkingCentre } from '../clinic/common';
 export function Training() {
   const session = useSession();
   const { centreId, centreName } = useWorkingCentre();
-  const manages = session.can('org.golive.manage');
+  const manages = session.hasAtCentre('org.golive.manage', centreId);
   const lists = useQuery({ queryKey: ['checklists'], queryFn: () => api.checklists() });
   const mine = useQuery({ queryKey: ['training', 'mine'], queryFn: () => api.myTraining() });
   const jobs = (lists.data ?? []).filter((l) => l.scope === 'PERSON');
