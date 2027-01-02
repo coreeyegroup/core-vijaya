@@ -9,7 +9,7 @@ import java.util.UUID;
 
 import in.coreeye.corevijaya.audit.AuditEntry;
 import in.coreeye.corevijaya.audit.AuditLog;
-import in.coreeye.corevijaya.inventory.PurchaseModels.OrderView;
+import in.coreeye.corevijaya.inventory.PurchaseModels.PurchaseOrderView;
 import in.coreeye.corevijaya.inventory.PurchaseModels.SupplierView;
 import in.coreeye.corevijaya.kernel.AccessControl;
 import in.coreeye.corevijaya.kernel.Actor;
@@ -71,7 +71,7 @@ public class PurchaseService {
     }
 
     @Transactional
-    public OrderView order(Actor actor, PurchaseModels.CreateOrder cmd) {
+    public PurchaseOrderView order(Actor actor, PurchaseModels.CreatePurchaseOrder cmd) {
         StockLedger.StoreRef store = stock.store(cmd.storeId()).filter(s -> "ACTIVE".equals(s.status())).orElseThrow(() -> new NotFoundException("Store not found"));
         Scope scope = Scope.centre(store.centreId());
         access.require(actor, Permission.INVENTORY_PURCHASE_REQUEST, scope, "inventory.purchase.request", "store", store.id().toString());
@@ -102,8 +102,8 @@ public class PurchaseService {
     }
 
     @Transactional
-    public OrderView decide(Actor actor, UUID orderId, PurchaseModels.DecideOrder cmd) {
-        OrderView o = view(orderId);
+    public PurchaseOrderView decide(Actor actor, UUID orderId, PurchaseModels.DecidePurchaseOrder cmd) {
+        PurchaseOrderView o = view(orderId);
         Scope scope = Scope.centre(o.centreId());
         access.require(actor, Permission.INVENTORY_PURCHASE_APPROVE, scope, "inventory.purchase.decide", "purchase_order", orderId.toString());
         if (jdbc.sql("select requested_by from inventory.purchase_order where id = :o").param("o", orderId).query(UUID.class).single().equals(actor.userId())) {
@@ -119,8 +119,8 @@ public class PurchaseService {
 
     /** An order nothing was received on yet. */
     @Transactional
-    public OrderView cancel(Actor actor, UUID orderId, int expectedVersion) {
-        OrderView o = view(orderId);
+    public PurchaseOrderView cancel(Actor actor, UUID orderId, int expectedVersion) {
+        PurchaseOrderView o = view(orderId);
         Scope scope = Scope.centre(o.centreId());
         access.require(actor, Permission.INVENTORY_PURCHASE_REQUEST, scope, "inventory.purchase.cancel", "purchase_order", orderId.toString());
         if (!List.of("PENDING", "APPROVED").contains(o.status())) {
@@ -143,29 +143,29 @@ public class PurchaseService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderView> orders(Actor actor, UUID centreId) {
+    public List<PurchaseOrderView> orders(Actor actor, UUID centreId) {
         access.require(actor, Permission.INVENTORY_READ, Scope.centre(centreId), "inventory.purchase.list", "centre", centreId.toString());
         return rows("o.centre_id = :x", centreId);
     }
 
-    private OrderView view(UUID id) {
+    private PurchaseOrderView view(UUID id) {
         return rows("o.id = :x", id).stream().findFirst().orElseThrow(() -> new NotFoundException("Purchase order not found"));
     }
 
-    private List<OrderView> rows(String where, UUID x) {
+    private List<PurchaseOrderView> rows(String where, UUID x) {
         return jdbc.sql("""
                 select o.*, st.name as store_name, su.name as supplier_name, %s as requested_name, %s as decided_name
                 from inventory.purchase_order o join inventory.store st on st.id = o.store_id join inventory.supplier su on su.id = o.supplier_id
                 where %s order by o.requested_at desc limit 200""".formatted(NAME.formatted("o.requested_by"), NAME.formatted("o.decided_by"), where))
-                .param("x", x).query((rs, i) -> new OrderView(rs.getObject("id", UUID.class), rs.getObject("centre_id", UUID.class), rs.getObject("store_id", UUID.class),
+                .param("x", x).query((rs, i) -> new PurchaseOrderView(rs.getObject("id", UUID.class), rs.getObject("centre_id", UUID.class), rs.getObject("store_id", UUID.class),
                         rs.getString("store_name"), rs.getObject("supplier_id", UUID.class), rs.getString("supplier_name"), rs.getString("order_no"), rs.getString("status"),
                         rs.getString("note"), rs.getBigDecimal("total_cost"), rs.getString("requested_name"), instant(rs, "requested_at"), rs.getString("decided_name"),
                         instant(rs, "decided_at"), rs.getString("decision_note"), rs.getInt("version"), List.of())).list().stream()
-                .map(o -> new OrderView(o.id(), o.centreId(), o.storeId(), o.storeName(), o.supplierId(), o.supplierName(), o.orderNo(), o.status(), o.note(),
+                .map(o -> new PurchaseOrderView(o.id(), o.centreId(), o.storeId(), o.storeName(), o.supplierId(), o.supplierName(), o.orderNo(), o.status(), o.note(),
                         o.totalCost(), o.requestedByName(), o.requestedAt(), o.decidedByName(), o.decidedAt(), o.decisionNote(), o.version(), jdbc.sql("""
                         select l.item_id, i.code as item_code, i.name as item_name, i.unit, l.quantity, l.received_qty, l.unit_cost
                         from inventory.purchase_order_line l join inventory.item i on i.id = l.item_id where l.order_id = :o order by i.name""")
-                        .param("o", o.id()).query(PurchaseModels.OrderLineView.class).list())).toList();
+                        .param("o", o.id()).query(PurchaseModels.PurchaseLineView.class).list())).toList();
     }
 
     private static java.time.Instant instant(java.sql.ResultSet rs, String column) throws java.sql.SQLException {

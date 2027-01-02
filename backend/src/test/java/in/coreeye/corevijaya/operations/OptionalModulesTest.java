@@ -77,13 +77,13 @@ class OptionalModulesTest extends ClinicTestBase {
             UUID supplier = purchases.saveSupplier(pharmacist, null, new PurchaseModels.SaveSupplier("City Medicals", "080", null, null, null, null, "ACTIVE", null)).id();
             assertThatThrownBy(() -> purchases.saveSupplier(pharmacist, null, new PurchaseModels.SaveSupplier("CITY MEDICALS", null, null, null, null, null, "ACTIVE", null)))
                     .isInstanceOf(DomainException.class);
-            var order = purchases.order(pharmacist, new PurchaseModels.CreateOrder(store, supplier, null, List.of(new PurchaseModels.OrderLineInput(item, 10, new BigDecimal("90")))));
+            var order = purchases.order(pharmacist, new PurchaseModels.CreatePurchaseOrder(store, supplier, null, List.of(new PurchaseModels.PurchaseLineInput(item, 10, new BigDecimal("90")))));
             assertThat(order.totalCost()).isEqualByComparingTo("900");
             var early = receipt(store, item, order.id(), 4, "INV-1");
             assertThatThrownBy(() -> inventory.receive(pharmacist, early)).as("not approved").isInstanceOf(DomainException.class);
-            assertThatThrownBy(() -> purchases.decide(pharmacist, order.id(), new PurchaseModels.DecideOrder(true, null, order.version()))).isInstanceOf(DomainException.class);
+            assertThatThrownBy(() -> purchases.decide(pharmacist, order.id(), new PurchaseModels.DecidePurchaseOrder(true, null, order.version()))).isInstanceOf(DomainException.class);
             newRequest();
-            purchases.decide(actor("manager.vjn"), order.id(), new PurchaseModels.DecideOrder(true, null, order.version()));
+            purchases.decide(actor("manager.vjn"), order.id(), new PurchaseModels.DecidePurchaseOrder(true, null, order.version()));
             newRequest();
             inventory.receive(pharmacist, early);
             assertThat(purchases.orders(pharmacist, vjn).getFirst().status()).isEqualTo("PARTLY_RECEIVED");

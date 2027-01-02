@@ -31,21 +31,21 @@ public final class PurchaseModels {
                                @Size(max = 60) String drugLicence, @NotBlank @Pattern(regexp = "ACTIVE|RETIRED") String status, Integer expectedVersion) {
     }
 
-    public record OrderLineInput(@NotNull UUID itemId, @NotNull @Min(1) @Max(100000) Integer quantity, @NotNull @DecimalMin("0") BigDecimal unitCost) {
+    public record PurchaseLineInput(@NotNull UUID itemId, @NotNull @Min(1) @Max(100000) Integer quantity, @NotNull @DecimalMin("0") BigDecimal unitCost) {
     }
 
-    public record CreateOrder(@NotNull UUID storeId, @NotNull UUID supplierId, @Size(max = 500) String note,
-                              @NotEmpty @Size(max = 200) List<@Valid @NotNull OrderLineInput> lines) {
+    public record CreatePurchaseOrder(@NotNull UUID storeId, @NotNull UUID supplierId, @Size(max = 500) String note,
+                              @NotEmpty @Size(max = 200) List<@Valid @NotNull PurchaseLineInput> lines) {
     }
 
-    public record DecideOrder(@NotNull Boolean approve, @Size(max = 500) String note, @NotNull Integer expectedVersion) {
+    public record DecidePurchaseOrder(@NotNull Boolean approve, @Size(max = 500) String note, @NotNull Integer expectedVersion) {
     }
 
-    public record OrderLineView(UUID itemId, String itemCode, String itemName, String unit, int quantity, int receivedQty, BigDecimal unitCost) {
+    public record PurchaseLineView(UUID itemId, String itemCode, String itemName, String unit, int quantity, int receivedQty, BigDecimal unitCost) {
     }
 
-    public record OrderView(UUID id, UUID centreId, UUID storeId, String storeName, UUID supplierId, String supplierName, String orderNo, String status,
+    public record PurchaseOrderView(UUID id, UUID centreId, UUID storeId, String storeName, UUID supplierId, String supplierName, String orderNo, String status,
                             String note, BigDecimal totalCost, String requestedByName, Instant requestedAt, String decidedByName, Instant decidedAt,
-                            String decisionNote, int version, List<OrderLineView> lines) {
+                            String decisionNote, int version, List<PurchaseLineView> lines) {
     }
 }

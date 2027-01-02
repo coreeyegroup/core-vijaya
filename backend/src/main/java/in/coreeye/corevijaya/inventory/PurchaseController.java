@@ -46,23 +46,23 @@ class PurchaseController {
     }
 
     @GetMapping("/centres/{centreId}/purchase-orders")
-    List<PurchaseModels.OrderView> purchaseOrders(@PathVariable UUID centreId) {
+    List<PurchaseModels.PurchaseOrderView> purchaseOrders(@PathVariable UUID centreId) {
         return purchases.orders(actor.require(), centreId);
     }
 
     @PostMapping("/inventory/purchase-orders")
     @ResponseStatus(HttpStatus.CREATED)
-    PurchaseModels.OrderView createPurchaseOrder(@Valid @RequestBody PurchaseModels.CreateOrder body) {
+    PurchaseModels.PurchaseOrderView createPurchaseOrder(@Valid @RequestBody PurchaseModels.CreatePurchaseOrder body) {
         return purchases.order(actor.require(), body);
     }
 
     @PostMapping("/inventory/purchase-orders/{orderId}/decide")
-    PurchaseModels.OrderView decidePurchaseOrder(@PathVariable UUID orderId, @Valid @RequestBody PurchaseModels.DecideOrder body) {
+    PurchaseModels.PurchaseOrderView decidePurchaseOrder(@PathVariable UUID orderId, @Valid @RequestBody PurchaseModels.DecidePurchaseOrder body) {
         return purchases.decide(actor.require(), orderId, body);
     }
 
     @PostMapping("/inventory/purchase-orders/{orderId}/cancel")
-    PurchaseModels.OrderView cancelPurchaseOrder(@PathVariable UUID orderId, @RequestParam int expectedVersion) {
+    PurchaseModels.PurchaseOrderView cancelPurchaseOrder(@PathVariable UUID orderId, @RequestParam int expectedVersion) {
         return purchases.cancel(actor.require(), orderId, expectedVersion);
     }
 }
