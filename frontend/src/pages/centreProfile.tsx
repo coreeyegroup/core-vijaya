@@ -21,9 +21,10 @@ export function useCentreProfile(centreId?: string) {
 export function CentreDetails({ centre, canEdit }: { centre: api.CentreView; canEdit: boolean }) {
   const profile = useCentreProfile(centre.id);
   const [editing, setEditing] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const p = profile.data;
   return (
-    <Section title="Details" description="Printed on bills and shown to staff." actions={canEdit && p && <Button variant="contained" onClick={() => setEditing(true)}>Edit details</Button>}>
+    <Section title="Details" description="Printed on bills and shown to staff." actions={canEdit && p && <><Button onClick={() => setPrinting(true)}>Edit printing</Button><Button variant="contained" onClick={() => setEditing(true)}>Edit details</Button></>}>
       <ProblemAlert error={profile.error} />
       {p && (
         <KeyValue items={[
@@ -33,11 +34,36 @@ export function CentreDetails({ centre, canEdit }: { centre: api.CentreView; can
           ['Consultation fee', p.paymentTiming === 'BEFORE_CONSULTATION' ? 'Collected before the doctor' : 'Collected after the doctor'],
           ['Reception prints prescriptions', p.deskPrints ? 'Yes' : 'No'], ['Note on printed papers', p.printNote],
           ['Signs out when not used for', `${p.idleMinutes ?? 30} minutes`],
+          ['Token slip', TOKEN_PAPER[p.tokenPaper ?? 'MM80']], ['Prescriptions, bills and forms', p.sheetPaper],
+          ['Heading on the papers', p.letterheadMm ? `Your own letterhead, ${p.letterheadMm} mm` : 'Printed by the program'],
           ['Status', centre.status], ['Created', centre.createdAt?.slice(0, 10)],
         ]} />
       )}
       {p && editing && <EditCentre p={p} onClose={() => setEditing(false)} />}
+      {p && printing && <EditPrinting p={p} onClose={() => setPrinting(false)} />}
     </Section>
+  );
+}
+
+const TOKEN_PAPER: Record<string, string> = { MM80: 'Receipt roll 80 mm', MM58: 'Receipt roll 58 mm', A5: 'A5 sheet', A4: 'A4 sheet' };
+
+function EditPrinting({ p, onClose }: { p: api.CentreProfile; onClose: () => void }) {
+  const [tokenPaper, setTokenPaper] = useState(p.tokenPaper ?? 'MM80');
+  const [sheetPaper, setSheetPaper] = useState(p.sheetPaper ?? 'A4');
+  const [mm, setMm] = useState(String(p.letterheadMm ?? 0));
+  const action = useAction((b: api.PrintSettings) => api.updatePrintSettings(p.centreId ?? '', b), { invalidate: [['centre-profile'], ['centre']], success: 'Print sizes saved', onDone: onClose });
+  return (
+    <FormDialog open title={`Printing at ${p.name}`} submitLabel="Save" onClose={onClose} busy={action.isPending} error={action.error}
+      onSubmit={() => action.mutate({ tokenPaper, sheetPaper, letterheadMm: Number(mm), expectedVersion: p.version ?? 0 } as api.PrintSettings)}>
+      <TextField select label="Token slip" value={tokenPaper} onChange={(e) => setTokenPaper(e.target.value)}>
+        {Object.entries(TOKEN_PAPER).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
+      </TextField>
+      <TextField select label="Prescriptions, bills and forms" value={sheetPaper} onChange={(e) => setSheetPaper(e.target.value)}>
+        <MenuItem value="A4">A4</MenuItem><MenuItem value="A5">A5 (half of A4)</MenuItem>
+      </TextField>
+      <TextField label="Height of your pre-printed letterhead (mm)" type="number" value={mm} onChange={(e) => setMm(e.target.value)} helperText="0 if the program prints the heading. Otherwise measure from the top of the paper to the end of your heading, up to 90." />
+      <Typography variant="body2" color="text.secondary">Choose the same paper size once in the printer window of the browser. Then print one test paper.</Typography>
+    </FormDialog>
   );
 }
 

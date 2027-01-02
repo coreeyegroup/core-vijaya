@@ -541,7 +541,7 @@
     "code": "B4",
     "section": "Reception",
     "title": "Join two records of the same person",
-    "how": "Patient database, the patient, Same person twice."
+    "how": "Patient database, the patient, Join duplicate."
    },
    {
     "code": "B5",
