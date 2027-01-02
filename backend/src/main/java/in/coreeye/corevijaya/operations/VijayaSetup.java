@@ -125,7 +125,7 @@ class VijayaSetup {
                 "org.centre.read", "patient.read", "opd.queue.read", "eye.clinical.read", "eye.surgery.prepare");
         role("VIJAYA_ACCOUNTS", "Accounts",
                 "org.centre.read", "billing.read", "billing.charge", "billing.collect", "billing.report.read", "billing.dayclose.submit",
-                "patient.read", "insurance.read", "insurance.manage");
+                "insurance.read", "insurance.manage");
     }
 
     /** Optional, for an administrator or manager who should also read medical notes. Only the developer or owner can give it. */
@@ -158,6 +158,7 @@ class VijayaSetup {
     record Module(List<String> licences, String department, String departmentName, String departmentCategory, List<ModuleRole> roles, String[] store) {
     }
 
+    static final String LISTS = "VIJAYA_LISTS";
     static final Map<String, Module> MODULES = new LinkedHashMap<>();
 
     static {
@@ -499,10 +500,14 @@ class VijayaSetup {
             positions.computeIfAbsent(r.position(), k -> workforce.definePosition(a, new WorkforceModels.DefinePosition(r.position(), r.title(), r.category(), null)).id());
             roleIds.computeIfAbsent(r.role(), k -> publish(a, b, r.role(), new RoleSpec(r.name(), Set.copyOf(r.permissions()))));
         }
+        UUID lists = roleIds.computeIfAbsent(LISTS, k -> publish(a, b, LISTS, new RoleSpec("Item and test lists (whole organisation)",
+                Set.of("inventory.item.manage", "lab.catalogue.manage", "radiology.catalogue.manage"))));
         levels(a, roleIds);
         Actor developer = jdbc.sql("""
                 select ra.user_id from iam.role_assignment ra where ra.role_id = :r and ra.kind = 'ACCESS' and ra.status = 'ACTIVE' order by ra.requested_at limit 1""")
                 .param("r", roleIds.get(DEVELOPER)).query(UUID.class).optional().map(this::actor).orElse(a);
+        // The lists of medicines, frames and tests are one for both branches; the owner keeps them, like the developer.
+        give(b, developer, first.get(0), "ACCESS", lists, "TENANT", tenant, null, "Keeps the item and test lists");
         for (Branch branch : BRANCHES) {
             UUID centre = org.centres(a).stream().filter(c -> c.code().equals(branch.code())).map(OrgModels.CentreView::id).findFirst().orElseThrow();
             UUID centreDepartment = centreDepartment(a, centre, department, module.departmentName());
