@@ -42,6 +42,8 @@ import { PrintPage } from './pages/clinic/PrintPage';
 import { ReceptionDesk } from './pages/clinic/ReceptionDesk';
 import { CounsellingDesk, OtDesk, SurgeryPage } from './pages/clinic/Surgery';
 import { VisitChartPage } from './pages/clinic/VisitChart';
+import { ImportData } from './pages/setup/ImportData';
+import { Training } from './pages/setup/Training';
 
 const router = createBrowserRouter(
   [
@@ -70,6 +72,8 @@ const router = createBrowserRouter(
         { path: 'visits/:visitId/print/:kind', element: <PrintPage /> },
         { path: 'bills/:billId/print', element: <BillPaper /> },
         { path: 'credit-notes/:creditNoteId/print', element: <CreditNotePaper /> },
+        { path: 'import', element: <ImportData /> },
+        { path: 'training', element: <Training /> },
         { path: 'reports', element: <BranchReports /> },
         { path: 'paper-forms', element: <PaperForms /> },
         { path: 'patients/:patientId/print/consent', element: <PatientConsentForm /> },

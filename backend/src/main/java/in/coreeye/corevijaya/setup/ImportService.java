@@ -133,7 +133,7 @@ public class ImportService {
         }
         Context c = new Context(actor, cmd.centreIds(), batch);
         List<ImportRowResult> results = cmd.rows().stream().flatMap(r -> handle(c, cmd.kind(), r).stream()).toList();
-        audit.record(AuditEntry.success(actor, "setup.import.run", "import_batch", batch, Scope.centre(cmd.centreIds().getFirst()), Map.of(
+        record(AuditEntry.success(actor, "setup.import.run", "import_batch", batch, Scope.centre(cmd.centreIds().getFirst()), Map.of(
                 "kind", cmd.kind(), "file", cmd.fileName(), "rows", cmd.rows().size(),
                 "saved", results.stream().filter(r -> r.status().equals("NEW") || r.status().equals("CHANGE")).count())));
         return new ImportModels.ImportDone(batch, results, List.copyOf(c.logins));
@@ -188,7 +188,7 @@ public class ImportService {
         if (kept.isEmpty()) {
             jdbc.sql("update setup.import_batch set undone_at = now(), undone_by = :by where id = :b").param("by", actor.userId()).param("b", batchId).update();
         }
-        audit.record(AuditEntry.success(actor, "setup.import.undo", "import_batch", batchId, centres.isEmpty() ? null : Scope.centre(centres.getFirst()),
+        record(AuditEntry.success(actor, "setup.import.undo", "import_batch", batchId, centres.isEmpty() ? null : Scope.centre(centres.getFirst()),
                 Map.of("kind", kind, "undone", undone, "kept", kept.size())));
         return new ImportModels.ImportUndone(undone, kept);
     }
@@ -478,6 +478,10 @@ public class ImportService {
     }
 
     // ---------------------------------------------------------------- rights and small helpers
+
+    private void record(AuditEntry entry) {
+        tx.executeWithoutResult(s -> audit.record(entry));
+    }
 
     private void requireKind(Actor actor, String kind, List<UUID> centres, String action) {
         for (UUID centre : centres) {
