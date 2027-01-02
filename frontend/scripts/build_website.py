@@ -2,10 +2,9 @@
 # Run: python3 frontend/scripts/build_website.py
 # Content lists (doctors, specialities, insurers, FAQ) are at the top. Do not edit the HTML by hand.
 # Doctor photos: put a JPEG at website/images/doctors/<slug>.jpg (portrait, about 800x500) and re-run.
+import json
 import os
 from html import escape
-
-from build_landing import build as build_landing
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'website')
 os.chdir(ROOT)
@@ -160,7 +159,7 @@ LINKS = {'cataract': 'About cataract surgery', 'lasik': 'About LASIK', 'retina':
          'children': 'About children\'s eye care', 'cornea': 'About eye examinations', 'oculoplasty': 'About oculoplasty', 'myopia': 'About myopia control',
          'vitrectomy': 'About vitrectomy', 'optometry': 'About optometry'}
 
-URGENT = '''<aside class="urgent" aria-labelledby="urgent-title">
+URGENT = '''<aside class="urgent" id="emergency" aria-labelledby="urgent-title">
           <h3 id="urgent-title">When to seek help immediately</h3>
           <ul>
             <li>Sudden loss or dimming of vision in one or both eyes.</li>
@@ -199,8 +198,54 @@ BAND = '''    <section class="band" aria-labelledby="band-title">
     </section>'''
 
 
-def page(file, title, description, current, body):
-    links = '\n'.join(f'        <a href="./{k}"{" aria-current=\"page\"" if k == current else ""}>{label}</a>' for k, label in NAV)
+# ------------------------------------------------------------------ the shell every page shares
+# One header, one footer and one set of styles for every page. Each speciality, doctor and branch has its own page.
+SITE_NAME = 'Vijaya Eye Clinic'
+HEAD_PHOTO = {'specialities.html': 'theatre', 'doctors.html': 'team', 'patients.html': 'reception', 'contact.html': 'reception',
+              'about.html': 'reception', 'opticals.html': 'opticals', 'international.html': 'diagnostics', 'privacy.html': 'exam',
+              'terms.html': 'exam', 'refund.html': 'exam', 'branch-vijayanagar.html': 'reception', 'branch-nagadevanahalli.html': 'branch2'}
+CARE_PHOTO = {'cataract': 'microscope', 'lasik': 'laser', 'retina': 'diagnostics', 'glaucoma': 'diagnostics', 'children': 'exam', 'cornea': 'exam',
+              'oculoplasty': 'theatre', 'myopia': 'exam', 'vitrectomy': 'modular', 'optometry': 'opticals'}
+# Which doctors treat what, read from each doctor's own listed areas of work. The clinic should confirm this list.
+SPEC_DOCTORS = {'cataract': ['vasant-patil', 'sunil-kumar', 'dhananjaya'], 'lasik': ['dhananjaya', 'sunil-kumar'], 'retina': ['vishwanath', 'savitha'],
+                'glaucoma': ['vasant-patil'], 'children': ['chandana'], 'cornea': ['chandana', 'dhananjaya'], 'oculoplasty': [], 'myopia': [],
+                'vitrectomy': ['vishwanath'], 'optometry': []}
+BRANCHES = [('branch-vijayanagar', 'Vijayanagar', 'Main hospital'), ('branch-nagadevanahalli', 'Nagadevanahalli', 'Branch hospital')]
+I_SEARCH = icon('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>')
+I_DOC = icon('<circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>')
+I_GRID = icon('<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>')
+I_CARD = icon('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>')
+
+MENU = [
+    ('specialities', 'Specialities', 'wide', [(f'care-{s}', n) for s, n, _ in SPECIALITIES] + [('specialities', 'All specialities and conditions')]),
+    ('doctors', 'Doctors', '', []),
+    ('contact', 'Locations', '', [(b, f'{n} ({kind.lower()})') for b, n, kind in BRANCHES] + [('contact', 'Contact and directions')]),
+    ('patients', 'Patients', '', [('patients', 'Your visit'), ('patients#insurance', 'Cashless Mediclaim'), ('patients#faq', 'Questions'),
+                                  ('opticals', 'Neha Opticals'), ('international', 'International patients')]),
+    ('about', 'About', '', []),
+]
+SEARCH_INDEX = []   # filled as pages are written; saved as assets/search-index.js
+
+
+def nav_html(current):
+    out = []
+    for key, label, cls, items in MENU:
+        cur = ' aria-current="page"' if key == current else ''
+        if items:
+            links = ''.join('<a href="./%s"%s>%s</a>' % (k, ' class="all"' if n.startswith('All ') else '', escape(n)) for k, n in items)
+            out.append(f'        <div class="item has-menu"><a class="top" href="./{key}"{cur}>{label}</a><div class="menu {cls}">{links}</div></div>')
+        else:
+            out.append(f'        <div class="item"><a class="top" href="./{key}"{cur}>{label}</a></div>')
+    return '\n'.join(out)
+
+
+def page(file, title, description, current, body, ld=None, find=None):
+    """Writes one page. ld: facts for search engines (schema.org). find: (name, kind, words) for the site search."""
+    if file in HEAD_PHOTO:
+        body = body.replace('<div class="page-head">', '<div class="page-head ph-%s">' % HEAD_PHOTO[file], 1)
+    if find:
+        SEARCH_INDEX.append({'t': find[0], 'k': find[1], 'u': './' + ('' if file == 'index.html' else file[:-5]), 'w': find[2]})
+    data = f'\n  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>' if ld else ''
     html = f'''<!doctype html>
 <html lang="en-IN">
 <head>
@@ -208,12 +253,18 @@ def page(file, title, description, current, body):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title}</title>
   <meta name="description" content="{description}">
-  <meta name="theme-color" content="#071d35">
+  <meta property="og:title" content="{title}">
+  <meta property="og:description" content="{description}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{SITE_NAME}">
+  <meta property="og:locale" content="en_IN">
+  <meta name="theme-color" content="#0b1a3b">
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="./fonts/source-serif-4-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/site.css">
   <script src="./assets/site-config.js" defer></script>
-  <script src="./assets/site.js" defer></script>
+  <script src="./assets/search-index.js" defer></script>
+  <script src="./assets/site.js" defer></script>{data}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -222,15 +273,16 @@ def page(file, title, description, current, body):
       <span data-site-optional>Appointments <a href="#" data-site="phone"></a></span>
       <span data-site-optional class="hide-small">WhatsApp <a href="#" data-site="whatsapp"></a></span>
       <span data-site-optional class="hide-small" data-site="hoursShort"></span>
-      <a class="push" href="./staff/">{I_LOCK}Staff login</a>
+      <a class="push emergency" href="./contact#emergency">Eye emergency</a>
     </div>
   </div>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="./"><img class="logo" src="./assets/logo-mark.png" alt="" width="44" height="44"><span><span class="name">Vijaya Eye Clinic</span><span class="tag">Super-speciality eye hospital, Vijayanagar, Bengaluru. Since 1985.</span></span></a>
+      <a class="brand" href="./" aria-label="Vijaya Eye Clinic"><img class="logo" src="./assets/logo-mark.png" alt="" width="50" height="50"><span><span class="name">Vijaya Eye Clinic</span><span class="tag">Super-speciality eye hospital · Since 1985</span></span></a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="nav" id="site-nav" aria-label="Main">
-{links}
+{nav_html(current)}
+        <button class="search-button" type="button" data-search-open aria-label="Search the website">{I_SEARCH}</button>
         <a class="button" href="./contact" data-site="bookingUrl">Book appointment</a>
       </nav>
     </div>
@@ -238,17 +290,30 @@ def page(file, title, description, current, body):
   <main id="main">
 {body}
   </main>
+  <div class="search" data-search hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-label="Search the website">
+      <div class="field"><input type="search" placeholder="Search doctors, conditions and pages" aria-label="Search" autocomplete="off"><button class="close" type="button" data-search-close>Close</button></div>
+      <ul></ul>
+      <p class="none" hidden>Nothing found. Call the clinic and we will help you.</p>
+    </div>
+  </div>
+  <div class="mobile-bar">
+    <a class="button light" href="./contact" data-site="bookingUrl">Book a visit</a>
+    <a class="button ghost" href="./contact" data-site="phone" data-keep-text>Call</a>
+    <a class="button ghost" href="./contact" data-site="whatsapp" data-keep-text>WhatsApp</a>
+  </div>
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <p class="fbrand"><img class="logo" src="./assets/logo-mark.png" alt="" width="44" height="44">Vijaya Eye Clinic</p>
+        <p class="fbrand"><img class="logo" src="./assets/logo-mark.png" alt="" width="46" height="46">Vijaya Eye Clinic</p>
         <p>Super-speciality eye care in Vijayanagar, Bengaluru, since 1985.</p>
         <p data-site="address"></p>
+        <a class="cert" href="./about">ISO 9001:2015 certified quality management</a>
       </div>
       <div>
         <h4>Care</h4>
         <ul>
-          <li><a href="./specialities">Specialities</a></li>
+          <li><a href="./specialities">Specialities and conditions</a></li>
           <li><a href="./doctors">Doctors</a></li>
           <li><a href="./specialities#technology">Technology</a></li>
           <li><a href="./opticals">Neha Opticals</a></li>
@@ -261,7 +326,8 @@ def page(file, title, description, current, body):
           <li><a href="./patients">Your visit</a></li>
           <li><a href="./patients#insurance">Cashless Mediclaim</a></li>
           <li><a href="./patients#faq">Questions</a></li>
-          <li><a href="./contact">Contact and directions</a></li>
+          <li><a href="./branch-vijayanagar">Vijayanagar hospital</a></li>
+          <li><a href="./branch-nagadevanahalli">Nagadevanahalli branch</a></li>
           <li><a href="./about">About the clinic</a></li>
           <li><a href="./about#careers">Careers</a></li>
         </ul>
@@ -276,7 +342,7 @@ def page(file, title, description, current, body):
           <li><a href="./staff/">Staff login</a></li>
         </ul>
       </div>
-      <p class="legal"><a href="./privacy">Privacy</a> · <a href="./terms">Terms</a> · <a href="./refund">Refunds</a><br>© <span id="year">2026</span> Vijaya Eye Clinic, Bengaluru. The information on this website is general and does not replace an examination by an eye doctor.</p>
+      <p class="legal"><a href="./privacy">Privacy</a> · <a href="./terms">Terms</a> · <a href="./refund">Refunds</a><br>© <span id="year">2027</span> Vijaya Eye Clinic, Bengaluru. The information on this website is general and does not replace an examination by an eye doctor.</p>
     </div>
   </footer>
 </body>
@@ -285,31 +351,60 @@ def page(file, title, description, current, body):
     open(file, 'w').write(html)
 
 
-def specialities_grid():
-    return '\n'.join(f'''          <article class="speciality">
+def specialities_grid(tag='h3'):
+    return '\n'.join(f'''          <article class="speciality" id="{slug}">
             <div class="icon">{ICONS[slug]}</div>
-            <h3>{name}</h3>
+            <{tag}>{name}</{tag}>
             <p>{desc}</p>
-            <a href="./specialities#{slug}">{LINKS[slug]}</a>
+            <a href="./care-{slug}">{LINKS[slug]}</a>
           </article>''' for slug, name, desc in SPECIALITIES)
+
+
+DOCTOR_TAGS = [('cataract', ['cataract', 'phaco']), ('retina', ['retina', 'retinal', 'macular']), ('glaucoma', ['glaucoma']),
+               ('cornea', ['cornea']), ('refractive', ['refractive', 'lasik']), ('general', ['comprehensive', 'anterior segment', 'examination'])]
+DOCTOR_FILTER = '''<div class="filter" role="group" aria-label="Show doctors by area of care">
+          <button type="button" data-filter="" aria-pressed="true">All doctors</button>
+          <button type="button" data-filter="cataract" aria-pressed="false">Cataract</button>
+          <button type="button" data-filter="retina" aria-pressed="false">Retina</button>
+          <button type="button" data-filter="glaucoma" aria-pressed="false">Glaucoma</button>
+          <button type="button" data-filter="cornea" aria-pressed="false">Cornea</button>
+          <button type="button" data-filter="refractive" aria-pressed="false">LASIK and refractive</button>
+        </div>'''
+
+
+def doctor_photo(slug):
+    photo = f'images/doctors/{slug}.jpg'
+    return photo if os.path.exists(photo) else None
 
 
 def doctors_grid():
     out = []
     for slug, mono, name, role, quals, years, focus in DOCTORS:
-        photo = f'images/doctors/{slug}.jpg'
-        img = f'<img src="./{photo}" alt="{escape(name)}" loading="lazy">' if os.path.exists(photo) else f'<span class="monogram" aria-hidden="true">{mono}</span>'
-        out.append(f'''          <article class="doctor">
+        photo = doctor_photo(slug)
+        img = f'<img src="./{photo}" alt="" loading="lazy">' if photo else f'<span class="monogram" aria-hidden="true">{mono}</span>'
+        text = (role + ' ' + focus).lower()
+        tags = ' '.join(t for t, words in DOCTOR_TAGS if any(w in text for w in words))
+        out.append(f'''          <article class="doctor" data-tags="{tags}">
             <div class="portrait">{img}</div>
             <div class="body">
-              <h3>{name}</h3>
+              <h3><a href="./dr-{slug}">{name}</a></h3>
               <p class="role">{role}</p>
-              <p class="quals">{quals}</p>
               <p class="focus">{focus}</p>
-              <span class="years">{years} in practice</span>
+              <span class="years">{quals} · {years}</span>
             </div>
           </article>''')
     return '\n'.join(out)
+
+
+def mini_doctors(slugs):
+    by = {d[0]: d for d in DOCTORS}
+    rows = []
+    for s in slugs:
+        d = by[s]
+        photo = doctor_photo(s)
+        img = f'<img src="./{photo}" alt="" width="64" height="64" loading="lazy">' if photo else '<span></span>'
+        rows.append(f'              <li><a href="./dr-{s}">{img}<span><b>{d[2]}</b><span>{d[3]}</span></span></a></li>')
+    return '<ul class="mini-doctors">\n' + '\n'.join(rows) + '\n            </ul>'
 
 
 def tech_list():
@@ -335,36 +430,234 @@ CHECKLIST = '''<ul class="checklist">
           </ul>'''
 
 # ------------------------------------------------------------------ home
-# The landing page (index.html) is generated by build_landing.py from the lists above.
-build_landing(DOCTORS, SPECIALITIES, FAQ)
+# The first screen's lens (#fx-stage) is the place reserved for a visual effect to be added later.
+def fig(src, cap):
+    return f'          <li><figure><img src="./images/hospital/{src}.webp" alt="{cap}" width="1200" height="800" loading="lazy" decoding="async"><figcaption>{cap}</figcaption></figure></li>'
+
+
+GALLERY = '\n'.join(fig(s, c) for s, c in [
+    ('reception', 'Reception at the Vijayanagar hospital'), ('operation-theatre', 'Operation theatre'), ('operating-microscope', 'Operating microscope'),
+    ('diagnostics', 'Diagnostic imaging'), ('laser', 'Laser treatment unit'), ('examination-room', 'Examination room'),
+    ('recovery', 'Recovery room'), ('nagadevanahalli-consulting', 'Consulting room, Nagadevanahalli branch')])
+
+# See what the patient sees: the clinic's own reception, as it looks with each condition.
+VIEWS = [
+    ('normal', 'Clear sight', 'Clear sight', 'This is the reception at our Vijayanagar hospital, seen with healthy eyes. Choose a condition to see how it changes the view.', None, None),
+    ('cataract', 'Cataract', 'With a cataract', 'The lens inside the eye turns cloudy. Sight becomes hazy and dull, colours fade and lights glare, most of all at night.', 'cataract', 'About cataract surgery'),
+    ('glaucoma', 'Glaucoma', 'With advanced glaucoma', 'Side vision is lost first, slowly and without pain, while the centre stays clear. Lost sight does not return, so early testing matters.', 'glaucoma', 'About glaucoma'),
+    ('diabetic', 'Diabetic eye disease', 'With diabetic eye disease', 'Diabetes damages the small blood vessels of the retina. Dark patches and blurred areas appear, and may come and go.', 'retina', 'About retina care'),
+    ('macular', 'Macular degeneration', 'With macular degeneration', 'The centre of sight blurs or darkens, so faces and print are hard to see, while side vision remains.', 'retina', 'About retina care'),
+    ('myopia', 'Short sight', 'With uncorrected short sight', 'Distant things are blurred and near things stay clear. Glasses, contact lenses or laser correction restore sharp distance vision.', 'lasik', 'About LASIK'),
+]
+viewer_buttons = ''.join(f'<button type="button" data-view="{k}" aria-pressed="{"true" if k == "normal" else "false"}">{b}</button>' for k, b, *_ in VIEWS)
+viewer_says = ''
+for k, b, cap, text, care, more in VIEWS:
+    link = f'<a class="text-link" href="./care-{care}">{more}</a>' if care else ''
+    hide = '' if k == 'normal' else ' hidden'
+    viewer_says += f'\n            <div data-for="{k}" data-caption="{cap}"{hide}><h3>{cap}</h3><p>{text}</p>{link}</div>'
+VIEWER = f'''<div class="viewer" data-viewer data-view="normal">
+          <figure class="stage"><img src="./images/hospital/reception.webp" alt="The reception at the Vijayanagar hospital" width="1200" height="800" loading="lazy"><span class="veil"></span><figcaption aria-live="polite">Clear sight</figcaption></figure>
+          <div>
+            <div class="chips" role="group" aria-label="Choose a condition">{viewer_buttons}</div>
+            <div class="says">{viewer_says}
+            </div>
+            <p class="note">An illustration of typical symptoms, which differ from person to person. Only an eye examination can tell what is affecting your sight.</p>
+          </div>
+        </div>'''
+
+# The eye as a map: each part links to the speciality that treats it.
+EYE_PARTS = [('lids', 'oculoplasty', 'Eyelids and tear ducts', 'Oculoplasty'), ('cornea', 'cornea', 'Cornea', 'Cornea and dry eye'), ('lens', 'cataract', 'Lens', 'Cataract surgery'),
+             ('vitreous', 'vitrectomy', 'Vitreous', 'Vitrectomy surgery'), ('retina', 'retina', 'Retina and macula', 'Retina and diabetic eye care'), ('nerve', 'glaucoma', 'Optic nerve', 'Glaucoma')]
+EYE_SVG = '''<svg viewBox="0 0 720 460" role="img" aria-label="A side view of the eye. Light enters through the cornea on the left, passes the lens, crosses the vitreous and lands on the retina at the back.">
+            <circle class="globe" cx="390" cy="230" r="170"/>
+            <path class="iris" d="M288 112 L296 158M288 348 L296 302"/>
+            <path class="ray" d="M20 170 L318 214 L556 230M20 230 L556 230M20 290 L318 246 L556 230"/>
+            <a href="./care-oculoplasty" data-part="lids"><path class="part" d="M150 128 Q196 58 292 40M150 332 Q196 402 292 420"/><text x="96" y="104">Eyelids</text></a>
+            <a href="./care-cornea" data-part="cornea"><path class="part" d="M272 108 Q158 230 272 352"/><text x="96" y="236">Cornea</text></a>
+            <a href="./care-cataract" data-part="lens"><ellipse class="part fill" cx="322" cy="230" rx="27" ry="72"/><text x="302" y="336">Lens</text></a>
+            <a href="./care-vitrectomy" data-part="vitreous"><circle class="part fill" cx="440" cy="230" r="82"/><text x="408" y="206">Vitreous</text></a>
+            <a href="./care-retina" data-part="retina"><path class="part" d="M430 76 A158 158 0 0 1 430 384"/><text x="574" y="118">Retina</text></a>
+            <a href="./care-glaucoma" data-part="nerve"><path class="part" d="M546 268 L668 318"/><text x="600" y="356">Optic nerve</text></a>
+          </svg>'''
+eye_rows = '\n'.join(f'            <li><a href="./care-{care}" data-part="{p}"><b>{part}</b><span>{treat}</span><i aria-hidden="true">→</i></a></li>' for p, care, part, treat in EYE_PARTS)
+EYE_MAP = f'''<div class="eye-map" data-eye-map>
+          {EYE_SVG}
+          <ol>
+{eye_rows}
+          </ol>
+        </div>'''
+
+BRANCH_CARDS = '''<div class="branches">
+          <article class="branch">
+            <img src="./images/hospital/reception.webp" alt="" width="1200" height="800" loading="lazy">
+            <div class="in">
+              <span class="label">Main hospital</span>
+              <h3>Vijayanagar</h3>
+              <address><span data-site="address"></span></address>
+              <p class="contact-actions"><a class="button" href="./branch-vijayanagar">Timings and directions</a> <a class="button outline" href="./contact" data-site="phone" data-keep-text>Call</a></p>
+            </div>
+          </article>
+          <article class="branch">
+            <img src="./images/hospital/nagadevanahalli-consulting.webp" alt="" width="1200" height="800" loading="lazy">
+            <div class="in">
+              <span class="label">Branch hospital</span>
+              <h3>Nagadevanahalli</h3>
+              <address>No. 12/2/B, Outer Ring Road<br>Bhuvaneshwari Nagar, Nagadevanahalli<br>Bengaluru, Karnataka 560060</address>
+              <p class="contact-actions"><a class="button" href="./branch-nagadevanahalli">Timings and directions</a> <a class="button outline" href="tel:+917090001581">Call</a></p>
+            </div>
+          </article>
+        </div>'''
+
+HOSPITAL_LD = {'@context': 'https://schema.org', '@type': ['Hospital', 'MedicalClinic'], 'name': SITE_NAME, 'medicalSpecialty': 'Ophthalmology', 'foundingDate': '1985',
+               'founder': {'@type': 'Person', 'name': 'Dr. Vasant N Patil'}, 'telephone': '+91-80-23360953',
+               'address': {'@type': 'PostalAddress', 'streetAddress': '#2, PV Plaza, 5th Main Road, MC Layout, Vijayanagar', 'addressLocality': 'Bengaluru',
+                           'addressRegion': 'Karnataka', 'postalCode': '560040', 'addressCountry': 'IN'},
+               'openingHours': 'Mo-Sa 09:00-21:30',
+               'department': [{'@type': 'MedicalClinic', 'name': 'Vijaya Eye Clinic, Nagadevanahalli', 'telephone': '+91-7090001581',
+                               'address': {'@type': 'PostalAddress', 'streetAddress': 'No. 12/2/B, Outer Ring Road, Bhuvaneshwari Nagar, Nagadevanahalli',
+                                           'addressLocality': 'Bengaluru', 'addressRegion': 'Karnataka', 'postalCode': '560060', 'addressCountry': 'IN'}}]}
+
+page('index.html', 'Vijaya Eye Clinic | Super-speciality eye hospital in Vijayanagar, Bengaluru',
+     'Vijaya Eye Clinic, Bengaluru: cataract, LASIK, retina, glaucoma, cornea and children\'s eye care by senior ophthalmologists since 1985. Two branches. Cashless Mediclaim.',
+     'home', f'''    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div>
+          <p class="place">Super-speciality eye hospital · Bengaluru · Since 1985</p>
+          <h1 id="hero-title">Clear sight, in the care of <em>senior specialists.</em></h1>
+          <p class="lead">Cataract, LASIK, retina, glaucoma, cornea and children's eye care, with advanced diagnostics and modular operation theatres under one roof.</p>
+          <div class="actions">
+            <a class="button" href="./contact" data-site="bookingUrl">{I_CAL}Book an appointment</a>
+            <a class="button outline" href="./doctors">{I_DOC}Find a doctor</a>
+          </div>
+        </div>
+        <div class="lens" id="fx-stage" data-fx="off">
+          <div class="glass"><img src="./images/hero.webp" srcset="./images/hero-1064.webp 1064w, ./images/hero.webp 1774w" sizes="(max-width: 860px) 80vw, 520px" alt="" width="1774" height="887" fetchpriority="high"></div>
+          <span class="tick a"><b>1985</b> Founded in Vijayanagar</span>
+          <span class="tick b"><b>6</b> eye specialists</span>
+          <span class="tick c"><b>ISO</b> 9001:2015 certified</span>
+        </div>
+      </div>
+    </section>
+
+    <nav class="routes" aria-label="Quick links">
+      <div class="wrap">
+        <ul>
+          <li><a href="./contact" data-site="bookingUrl">{I_CAL}<strong>Book an appointment</strong><span>Online, in a minute</span></a></li>
+          <li><a href="./doctors">{I_DOC}<strong>Find a doctor</strong><span>Six eye specialists</span></a></li>
+          <li><a href="./specialities">{I_GRID}<strong>Specialities</strong><span>Conditions and treatments</span></a></li>
+          <li><a href="./contact">{I_PIN}<strong>Locations</strong><span>Vijayanagar and Nagadevanahalli</span></a></li>
+          <li><a href="./patients#insurance">{I_CARD}<strong>Cashless Mediclaim</strong><span>{len(INSURERS)} insurers and TPAs</span></a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <section class="section" aria-labelledby="spec-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="spec-title">Every eye speciality, under one roof</h2></div>
+          <p>Each patient is examined by a senior specialist after a complete work-up of vision and eye pressure.</p>
+        </div>
+        <div class="specialities">
+{specialities_grid()}
+        </div>
+      </div>
+    </section>
+
+    <section class="section tint" aria-labelledby="see-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="see-title">See what the patient sees</h2></div>
+          <p>Eye conditions are easier to recognise when you can see them. This is our own reception, as it looks with each one.</p>
+        </div>
+        {VIEWER}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="doc-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="doc-title">Six specialists, led by our founder</h2></div>
+          <a class="more" href="./doctors">All doctors and their areas of care</a>
+        </div>
+        <div class="doctors">
+{doctors_grid()}
+        </div>
+      </div>
+    </section>
+
+    <section class="section dark" aria-labelledby="map-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="map-title">The eye, part by part</h2></div>
+          <p>Light passes through each part of the eye on its way to the retina. Choose a part to see who treats it here.</p>
+        </div>
+        {EYE_MAP}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="inside-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="inside-title">Inside the hospital</h2></div>
+          <p>Consulting rooms, diagnostics and operation theatres at our Vijayanagar and Nagadevanahalli hospitals.</p>
+        </div>
+        <ul class="gallery">
+{GALLERY}
+        </ul>
+      </div>
+    </section>
+
+    <section class="section tint" aria-labelledby="tech-title">
+      <div class="wrap tech">
+        <div class="intro">
+          <span class="rule"></span>
+          <h2 id="tech-title">Diagnostics and surgery under one roof</h2>
+          <p>Accurate diagnosis comes first. Our imaging and testing equipment lets the doctor stage a condition precisely and plan surgery with confidence.</p>
+          <a class="text-link" href="./specialities#technology">Technology and facilities</a>
+        </div>
+        <ul>
+{tech_list()}
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="visit-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="visit-title">Your visit</h2></div>
+          <a class="more" href="./patients">What to bring, surgery day and insurance</a>
+        </div>
+        {VISIT_STEPS}
+      </div>
+    </section>
+
+    <section class="section tint" aria-labelledby="branch-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="branch-title">Two hospitals in Bengaluru</h2></div>
+          <p>The main hospital in Vijayanagar, and a branch on the Outer Ring Road at Nagadevanahalli.</p>
+        </div>
+        {BRANCH_CARDS}
+      </div>
+    </section>
+
+    <section class="section" aria-label="Eye emergency">
+      <div class="wrap">
+        {URGENT}
+      </div>
+    </section>
+{BAND}''', ld=HOSPITAL_LD, find=('Home', 'Page', 'vijaya eye clinic home'))
 
 # ------------------------------------------------------------------ specialities
-topics = []
-for slug, name, _ in SPECIALITIES:
-    intro, points, glance = DETAIL[slug]
-    pts = '\n'.join(f'              <li>{p}</li>' for p in points)
-    gl = '\n'.join(f'              <li>{g}</li>' for g in glance)
-    topics.append(f'''        <article class="topic" id="{slug}">
-          <div class="icon">{ICONS[slug]}</div>
-          <div>
-            <h2>{name}</h2>
-            <div class="topic-body">
-              <div>
-                <p>{intro}</p>
-                <ul>
-{pts}
-                </ul>
-              </div>
-              <aside class="glance">
-                <h3>At a glance</h3>
-                <ul>
-{gl}
-                </ul>
-              </aside>
-            </div>
-          </div>
-        </article>''')
-toc = ''.join(f'<a href="#{slug}">{name}</a>' for slug, name, _ in SPECIALITIES)
+# Conditions named in the speciality texts above, each pointing at the speciality that treats it.
+CONDITIONS = [('Amblyopia (lazy eye)', 'children'), ('Astigmatism', 'lasik'), ('Bleeding into the eye', 'vitrectomy'), ('Blocked tear duct (watering eye)', 'oculoplasty'),
+              ('Cataract', 'cataract'), ('Contact lens fitting', 'optometry'), ('Corneal infection', 'cornea'), ('Diabetic retinopathy', 'retina'),
+              ('Digital eye strain', 'children'), ('Drooping eyelid', 'oculoplasty'), ('Dry eye', 'cornea'), ('Eyelid lumps', 'oculoplasty'),
+              ('Glaucoma', 'glaucoma'), ('Keratoconus', 'cornea'), ('Macular degeneration', 'retina'), ('Macular hole', 'vitrectomy'),
+              ('Pterygium', 'cornea'), ('Retinal detachment', 'vitrectomy'), ('Short sight (myopia) in children', 'myopia'), ('Short sight and long sight in adults', 'lasik'),
+              ('Squint', 'children')]
+SPEC_NAME = {s: n for s, n, _ in SPECIALITIES}
+az = '\n'.join(f'          <li><a href="./care-{s}">{escape(c)}<span>{SPEC_NAME[s]}</span></a></li>' for c, s in CONDITIONS)
 
 page('specialities.html', 'Specialities | Vijaya Eye Clinic, Bengaluru',
      'Cataract surgery, LASIK, retina and diabetic eye care, glaucoma, children\'s eye care and squint, cornea and dry eye at Vijaya Eye Clinic, Bengaluru.',
@@ -372,16 +665,37 @@ page('specialities.html', 'Specialities | Vijaya Eye Clinic, Bengaluru',
       <div class="wrap">
         <p class="crumbs"><a href="./">Home</a> / Specialities</p>
         <h1>Specialities</h1>
-        <p>What each condition is, the signs to watch for, and how it is diagnosed and treated. Your doctor will advise what is right for your eyes.</p>
-        <nav class="toc" aria-label="On this page">{toc}<a href="#technology">Technology</a></nav>
+        <p>Ten specialities, each with its own page: what the condition is, how it is diagnosed and treated, and which of our doctors you will see.</p>
       </div>
     </div>
-    <section class="section">
+    <section class="section" aria-label="All specialities">
       <div class="wrap">
-{chr(10).join(topics)}
+        <div class="specialities">
+{specialities_grid('h2')}
+        </div>
       </div>
     </section>
-    <section class="section dark" id="technology" aria-labelledby="tech-title">
+    <section class="section dark" aria-labelledby="map-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="map-title">The eye, part by part</h2></div>
+          <p>Light passes through each part of the eye on its way to the retina. Choose a part to see who treats it here.</p>
+        </div>
+        {EYE_MAP}
+      </div>
+    </section>
+    <section class="section" id="conditions" aria-labelledby="az-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="az-title">Conditions, A to Z</h2></div>
+          <p>Look for the name your doctor used, or the problem you have noticed.</p>
+        </div>
+        <ul class="az">
+{az}
+        </ul>
+      </div>
+    </section>
+    <section class="section tint" id="technology" aria-labelledby="tech-title">
       <div class="wrap tech">
         <div class="intro">
           <span class="rule"></span>
@@ -393,7 +707,77 @@ page('specialities.html', 'Specialities | Vijaya Eye Clinic, Bengaluru',
         </ul>
       </div>
     </section>
-{BAND}''')
+{BAND}''', find=('Specialities', 'Page', 'specialities conditions treatments technology'))
+
+# One page for each speciality.
+for slug, name, summary in SPECIALITIES:
+    intro, points, glance = DETAIL[slug]
+    pts = '\n'.join(f'            <li>{p}</li>' for p in points)
+    gl = '\n'.join(f'              <li>{g}</li>' for g in glance)
+    docs = SPEC_DOCTORS[slug]
+    who = mini_doctors(docs) if docs else '<p>Please call or message the clinic, and we will tell you which doctor sees this condition and on which days.</p>'
+    others = '\n'.join(f'          <li><a href="./care-{s}">{n}</a></li>' for s, n, _ in SPECIALITIES if s != slug)
+    related = [c for c, s in CONDITIONS if s == slug]
+    ld = {'@context': 'https://schema.org', '@type': 'MedicalWebPage', 'name': name, 'about': {'@type': 'MedicalSpecialty', 'name': 'Ophthalmology'},
+          'description': summary, 'publisher': {'@type': 'Hospital', 'name': SITE_NAME}}
+    page(f'care-{slug}.html', f'{name} | Vijaya Eye Clinic, Bengaluru', escape(summary, quote=True), 'specialities',
+         f'''    <div class="page-head ph-{CARE_PHOTO[slug]}">
+      <div class="wrap">
+        <p class="crumbs"><a href="./">Home</a> / <a href="./specialities">Specialities</a> / {name}</p>
+        <p class="kicker">Speciality</p>
+        <h1>{name}</h1>
+        <p>{summary}</p>
+        <div class="actions">
+          <a class="button" href="./contact" data-site="bookingUrl">{I_CAL}Book an appointment</a>
+          <a class="button outline" href="./contact" data-site="whatsapp" data-keep-text>{I_CHAT}Ask on WhatsApp</a>
+        </div>
+      </div>
+    </div>
+    <section class="section">
+      <div class="wrap care">
+        <div>
+          <p class="intro">{intro}</p>
+          <span class="rule"></span>
+          <h2>Assessment and treatment</h2>
+          <ul class="points">
+{pts}
+          </ul>
+          <span class="rule"></span>
+          <h2>Doctors for this speciality</h2>
+          {who}
+        </div>
+        <aside>
+          <div class="glance">
+            <h3>At a glance</h3>
+            <ul>
+{gl}
+            </ul>
+          </div>
+          <div class="glance">
+            <h3>Before you come</h3>
+            <ul>
+              <li><a href="./patients">Your visit, step by step</a></li>
+              <li><a href="./patients#insurance">Cashless Mediclaim</a></li>
+              <li><a href="./contact#emergency">When to seek help immediately</a></li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section class="section tint" aria-labelledby="other-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="other-title">Other specialities</h2></div>
+          <a class="more" href="./specialities#conditions">Conditions, A to Z</a>
+        </div>
+        <ul class="others">
+{others}
+        </ul>
+      </div>
+    </section>
+{BAND}''', ld=ld, find=(name, 'Speciality', (summary + ' ' + ' '.join(related)).lower()))
+for c, s in CONDITIONS:
+    SEARCH_INDEX.append({'t': c, 'k': 'Condition · ' + SPEC_NAME[s], 'u': f'./care-{s}', 'w': c.lower()})
 
 # ------------------------------------------------------------------ doctors
 page('doctors.html', 'Doctors | Vijaya Eye Clinic, Bengaluru',
@@ -402,17 +786,57 @@ page('doctors.html', 'Doctors | Vijaya Eye Clinic, Bengaluru',
       <div class="wrap">
         <p class="crumbs"><a href="./">Home</a> / Doctors</p>
         <h1>Our doctors</h1>
-        <p>Consultations are led by senior ophthalmologists. Call or message the clinic to confirm a doctor's timings before you come.</p>
+        <p>Consultations are led by senior ophthalmologists. Choose a doctor to see their training and areas of care.</p>
       </div>
     </div>
     <section class="section">
       <div class="wrap">
+        {DOCTOR_FILTER}
         <div class="doctors">
 {doctors_grid()}
         </div>
       </div>
     </section>
-{BAND}''')
+{BAND}''', find=('Doctors', 'Page', 'doctors ophthalmologists surgeons team'))
+
+# One page for each doctor.
+for slug, mono, name, role, quals, years, focus in DOCTORS:
+    photo = doctor_photo(slug)
+    portrait = f'<figure class="portrait"><img src="./{photo}" alt="{escape(name)}" width="960" height="600"></figure>' if photo else ''
+    treats = [s for s, _, _ in SPECIALITIES if slug in SPEC_DOCTORS[s]]
+    tags = ''.join(f'<li><a href="./care-{s}">{SPEC_NAME[s]}</a></li>' for s in treats) or '<li><span>General eye care</span></li>'
+    ld = {'@context': 'https://schema.org', '@type': 'Physician', 'name': name, 'jobTitle': role, 'medicalSpecialty': 'Ophthalmology',
+          'worksFor': {'@type': 'Hospital', 'name': SITE_NAME}}
+    page(f'dr-{slug}.html', f'{name}, {role} | Vijaya Eye Clinic', escape(f'{name}, {role} at Vijaya Eye Clinic, Bengaluru. {focus}', quote=True), 'doctors',
+         f'''    <div class="page-head ph-exam">
+      <div class="wrap">
+        <p class="crumbs"><a href="./">Home</a> / <a href="./doctors">Doctors</a> / {name}</p>
+        <p class="kicker">{role}</p>
+        <h1>{name}</h1>
+        <p>{focus}</p>
+        <div class="actions">
+          <a class="button" href="./contact" data-site="bookingUrl">{I_CAL}Book an appointment</a>
+          <a class="button outline" href="./contact" data-site="phone" data-keep-text>{I_PHONE}Call the clinic</a>
+        </div>
+      </div>
+    </div>
+    <section class="section">
+      <div class="wrap profile">
+        {portrait}
+        <div>
+          <h2>Areas of care</h2>
+          <ul class="taglist">{tags}</ul>
+          <h2>Qualifications</h2>
+          <p>{quals}</p>
+          <h2>Experience</h2>
+          <p>{years} in practice.</p>
+          <h2>Consulting days</h2>
+          <p>Please call or WhatsApp the clinic to confirm the days and the branch at which {name} is consulting this week.</p>
+          <p class="contact-actions"><a class="button outline" href="./contact" data-site="whatsapp" data-keep-text>{I_CHAT}WhatsApp the clinic</a> <a class="button outline" href="./doctors">All doctors</a></p>
+        </div>
+      </div>
+    </section>
+{BAND}''', ld=ld, find=(name, 'Doctor', (role + ' ' + focus + ' ' + quals).lower()))
 
 # ------------------------------------------------------------------ patients
 faq = '\n'.join(f'''          <details>
@@ -547,7 +971,7 @@ page('contact.html', 'Contact and directions | Vijaya Eye Clinic, Bengaluru',
             <div class="row"><dt>Timings</dt><dd>Please call the branch to confirm today's timings.</dd></div>
             <div class="row"><dt>Services</dt><dd>Cataract surgery, computerised eye testing, children's eye care, retina checks for diabetes, urgent eye care, and an optical store.</dd></div>
           </dl>
-          <p class="contact-actions"><a class="button" href="tel:+917090001581">Call the branch</a> <a class="button outline" href="https://maps.google.com/?q=Vijaya+Eye+Clinic+Nagadevanahalli+Bangalore" rel="noopener">Get directions</a></p>
+          <p class="contact-actions"><a class="button" href="./branch-nagadevanahalli">Branch page</a> <a class="button outline" href="tel:+917090001581">Call the branch</a> <a class="button outline" href="https://maps.google.com/?q=Vijaya+Eye+Clinic+Nagadevanahalli+Bangalore" rel="noopener">Get directions</a></p>
         </div>
         <figure class="photo"><img src="./images/hospital/nagadevanahalli-consulting.webp" alt="Consulting room at the Nagadevanahalli branch" width="1200" height="800" loading="lazy"></figure>
       </div>
@@ -571,6 +995,89 @@ page('international.html', 'International patients | Vijaya Eye Clinic, Bengalur
 page('privacy.html', 'Privacy policy | Vijaya Eye Clinic', 'How Vijaya Eye Clinic collects, uses and protects personal information.', '', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / Privacy policy</p>\n        <h1>Privacy policy</h1>\n        <p>How Vijaya Eye Clinic collects, uses and protects your personal information, in line with Section 43A of the Information Technology Act 2000 and the rules made under it.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap prose">\n        <h2>What we collect</h2>\n        <p>To care for you we need to know who you are. We collect:</p>\n        <ul>\n          <li>Contact details: mobile number, phone, email</li>\n          <li>Personal details: gender, nationality, date of birth, address</li>\n          <li>Health information: medical history, prescriptions and clinical records</li>\n          <li>Service history and payment records</li>\n          <li>Anything you choose to tell us by email or in person</li>\n        </ul>\n        <h2>How we use it</h2>\n        <p>We use your information to provide clinical care, to send appointment reminders and messages about your care, to ask for feedback, and to improve our services. We also use it, without your name, for statistics.</p>\n        <h2>Payments</h2>\n        <p>Payments made online are handled on secure, encrypted payment gateway pages. We do not store your card details.</p>\n        <h2>This website</h2>\n        <p>This website does not use cookies and does not load anything from other websites. Our server keeps standard technical logs, such as IP address and browser type, to keep the service secure and working.</p>\n        <h2>Who sees your records</h2>\n        <p>Your clinical records are shared with the doctors and staff involved in your care. We do not sell your information.</p>\n        <h2>Changes</h2>\n        <p>We may update this policy. Significant changes will be shown on this website.</p>\n        <h2>Questions</h2>\n        <p><a href="./contact">Contact the clinic</a> if you have a question about your information.</p>\n      </div>\n    </section>')
 page('terms.html', 'Terms and conditions | Vijaya Eye Clinic', 'Terms for using the Vijaya Eye Clinic website, booking and online payments.', '', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / Terms and conditions</p>\n        <h1>Terms and conditions</h1>\n        <p>These terms cover your use of this website, our appointment booking and our online payment services. By using them you agree to these terms.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap prose">\n        <h2>Using this website</h2>\n        <p>You confirm that you are at least 18 years old, or are using the site with a parent or guardian.</p>\n        <p>The content, logo and graphics on this website belong to Vijaya Eye Clinic and may not be reproduced without written consent.</p>\n        <p>The information on this website is general and does not replace an examination by an eye doctor.</p>\n        <h2>Appointments and medical services</h2>\n        <p>Please give true, accurate and current information when you book or register.</p>\n        <p>Booking online does not replace an examination in person.</p>\n        <p>In an emergency, come to the hospital or go to the nearest emergency department at once.</p>\n        <h2>Online payments</h2>\n        <p>Card and account details must be correct and lawfully yours, and you confirm you are authorised to use the payment method.</p>\n        <p>We take care to keep payments secure, but sending information over the internet always carries some risk.</p>\n        <p>We do not charge a fee for paying online. Payment gateway charges and taxes, where they apply, are borne by the user.</p>\n        <h2>Liability</h2>\n        <p>Online services are offered as a convenience. We may suspend them at any time.</p>\n        <h2>Law</h2>\n        <p>These terms are governed by the laws of India, and the courts of Bengaluru have jurisdiction.</p>\n      </div>\n    </section>')
 page('refund.html', 'Refund policy | Vijaya Eye Clinic', 'Refunds, cancellations and payment problems at Vijaya Eye Clinic.', '', '    <div class="page-head">\n      <div class="wrap">\n        <p class="crumbs"><a href="./">Home</a> / Refund policy</p>\n        <h1>Refund policy</h1>\n        <p>How we handle refunds, cancellations and payment problems.</p>\n      </div>\n    </div>\n    <section class="section">\n      <div class="wrap prose">\n        <h2>Cancellations</h2>\n        <p>A completed payment cannot be cancelled automatically. If you cannot attend an appointment or service you have paid for, contact our administrative team to request a refund.</p>\n        <h2>Duplicate or fraudulent payments</h2>\n        <p>Contact us directly. Our billing team will review the payment and resolve it.</p>\n        <h2>If a payment fails part-way</h2>\n        <ul>\n          <li>If your account was debited, do not pay again. Contact us to confirm the status of the payment.</li>\n          <li>If your account was not debited, you may safely make the payment again.</li>\n        </ul>\n        <h2>Chargebacks</h2>\n        <p>If you dispute a payment, please contact the clinic first. Approved refunds are made through the payment gateway or by another method our management decides.</p>\n        <h2>How long a refund takes</h2>\n        <p>Once a refund is approved, the amount is credited to the original payment method within 7 to 10 working days.</p>\n        <h2>Contact</h2>\n        <p><a href="./contact">Contact the clinic</a> about any payment, refund or cancellation.</p>\n      </div>\n    </section>')
+
+# ------------------------------------------------------------------ branches
+def branch_gallery(items):
+    return '<ul class="gallery">\n' + '\n'.join(fig(s, c) for s, c in items) + '\n        </ul>'
+
+
+page('branch-vijayanagar.html', 'Vijayanagar hospital | Vijaya Eye Clinic, Bengaluru',
+     'Vijaya Eye Clinic main hospital at PV Plaza, MC Layout, Vijayanagar, Bengaluru: address, timings, phone, directions and facilities.',
+     'contact', f'''    <div class="page-head">
+      <div class="wrap">
+        <p class="crumbs"><a href="./">Home</a> / <a href="./contact">Locations</a> / Vijayanagar</p>
+        <p class="kicker">Main hospital</p>
+        <h1>Vijayanagar</h1>
+        <p>Five minutes from Vijayanagar Metro Station. BMTC buses from Majestic, Market and Rajajinagar stop in front of the clinic.</p>
+      </div>
+    </div>
+    <section class="section">
+      <div class="wrap contact-grid">
+        <div>
+          {CONTACT_FACTS}
+        </div>
+        {URGENT}
+      </div>
+    </section>
+    <section class="section tint" aria-labelledby="in-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="in-title">Inside the hospital</h2></div>
+          <a class="more" href="./doctors">Doctors at Vijaya Eye Clinic</a>
+        </div>
+        {branch_gallery([('reception', 'Reception'), ('operation-theatre', 'Operation theatre'), ('operating-microscope', 'Operating microscope'), ('diagnostics', 'Diagnostic imaging'), ('laser', 'Laser treatment unit'), ('examination-room', 'Examination room'), ('recovery', 'Recovery room'), ('neha-opticals', 'Neha Opticals, the in-house optical store')])}
+      </div>
+    </section>
+{BAND}''', find=('Vijayanagar hospital', 'Location', 'vijayanagar main hospital address directions timings pv plaza mc layout'))
+
+page('branch-nagadevanahalli.html', 'Nagadevanahalli branch | Vijaya Eye Clinic, Bengaluru',
+     'Vijaya Eye Clinic branch hospital on the Outer Ring Road at Bhuvaneshwari Nagar, Nagadevanahalli, Bengaluru: address, phone, directions and services.',
+     'contact', f'''    <div class="page-head">
+      <div class="wrap">
+        <p class="crumbs"><a href="./">Home</a> / <a href="./contact">Locations</a> / Nagadevanahalli</p>
+        <p class="kicker">Branch hospital</p>
+        <h1>Nagadevanahalli</h1>
+        <p>Our second hospital, on the Outer Ring Road at Bhuvaneshwari Nagar, with parking at the door.</p>
+      </div>
+    </div>
+    <section class="section">
+      <div class="wrap contact-grid">
+        <div>
+          <dl class="facts">
+            <div class="row"><dt>Address</dt><dd>No. 12/2/B, Outer Ring Road<br>Bhuvaneshwari Nagar, Nagadevanahalli<br>Bengaluru, Karnataka 560060</dd></div>
+            <div class="row"><dt>Phone</dt><dd><a href="tel:+917090001581">+91 70900 01581</a></dd></div>
+            <div class="row"><dt>Timings</dt><dd>Please call the branch to confirm today's timings.</dd></div>
+            <div class="row"><dt>Services</dt><dd>Cataract surgery, computerised eye testing, children's eye care, retina checks for diabetes, urgent eye care, and an optical store.</dd></div>
+          </dl>
+          <p class="contact-actions"><a class="button" href="tel:+917090001581">{I_PHONE}Call the branch</a> <a class="button outline" href="https://maps.google.com/?q=Vijaya+Eye+Clinic+Nagadevanahalli+Bangalore" rel="noopener">{I_PIN}Get directions</a></p>
+        </div>
+        {URGENT}
+      </div>
+    </section>
+    <section class="section tint" aria-labelledby="in-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="rule"></span><h2 id="in-title">Inside the branch</h2></div>
+          <a class="more" href="./branch-vijayanagar">The main hospital in Vijayanagar</a>
+        </div>
+        {branch_gallery([('nagadevanahalli-consulting', 'Consulting room'), ('nagadevanahalli-examination', 'Examination room'), ('nagadevanahalli-optical-store', 'Optical store')])}
+      </div>
+    </section>
+{BAND}''', find=('Nagadevanahalli branch', 'Location', 'nagadevanahalli branch outer ring road bhuvaneshwari nagar address directions'))
+
+# ------------------------------------------------------------------ site search
+SEARCH_INDEX += [
+    {'t': 'Your visit', 'k': 'Patients', 'u': './patients', 'w': 'visit what to bring surgery day registration consultation'},
+    {'t': 'Cashless Mediclaim and insurance', 'k': 'Patients', 'u': './patients#insurance', 'w': 'insurance cashless mediclaim tpa kass ' + ' '.join(INSURERS).lower()},
+    {'t': 'Questions people ask', 'k': 'Patients', 'u': './patients#faq', 'w': 'faq questions appointment children lasik day care'},
+    {'t': 'Contact and directions', 'k': 'Page', 'u': './contact', 'w': 'contact phone whatsapp address map directions timings hours email'},
+    {'t': 'Eye emergency', 'k': 'Urgent', 'u': './contact#emergency', 'w': 'emergency urgent sudden loss of vision injury chemical pain red eye flashes floaters'},
+    {'t': 'About Vijaya Eye Clinic', 'k': 'Page', 'u': './about', 'w': 'about history founder vision mission values iso certificate careers community'},
+    {'t': 'Neha Opticals', 'k': 'Page', 'u': './opticals', 'w': 'opticals spectacles glasses frames lenses optical store'},
+    {'t': 'International patients', 'k': 'Page', 'u': './international', 'w': 'international patients abroad travel'},
+    {'t': 'Technology and facilities', 'k': 'Page', 'u': './specialities#technology', 'w': 'technology equipment oct laser theatre ' + ' '.join(n for n, _ in FACILITIES).lower()},
+]
+open('assets/search-index.js', 'w').write('// Written by frontend/scripts/build_website.py. Do not edit by hand.\nwindow.SEARCH = ' + json.dumps(SEARCH_INDEX, ensure_ascii=False, indent=0) + ';\n')
 
 page('404.html', 'Page not found | Vijaya Eye Clinic', 'This page does not exist.', '', '''    <div class="page-head">
       <div class="wrap">

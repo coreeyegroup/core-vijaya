@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found | Vijaya Eye Clinic</title>
   <meta name="description" content="This page does not exist.">
-  <meta name="theme-color" content="#071d35">
+  <meta property="og:title" content="Page not found | Vijaya Eye Clinic">
+  <meta property="og:description" content="This page does not exist.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vijaya Eye Clinic">
+  <meta property="og:locale" content="en_IN">
+  <meta name="theme-color" content="#0b1a3b">
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="./fonts/source-serif-4-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/site.css">
   <script src="./assets/site-config.js" defer></script>
+  <script src="./assets/search-index.js" defer></script>
   <script src="./assets/site.js" defer></script>
 </head>
 <body>
@@ -19,19 +25,20 @@
       <span data-site-optional>Appointments <a href="#" data-site="phone"></a></span>
       <span data-site-optional class="hide-small">WhatsApp <a href="#" data-site="whatsapp"></a></span>
       <span data-site-optional class="hide-small" data-site="hoursShort"></span>
-      <a class="push" href="./staff/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Staff login</a>
+      <a class="push emergency" href="./contact#emergency">Eye emergency</a>
     </div>
   </div>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="./"><img class="logo" src="./assets/logo-mark.png" alt="" width="44" height="44"><span><span class="name">Vijaya Eye Clinic</span><span class="tag">Super-speciality eye hospital, Vijayanagar, Bengaluru. Since 1985.</span></span></a>
+      <a class="brand" href="./" aria-label="Vijaya Eye Clinic"><img class="logo" src="./assets/logo-mark.png" alt="" width="50" height="50"><span><span class="name">Vijaya Eye Clinic</span><span class="tag">Super-speciality eye hospital · Since 1985</span></span></a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="nav" id="site-nav" aria-label="Main">
-        <a href="./about">About</a>
-        <a href="./specialities">Specialities</a>
-        <a href="./doctors">Doctors</a>
-        <a href="./patients">Patients and visitors</a>
-        <a href="./contact">Contact</a>
+        <div class="item has-menu"><a class="top" href="./specialities">Specialities</a><div class="menu wide"><a href="./care-cataract">Cataract surgery</a><a href="./care-lasik">LASIK and refractive surgery</a><a href="./care-retina">Retina and diabetic eye care</a><a href="./care-glaucoma">Glaucoma</a><a href="./care-children">Children&#x27;s eye care and squint</a><a href="./care-cornea">Cornea, dry eye and eye examinations</a><a href="./care-oculoplasty">Oculoplasty: eyelids and tear ducts</a><a href="./care-myopia">Myopia control</a><a href="./care-vitrectomy">Vitrectomy surgery</a><a href="./care-optometry">Optometry and contact lenses</a><a href="./specialities" class="all">All specialities and conditions</a></div></div>
+        <div class="item"><a class="top" href="./doctors">Doctors</a></div>
+        <div class="item has-menu"><a class="top" href="./contact">Locations</a><div class="menu "><a href="./branch-vijayanagar">Vijayanagar (main hospital)</a><a href="./branch-nagadevanahalli">Nagadevanahalli (branch hospital)</a><a href="./contact">Contact and directions</a></div></div>
+        <div class="item has-menu"><a class="top" href="./patients">Patients</a><div class="menu "><a href="./patients">Your visit</a><a href="./patients#insurance">Cashless Mediclaim</a><a href="./patients#faq">Questions</a><a href="./opticals">Neha Opticals</a><a href="./international">International patients</a></div></div>
+        <div class="item"><a class="top" href="./about">About</a></div>
+        <button class="search-button" type="button" data-search-open aria-label="Search the website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
         <a class="button" href="./contact" data-site="bookingUrl">Book appointment</a>
       </nav>
     </div>
@@ -44,17 +51,30 @@
       </div>
     </div>
   </main>
+  <div class="search" data-search hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-label="Search the website">
+      <div class="field"><input type="search" placeholder="Search doctors, conditions and pages" aria-label="Search" autocomplete="off"><button class="close" type="button" data-search-close>Close</button></div>
+      <ul></ul>
+      <p class="none" hidden>Nothing found. Call the clinic and we will help you.</p>
+    </div>
+  </div>
+  <div class="mobile-bar">
+    <a class="button light" href="./contact" data-site="bookingUrl">Book a visit</a>
+    <a class="button ghost" href="./contact" data-site="phone" data-keep-text>Call</a>
+    <a class="button ghost" href="./contact" data-site="whatsapp" data-keep-text>WhatsApp</a>
+  </div>
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <p class="fbrand"><img class="logo" src="./assets/logo-mark.png" alt="" width="44" height="44">Vijaya Eye Clinic</p>
+        <p class="fbrand"><img class="logo" src="./assets/logo-mark.png" alt="" width="46" height="46">Vijaya Eye Clinic</p>
         <p>Super-speciality eye care in Vijayanagar, Bengaluru, since 1985.</p>
         <p data-site="address"></p>
+        <a class="cert" href="./about">ISO 9001:2015 certified quality management</a>
       </div>
       <div>
         <h4>Care</h4>
         <ul>
-          <li><a href="./specialities">Specialities</a></li>
+          <li><a href="./specialities">Specialities and conditions</a></li>
           <li><a href="./doctors">Doctors</a></li>
           <li><a href="./specialities#technology">Technology</a></li>
           <li><a href="./opticals">Neha Opticals</a></li>
@@ -67,7 +87,8 @@
           <li><a href="./patients">Your visit</a></li>
           <li><a href="./patients#insurance">Cashless Mediclaim</a></li>
           <li><a href="./patients#faq">Questions</a></li>
-          <li><a href="./contact">Contact and directions</a></li>
+          <li><a href="./branch-vijayanagar">Vijayanagar hospital</a></li>
+          <li><a href="./branch-nagadevanahalli">Nagadevanahalli branch</a></li>
           <li><a href="./about">About the clinic</a></li>
           <li><a href="./about#careers">Careers</a></li>
         </ul>
@@ -82,7 +103,7 @@
           <li><a href="./staff/">Staff login</a></li>
         </ul>
       </div>
-      <p class="legal"><a href="./privacy">Privacy</a> · <a href="./terms">Terms</a> · <a href="./refund">Refunds</a><br>© <span id="year">2026</span> Vijaya Eye Clinic, Bengaluru. The information on this website is general and does not replace an examination by an eye doctor.</p>
+      <p class="legal"><a href="./privacy">Privacy</a> · <a href="./terms">Terms</a> · <a href="./refund">Refunds</a><br>© <span id="year">2027</span> Vijaya Eye Clinic, Bengaluru. The information on this website is general and does not replace an examination by an eye doctor.</p>
     </div>
   </footer>
 </body>
