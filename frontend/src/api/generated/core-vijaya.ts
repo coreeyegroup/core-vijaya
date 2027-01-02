@@ -621,6 +621,31 @@ export interface ChangeUserStatus {
   reason: string;
 }
 
+export type ImportRowValues = {[key: string]: string};
+
+export interface ImportRow {
+  line: number;
+  values: ImportRowValues;
+}
+
+export interface CheckImport {
+  /**
+     * @minItems 0
+     * @maxItems 20
+     */
+  centreIds: string[];
+  /**
+     * @minLength 1
+     * @pattern PRICES|STAFF|PATIENTS
+     */
+  kind: string;
+  /**
+     * @minItems 0
+     * @maxItems 500
+     */
+  rows: ImportRow[];
+}
+
 export interface CheckInAppointment {
   /**
      * @minLength 0
@@ -629,6 +654,30 @@ export interface CheckInAppointment {
   chiefComplaint?: string;
   consultantPersonId?: string;
   expectedVersion: number;
+}
+
+export interface CheckMark {
+  byName?: string;
+  itemCode?: string;
+  markedAt?: string;
+  note?: string;
+  status?: string;
+}
+
+export interface ChecklistItem {
+  code?: string;
+  how?: string;
+  section?: string;
+  title?: string;
+}
+
+export interface Checklist {
+  code?: string;
+  guide?: string[];
+  items?: ChecklistItem[];
+  roles?: string[];
+  scope?: string;
+  title?: string;
 }
 
 export interface Checkout {
@@ -1822,6 +1871,57 @@ export interface HistoryVisit {
   visit?: VisitView;
 }
 
+export interface ImportBatchView {
+  byName?: string;
+  centreNames?: string;
+  changed?: number;
+  created?: number;
+  createdAt?: string;
+  fileName?: string;
+  id?: string;
+  kind?: string;
+  undoneAt?: string;
+  undoneByName?: string;
+}
+
+export interface ImportColumn {
+  aliases?: string[];
+  example?: string;
+  key?: string;
+  label?: string;
+  required?: boolean;
+}
+
+export interface ImportedLogin {
+  name?: string;
+  temporaryPassword?: string;
+  username?: string;
+}
+
+export interface ImportRowResult {
+  label?: string;
+  line?: number;
+  message?: string;
+  status?: string;
+}
+
+export interface ImportDone {
+  batchId?: string;
+  logins?: ImportedLogin[];
+  rows?: ImportRowResult[];
+}
+
+export interface ImportTemplate {
+  columns?: ImportColumn[];
+  kind?: string;
+  name?: string;
+}
+
+export interface ImportUndone {
+  kept?: string[];
+  undone?: number;
+}
+
 export interface ItemView {
   batchTracked?: boolean;
   brand?: string;
@@ -2207,6 +2307,7 @@ export interface PatientView {
   mergedIntoId?: string;
   mergedIntoUhid?: string;
   mobile?: string;
+  oldNumber?: string;
   pincode?: string;
   registeredCentreId?: string;
   registeredCentreName?: string;
@@ -2662,6 +2763,30 @@ export interface RoleDetail {
   versions?: RoleVersionView[];
 }
 
+export interface RunImport {
+  batchId?: string;
+  /**
+     * @minItems 0
+     * @maxItems 20
+     */
+  centreIds: string[];
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  fileName: string;
+  /**
+     * @minLength 1
+     * @pattern PRICES|STAFF|PATIENTS
+     */
+  kind: string;
+  /**
+     * @minItems 0
+     * @maxItems 500
+     */
+  rows: ImportRow[];
+}
+
 export interface SaleLineView {
   amount?: number;
   batchNo?: string;
@@ -2802,6 +2927,27 @@ export interface ScheduleSurgery {
   surgeryDate: string;
 }
 
+export interface SetCheckMark {
+  centreId?: string;
+  day?: string;
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  itemCode: string;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
+  personId?: string;
+  /**
+     * @minLength 1
+     * @pattern DONE|PROBLEM|OPEN
+     */
+  status: string;
+}
+
 export interface SetStaffLogin {
   active: boolean;
   /**
@@ -2924,6 +3070,19 @@ export interface TariffItemView {
   status?: string;
   updatedAt?: string;
   version?: number;
+}
+
+export interface Training {
+  checklistCode?: string;
+  done?: number;
+  jobTitle?: string;
+  personId?: string;
+  personName?: string;
+  total?: number;
+  trained?: boolean;
+  trainedAt?: string;
+  trainedByName?: string;
+  username?: string;
 }
 
 export interface TransferView {
@@ -3309,6 +3468,12 @@ includeRetired?: boolean;
 export type VisitsParams = {
 date?: string;
 stage?: string;
+};
+
+export type CheckMarksParams = {
+personId?: string;
+centreId?: string;
+day?: string;
 };
 
 export type ItemsParams = {
@@ -5134,6 +5299,27 @@ return apiFetch<TariffItemView>(getUpdateTariffItemUrl(centreId,itemId),
 
 
 
+export const getBranchTrainingUrl = (centreId: string,) => {
+
+
+
+
+  return `/v1/centres/${centreId}/training`
+}
+
+export const branchTraining = async (centreId: string, options?: Parameters<typeof apiFetch>[1]): Promise<Training[]> => {
+
+  return apiFetch<Training[]>(getBranchTrainingUrl(centreId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export const getTransfersUrl = (centreId: string,) => {
 
 
@@ -5216,6 +5402,93 @@ return apiFetch<VisitView>(getStartWalkInVisitUrl(centreId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(startVisit)
+  }
+);}
+
+
+
+export const getChecklistsUrl = () => {
+
+
+
+
+  return `/v1/checklists`
+}
+
+export const checklists = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Checklist[]> => {
+
+  return apiFetch<Checklist[]>(getChecklistsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCheckMarksUrl = (code: string,
+    params?: CheckMarksParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/checklists/${code}/marks?${stringifiedParams}` : `/v1/checklists/${code}/marks`
+}
+
+export const checkMarks = async (code: string,
+    params?: CheckMarksParams, options?: Parameters<typeof apiFetch>[1]): Promise<CheckMark[]> => {
+
+  return apiFetch<CheckMark[]>(getCheckMarksUrl(code,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSetCheckMarkUrl = (code: string,) => {
+
+
+
+
+  return `/v1/checklists/${code}/marks`
+}
+
+export const setCheckMark = async (code: string,
+    setCheckMarkBody: SetCheckMark, options?: Parameters<typeof apiFetch>[1]): Promise<CheckMark[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CheckMark[]>(getSetCheckMarkUrl(code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setCheckMarkBody)
   }
 );}
 
@@ -5919,6 +6192,139 @@ export const authorizeImaging = async ( options?: Parameters<typeof apiFetch>[1]
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getImportBatchesUrl = () => {
+
+
+
+
+  return `/v1/imports`
+}
+
+export const importBatches = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ImportBatchView[]> => {
+
+  return apiFetch<ImportBatchView[]>(getImportBatchesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getRunImportUrl = () => {
+
+
+
+
+  return `/v1/imports`
+}
+
+export const runImport = async (runImportBody: RunImport, options?: Parameters<typeof apiFetch>[1]): Promise<ImportDone> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ImportDone>(getRunImportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(runImportBody)
+  }
+);}
+
+
+
+export const getCheckImportUrl = () => {
+
+
+
+
+  return `/v1/imports/check`
+}
+
+export const checkImport = async (checkImportBody: CheckImport, options?: Parameters<typeof apiFetch>[1]): Promise<ImportRowResult[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ImportRowResult[]>(getCheckImportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(checkImportBody)
+  }
+);}
+
+
+
+export const getImportTemplatesUrl = () => {
+
+
+
+
+  return `/v1/imports/templates`
+}
+
+export const importTemplates = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ImportTemplate[]> => {
+
+  return apiFetch<ImportTemplate[]>(getImportTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getUndoImportUrl = (batchId: string,) => {
+
+
+
+
+  return `/v1/imports/${batchId}/undo`
+}
+
+export const undoImport = async (batchId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ImportUndone> => {
+
+  return apiFetch<ImportUndone>(getUndoImportUrl(batchId),
+  {
+    ...options,
+    method: 'POST'
 
 
   }
@@ -8324,6 +8730,27 @@ return apiFetch<SurgeryView>(getScheduleSurgeryUrl(surgeryId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(scheduleSurgeryBody)
+  }
+);}
+
+
+
+export const getMyTrainingUrl = () => {
+
+
+
+
+  return `/v1/training/mine`
+}
+
+export const myTraining = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Training[]> => {
+
+  return apiFetch<Training[]>(getMyTrainingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

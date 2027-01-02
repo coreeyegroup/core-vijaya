@@ -22,7 +22,7 @@ const STATUS: Record<string, { label: string; color: 'success' | 'info' | 'defau
 /** Prices, staff and old patients from an Excel file: choose, check, save, and take back. */
 export function ImportData() {
   const session = useSession();
-  const kinds = Object.keys(RIGHT).filter((k) => session.hasAnywhere(RIGHT[k]));
+  const kinds = Object.keys(RIGHT).filter((k) => session.hasAnywhere(RIGHT[k]!));
   const [kind, setKind] = useState(kinds[0] ?? 'PRICES');
   const templates = useQuery({ queryKey: ['import-templates'], queryFn: () => api.importTemplates(), enabled: kinds.length > 0 });
   const template = templates.data?.find((t) => t.kind === kind);
@@ -46,7 +46,7 @@ function ImportOne({ template }: { template: api.ImportTemplate }) {
   const queries = useQueryClient();
   const kind = template.kind!;
   const columns = template.columns ?? [];
-  const branches = (session.me.centres ?? []).filter((c) => (c.permissions ?? []).includes(RIGHT[kind]));
+  const branches = (session.me.centres ?? []).filter((c) => (c.permissions ?? []).includes(RIGHT[kind]!));
   const [centres, setCentres] = useState<string[]>(branches.length && kind !== 'PRICES' ? [branches[0]!.centreId!] : branches.map((c) => c.centreId!));
   const [file, setFile] = useState<{ name: string; cells: string[][]; line: number; map: Record<string, number> }>();
   const [problem, setProblem] = useState<string>();

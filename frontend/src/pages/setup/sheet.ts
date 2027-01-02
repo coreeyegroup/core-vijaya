@@ -15,11 +15,12 @@ export async function readCells(file: File): Promise<string[][]> {
 
 export function parseCsv(text: string): string[][] {
   const t = text.replace(/^\uFEFF/, '');
-  const comma = (t.split('\n', 1)[0].match(/;/g)?.length ?? 0) > (t.split('\n', 1)[0].match(/,/g)?.length ?? 0) ? ';' : ',';
+  const first = t.split('\n', 1)[0] ?? '';
+  const comma = first.split(';').length > first.split(',').length ? ';' : ',';
   const rows: string[][] = [[]];
   let cell = '';
   let quoted = false;
-  const end = () => { rows[rows.length - 1].push(cell.trim()); cell = ''; };
+  const end = () => { rows.at(-1)?.push(cell.trim()); cell = ''; };
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
     if (quoted) {
@@ -61,7 +62,7 @@ export function toRows(cells: string[][], headingLine: number, map: Record<strin
 export async function downloadSheet(name: string, rows: string[][]): Promise<void> {
   const { default: writeXlsxFile } = await import('write-excel-file/universal-single-thread');
   const blob = await writeXlsxFile(rows.map((r, i) => r.map((value) => ({ value, type: String, ...(i === 0 ? { fontWeight: 'bold' as const } : {}) }))),
-    { columns: rows[0].map((h) => ({ width: Math.max(14, h.length + 4) })) }).toBlob();
+    { columns: rows[0]?.map((h) => ({ width: Math.max(14, h.length + 4) })) }).toBlob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

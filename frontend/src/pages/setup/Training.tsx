@@ -30,7 +30,7 @@ export function Training() {
         {shown.map((j) => <Tab key={j.code} value={j.code} label={j.title} />)}
         {manages && <Tab value="BRANCH" label="Who is ready" />}
       </Tabs>
-      {job && <Job job={job} personId={own.includes(job) ? session.me.personId : undefined} />}
+      {job && <Job job={job} personId={own.includes(job) ? mine.data?.[0]?.personId : undefined} />}
       {tab === 'BRANCH' && manages && centreId && <Branch centreId={centreId} centreName={centreName ?? ''} />}
     </>
   );

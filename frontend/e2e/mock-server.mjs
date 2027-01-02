@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
+import { setupRoute } from './setup-mock.mjs';
 import { clinicRoute, diagnosticsRoute, personaMe, supplyRoute } from './clinic-mock.mjs';
 
 const port = Number(process.argv[2] ?? 4173);
@@ -174,10 +175,12 @@ createServer(async (req, res) => {
     // mock_real cookie: an organisation with real patients, where the tab can switch to test patients (ADR-0023).
     const test = req.headers['x-test-patients'] === 'on';
     const meNow = { ...(who ? personaMe(who, T) : me), ...(/mock_real=1/.test(req.headers.cookie ?? '') ? { demoTenant: false, testPatients: test, testLogin: false } : {}) };
+    let sent = '';
+    for await (const part of req) sent += part;
     const body = req.method === 'GET' && path === '/v1/help' ? helpFor(meNow)
       : req.method === 'GET' && path === '/v1/access-guide' ? accessGuideFor(meNow)
       : req.method === 'GET' && path === '/v1/me' ? meNow
-      : diagnosticsRoute(req.method, path, url.searchParams) ?? supplyRoute(req.method, path, url.searchParams) ?? clinicRoute(req.method, path, url.searchParams) ?? routes[`${req.method} ${path}`]?.() ?? dynamic(req.method, path);
+      : setupRoute(req.method, path, url.searchParams, sent ? JSON.parse(sent) : undefined, who, req.headers["user-agent"]) ?? diagnosticsRoute(req.method, path, url.searchParams) ?? supplyRoute(req.method, path, url.searchParams) ?? clinicRoute(req.method, path, url.searchParams) ?? routes[`${req.method} ${path}`]?.() ?? dynamic(req.method, path);
     if (body === undefined) { res.writeHead(404); return res.end('{"status":404,"code":"not-found","detail":"Not found"}'); }
     const status = body.__status ?? 200;
     res.writeHead(status, { 'Content-Type': 'application/json', 'Set-Cookie': 'XSRF-TOKEN=mock-token; Path=/core-vijaya' });
