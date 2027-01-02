@@ -23,7 +23,7 @@ public final class PatientModels {
                               String addressLine, String city, String state, String pincode, String abhaNumber,
                               String guardianName, String emergencyContactName, String emergencyContactPhone,
                               UUID registeredCentreId, String registeredCentreName, boolean demo, String status,
-                              UUID mergedIntoId, String mergedIntoUhid, OffsetDateTime createdAt, int version) {
+                              UUID mergedIntoId, String mergedIntoUhid, String oldNumber, OffsetDateTime createdAt, int version) {
     }
 
     /** {@code confirmDifferences}: sex or date of birth differ and somebody has checked that it is one person. */
@@ -57,6 +57,11 @@ public final class PatientModels {
             @Size(max = 200) String emergencyContactName,
             @Size(max = 20) String emergencyContactPhone,
             boolean confirmNotDuplicate) {
+    }
+
+    /** A patient from the register or program used before. {@code birthDate} may come from an age and is then estimated. */
+    public record OldPatient(String oldNumber, String givenName, String familyName, String sex, LocalDate birthDate, boolean birthDateEstimated,
+                             String mobile, String addressLine, String city, String pincode, String guardianName) {
     }
 
     public record UpdatePatient(

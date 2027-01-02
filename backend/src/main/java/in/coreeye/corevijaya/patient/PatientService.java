@@ -39,7 +39,7 @@ public class PatientService implements PatientDirectory {
                    p.mobile, p.email, p.address_line, p.city, p.state, p.pincode, p.abha_number, p.guardian_name,
                    p.emergency_contact_name, p.emergency_contact_phone, p.registered_centre_id, c.name as registered_centre_name,
                    p.is_demo as demo, p.status, p.merged_into_id,
-                   (select k.uhid from patient.patient k where k.id = p.merged_into_id) as merged_into_uhid, p.created_at, p.version
+                   (select k.uhid from patient.patient k where k.id = p.merged_into_id) as merged_into_uhid, p.old_number, p.created_at, p.version
             from patient.patient p join org.centre c on c.id = p.registered_centre_id
             """;
 
@@ -88,31 +88,83 @@ public class PatientService implements PatientDirectory {
                                 + ". Open the existing record, or confirm this is a different person.");
             }
         }
-        var next = jdbc.sql("""
+        String next = nextUhid(actor);
+        Map<String, Object> p = fields(cmd.givenName(), cmd.familyName(), cmd.sex(), birthDate,
+                cmd.birthDate() == null && cmd.ageYears() != null, cmd.mobile(), cmd.email(), cmd.addressLine(), cmd.city(),
+                cmd.state(), cmd.pincode(), cmd.abhaNumber(), cmd.guardianName(), cmd.emergencyContactName(),
+                cmd.emergencyContactPhone());
+        UUID id = insert(actor, centre.id(), next, null, p);
+        audit.record(AuditEntry.success(actor, "patient.register", "patient", id, scope, Map.of("uhid", next)));
+        return row(id);
+    }
+
+    private String nextUhid(Actor actor) {
+        return jdbc.sql("""
                 insert into patient.uhid_counter (tenant_id, prefix, last_value)
                 select :t, case when org.test_mode() then 'TEST' else 'VEC' end, 1
                 on conflict (tenant_id, is_demo) do update set last_value = patient.uhid_counter.last_value + 1
                 returning prefix, last_value
                 """).param("t", actor.tenantId())
                 .query((rs, i) -> rs.getString("prefix") + String.format("%06d", rs.getLong("last_value"))).single();
-        Map<String, Object> p = fields(cmd.givenName(), cmd.familyName(), cmd.sex(), birthDate,
-                cmd.birthDate() == null && cmd.ageYears() != null, cmd.mobile(), cmd.email(), cmd.addressLine(), cmd.city(),
-                cmd.state(), cmd.pincode(), cmd.abhaNumber(), cmd.guardianName(), cmd.emergencyContactName(),
-                cmd.emergencyContactPhone());
+    }
+
+    private UUID insert(Actor actor, UUID centre, String uhid, String oldNumber, Map<String, Object> p) {
         p.put("t", actor.tenantId());
-        p.put("uhid", next);
-        p.put("centre", centre.id());
+        p.put("uhid", uhid);
+        p.put("old", oldNumber);
+        p.put("centre", centre);
         p.put("by", actor.userId());
-        UUID id = jdbc.sql("""
-                insert into patient.patient (tenant_id, uhid, given_name, family_name, sex, birth_date, birth_date_estimated,
+        return jdbc.sql("""
+                insert into patient.patient (tenant_id, uhid, old_number, given_name, family_name, sex, birth_date, birth_date_estimated,
                     mobile, email, address_line, city, state, pincode, abha_number, guardian_name, emergency_contact_name,
                     emergency_contact_phone, registered_centre_id, created_by)
-                values (:t, :uhid, :given, :family, :sex, :birth, :estimated, :mobile, :email, :address, :city, :state,
+                values (:t, :uhid, :old, :given, :family, :sex, :birth, :estimated, :mobile, :email, :address, :city, :state,
                     :pincode, :abha, :guardian, :ecName, :ecPhone, :centre, :by)
                 returning id
                 """).params(p).query(UUID.class).single();
-        audit.record(AuditEntry.success(actor, "patient.register", "patient", id, scope, Map.of("uhid", next)));
-        return row(id);
+    }
+
+    // ---------------------------------------------------------------- patients from before this system (ADR-0024)
+
+    /** The record that is already here for this old patient: same old number at the branch, or the same person. */
+    @Transactional(readOnly = true)
+    public Optional<String> knownAs(Actor actor, UUID centreId, PatientModels.OldPatient old) {
+        access.require(actor, Permission.PATIENT_IMPORT, Scope.centre(centreId), "patient.import", "patient", null);
+        if (old.oldNumber() != null) {
+            Optional<String> same = jdbc.sql("""
+                    select uhid || ' ' || trim(given_name || ' ' || family_name) from patient.patient
+                    where registered_centre_id = :c and upper(old_number) = upper(:n)
+                    """).param("c", centreId).param("n", old.oldNumber()).query(String.class).optional();
+            if (same.isPresent()) {
+                return same;
+            }
+        }
+        // An estimated birth date proves nothing; then only name and mobile together count.
+        return possibleDuplicates(old.givenName(), old.familyName(), old.mobile(), old.birthDateEstimated() ? null : old.birthDate(), null).stream().findFirst();
+    }
+
+    /** One line of an old register. The import keeps the record of who brought in which list; there is no audit line per patient. */
+    @Transactional
+    public PatientView importOld(Actor actor, UUID centreId, PatientModels.OldPatient old) {
+        access.require(actor, Permission.PATIENT_IMPORT, Scope.centre(centreId), "patient.import", "patient", null);
+        Map<String, Object> p = fields(old.givenName(), old.familyName(), old.sex(), old.birthDate(), old.birthDateEstimated(), old.mobile(), null,
+                old.addressLine(), old.city(), null, old.pincode(), null, old.guardianName(), null, null);
+        return row(insert(actor, centreId, nextUhid(actor), old.oldNumber(), p));
+    }
+
+    /** Takes an imported patient back. A patient who already has a visit, a booking, a bill or a changed record stays. */
+    @Transactional
+    public void removeImported(Actor actor, UUID patientId) {
+        PatientView p = row(patientId);
+        access.require(actor, Permission.PATIENT_IMPORT, Scope.centre(p.registeredCentreId()), "patient.import.undo", "patient", patientId.toString());
+        if (p.version() != 0) {
+            throw new RuleViolationException("patient.import.changed", "the record was changed since, so it stays");
+        }
+        try {
+            jdbc.sql("delete from patient.patient where id = :id").param("id", patientId).update();
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            throw new RuleViolationException("patient.import.used", "the patient already has records here, so it stays");
+        }
     }
 
     @Transactional
@@ -277,13 +329,13 @@ public class PatientService implements PatientDirectory {
         }
         String digits = q.replaceAll("[^0-9]", "");
         return jdbc.sql(SELECT + """
-                 where p.status <> 'MERGED' and (p.uhid = upper(:q)
-                    or p.id in (select m.merged_into_id from patient.patient m where m.uhid = upper(:q))
+                 where p.status <> 'MERGED' and (p.uhid = upper(:q) or upper(p.old_number) = upper(:q)
+                    or p.id in (select m.merged_into_id from patient.patient m where m.uhid = upper(:q) or upper(m.old_number) = upper(:q))
                     or lower(p.given_name || ' ' || p.family_name) like :name
                     or lower(p.family_name) like :name
                     or (length(:digits) >= 4 and regexp_replace(coalesce(p.mobile, ''), '[^0-9]', '', 'g') like :mobile)
                     or (length(:digits) >= 4 and p.uhid like :uhidSuffix))
-                 order by (p.uhid = upper(:q)) desc, p.given_name, p.family_name limit :max
+                 order by (p.uhid = upper(:q)) desc, (upper(p.old_number) = upper(:q)) desc nulls last, p.given_name, p.family_name limit :max
                 """).param("q", q).param("name", q.toLowerCase() + "%").param("digits", digits)
                 .param("mobile", "%" + digits + "%").param("uhidSuffix", "%" + digits).param("max", max)
                 .query(PatientView.class).list();
